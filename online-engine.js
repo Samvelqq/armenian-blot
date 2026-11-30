@@ -115,7 +115,7 @@ function act(g,seat,action){
     if(made){if(g.contra>0)delta[g.bidTeam]=g.bid*multiplier+base+bonuses[0]+bonuses[1];else{delta[g.bidTeam]=g.bid*(g.boy?2:1)+base-sai[1-g.bidTeam]+bonuses[g.bidTeam];delta[1-g.bidTeam]=sai[1-g.bidTeam]+bonuses[1-g.bidTeam];}}
     else delta[1-g.bidTeam]=g.bid*multiplier+base+bonuses[0]+bonuses[1];
     g.scores=[g.scores[0]+delta[0],g.scores[1]+delta[1]];
-    g.result={raw,sai,bonuses,bestCombos:comboResult.best,winningCombo:comboResult.winningCombo,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
+    g.result={raw,sai,bonuses,bestCombos:comboResult.best,winningCombo:comboResult.winningCombo,base,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
     g.phase=g.scores.some(score=>score>=g.target)?'finished':'roundEnd';g.lastMessage=g.phase==='finished'?'Матч завершён! Достигнута цель '+g.target+' саи. Итог '+g.scores.join(' : ')+'.':'Раздача завершена. Саи '+sai.join(' : ')+'.';
    }
   } else g.turn=(seat+1)%4;
