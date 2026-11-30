@@ -149,3 +149,14 @@ test('local game browser script parses without syntax errors', () => {
   assert.ok(start >= 0 && end > start, 'inline game script should exist');
   assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)));
 });
+
+
+test('local bazaar handlers enforce contra and recontra rule helpers', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  const contraStart = html.indexOf('function answerContra()');
+  const recontraStart = html.indexOf('function answerRecontra()');
+  const passStart = html.indexOf('function passBazaar()');
+  assert.ok(contraStart >= 0 && recontraStart > contraStart && passStart > recontraStart);
+  assert.ok(html.slice(contraStart, recontraStart).includes('BlotRules.canDeclareContra'));
+  assert.ok(html.slice(recontraStart, passStart).includes('BlotRules.canDeclareRecontra'));
+});
