@@ -138,6 +138,34 @@ test('bid validation rejects missing, fractional and malformed bids', () => {
   assert.equal(Rules.isValidBid({ level: 0, trump: '♠', boy: false }), false);
 });
 
+
+test('bazaar starts with the dealer and enforces sequential turns', () => {
+  let state = Rules.createBazaarState(2);
+  assert.equal(state.turn, 2);
+  assert.throws(() => Rules.applyBazaarAction(state, 0, { type: 'pass' }), /not this player turn/);
+  state = Rules.applyBazaarAction(state, 2, { type: 'bid', bid: { level: 10, trump: '♠', boy: false } });
+  assert.equal(state.turn, 3);
+  assert.equal(state.currentBid.bidder, 2);
+});
+
+test('bazaar accepts only strictly higher numeric overcalls and closes after three passes', () => {
+  let state = Rules.createBazaarState(0);
+  state = Rules.applyBazaarAction(state, 0, { type: 'bid', bid: { level: 10, trump: '♠', boy: false } });
+  assert.throws(() => Rules.applyBazaarAction(state, 1, { type: 'bid', bid: { level: 10, trump: '♥', boy: false } }), /higher/);
+  state = Rules.applyBazaarAction(state, 1, { type: 'pass' });
+  state = Rules.applyBazaarAction(state, 2, { type: 'pass' });
+  state = Rules.applyBazaarAction(state, 3, { type: 'pass' });
+  assert.equal(state.finished, true);
+  assert.equal(state.winner, 0);
+});
+
+test('bazaar with four passes and no bid ends without a contract', () => {
+  let state = Rules.createBazaarState(3);
+  for (const seat of [3, 0, 1, 2]) state = Rules.applyBazaarAction(state, seat, { type: 'pass' });
+  assert.equal(state.finished, true);
+  assert.equal(state.winner, null);
+});
+
 test('bid comparison uses numeric level only', () => {
   assert.equal(Rules.compareBids(
     { level: 15, trump: '♠', boy: false },
