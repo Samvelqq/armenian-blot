@@ -232,8 +232,8 @@ test('opposing bot can immediately counter a bot-declared contract and bots can 
   const end = html.indexOf('function begin(', start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
-  assert.ok(handler.includes('const opposingBot=2'));
-  assert.ok(handler.includes('counterStrength>=10.5'));
+  assert.ok(handler.includes('const opposingBots=[1,2,3]'));
+  assert.ok(handler.includes('counter&&counter.strength>=10.5'));
   assert.ok(handler.includes('window.pendingContra=true'));
   assert.ok(handler.includes('recontraStrength>=12'));
   assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra)'));
