@@ -80,9 +80,9 @@ test('special partner raise is not automatic and is unavailable without trump ni
   }), null);
 });
 
-test('special partner raise is unavailable to the team that made the current bid', () => {
+test('eight-to-nine raise is not available to the opposing team', () => {
   const hand = [card('♠','9')];
   assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 1
+    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
   }), null);
 });
