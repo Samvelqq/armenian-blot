@@ -86,3 +86,39 @@ test('eight-to-nine raise is not available to the opposing team', () => {
     currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
   }), null);
 });
+
+
+test('special partner raise is unavailable in Boy', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: true }, {
+    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
+  }), null);
+});
+
+test('special partner raise is unavailable without a trump suit', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: false }, {
+    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
+  }), null);
+});
+
+test('eight-to-nine raise requires the opening trump rank to be eight', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 8, openingTrumpRank: '9', lastBidderTeam: 1, playerTeam: 1
+  }), null);
+});
+
+test('special partner raise rejects invalid team identifiers', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 2, playerTeam: 0
+  }), null);
+});
+
+test('special partner raise does not invent levels outside the two agreed cases', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 10, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
+  }), null);
+});
