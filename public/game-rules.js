@@ -42,6 +42,45 @@ function legalCards(game, seat) {
   return trumps;
 }
 
+/**
+ * Simple bot play heuristic: conserve cards when partner is already winning,
+ * win an opponent's trick with the cheapest sufficient card, and shed points
+ * when the trick cannot be won. This is strategy only, not a rules change.
+ */
+function chooseBotCard(game, seat) {
+  const legal = legalCards(game, seat);
+  if (!legal.length) return null;
+  if (!game.trick.length) {
+    return legal.slice().sort((a, b) =>
+      rankValue(b, game) - rankValue(a, game) ||
+      cardPoints(b, game) - cardPoints(a, game)
+    )[0];
+  }
+  const leadSuit = game.trick[0].c.s;
+  let winner = game.trick[0];
+  for (const play of game.trick.slice(1)) {
+    if (beats(play, winner, game, leadSuit)) winner = play;
+  }
+  const partnerWinning = team(winner.p) === team(seat);
+  if (partnerWinning) {
+    return legal.slice().sort((a, b) =>
+      cardPoints(a, game) - cardPoints(b, game) ||
+      rankValue(a, game) - rankValue(b, game)
+    )[0];
+  }
+  const winners = legal.filter(card => beats({ p: seat, c: card }, winner, game, leadSuit));
+  if (winners.length) {
+    return winners.slice().sort((a, b) =>
+      cardPoints(a, game) - cardPoints(b, game) ||
+      rankValue(a, game) - rankValue(b, game)
+    )[0];
+  }
+  return legal.slice().sort((a, b) =>
+    cardPoints(b, game) - cardPoints(a, game) ||
+    rankValue(b, game) - rankValue(a, game)
+  )[0];
+}
+
 function cardPoints(card, game) {
   if (game.boy) return ({ A: 19, '10': 10, K: 4, Q: 3, J: 2 })[card.r] || 0;
   if (card.s === game.trump) return ({ J: 20, '9': 14, A: 11, '10': 10, K: 4, Q: 3 })[card.r] || 0;
@@ -198,6 +237,6 @@ function canDeclareRecontra(context) {
     playerTeam === contractTeam;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
