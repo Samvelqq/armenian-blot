@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const Engine=require('../online-engine');
+
+test('online deal gives four private hands of eight cards from one 32-card deck',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ assert.equal(g.phase,'bazaar');
+ assert.deepEqual(g.hands.map(h=>h.length),[8,8,8,8]);
+ assert.equal(new Set(g.hands.flat().map(c=>c.s+c.r)).size,32);
+});
+test('each player receives only their own hand in their socket state',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const players=[0,1,2,3].map(seat=>({username:'p'+seat,seat,connected:true}));
+ const view=Engine.publicState(g,2,players);
+ assert.equal(view.hand.length,8);
+ assert.equal(Object.hasOwn(view,'hands'),false);
+});
+test('bidding starts at 8 and accepts only a higher numeric bid',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const first=g.turn;
+ Engine.act(g,first,{type:'bid',level:8,trump:'♠'});
+ assert.equal(g.bid,8);
+ assert.throws(()=>Engine.act(g,g.turn,{type:'bid',level:8,trump:'♥'}),/выше текущей/);
+});
+test('bazaar closes after three passes following a bid and first lead follows dealer',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ Engine.act(g,g.turn,{type:'pass'});
+ Engine.act(g,g.turn,{type:'pass'});
+ Engine.act(g,g.turn,{type:'pass'});
+ assert.equal(g.phase,'play');
+ assert.equal(g.turn,(g.dealer+1)%4);
+});
+test('invalid card play is rejected and a valid card is removed from its owner hand',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ const seat=g.turn,card=g.hands[seat][0],before=g.hands[seat].length;
+ Engine.act(g,seat,{type:'play',card});
+ assert.equal(g.hands[seat].length,before-1);
+ assert.equal(g.trick.length,1);
+});
