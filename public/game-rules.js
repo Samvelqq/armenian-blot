@@ -168,11 +168,11 @@ function getPartnerRaise() {
  * Suit identity does not let a player overcall an equal numeric level.
  */
 function bidTargetPoints(level) {
-  return Number.isInteger(level) && level >= 1 ? level * 10 : null;
+  return Number.isInteger(level) && level >= 10 ? level * 10 : null;
 }
 
 function isValidBid(bid) {
-  return !!bid && Number.isInteger(bid.level) && bid.level >= 1 &&
+  return !!bid && Number.isInteger(bid.level) && bid.level >= 10 &&
     ((bid.boy === true && (bid.trump === null || bid.trump === undefined)) ||
      (bid.boy === false && SUITS.includes(bid.trump)));
 }
