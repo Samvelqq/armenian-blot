@@ -176,7 +176,6 @@ function getPartnerRaise(hand, game, context) {
   }
   if (!game.trump || !hand.some(card => card.s === game.trump && card.r === '9')) return null;
   if (currentBid === 8 && openingTrumpRank === '8' && lastBidderTeam === playerTeam) return 9;
-  if (currentBid === 9 && lastBidderTeam !== playerTeam) return 10;
   return null;
 }
 
