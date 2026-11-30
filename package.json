@@ -5,7 +5,8 @@
   "description": "Armenian Blot with local bot table, online lobby and admin music upload",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"
