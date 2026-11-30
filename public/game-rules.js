@@ -165,11 +165,16 @@ function compareCombo(a, b, game) {
  * responding as the partner of the original bidder / against an opponent bid.
  */
 function getPartnerRaise(hand, game, context) {
-  if (!Array.isArray(hand) || !game || !context || !game.trump || game.boy) return null;
-  if (!hand.some(card => card.s === game.trump && card.r === '9')) return null;
+  if (!Array.isArray(hand) || !game || !context) return null;
   const { currentBid, openingTrumpRank, lastBidderTeam, playerTeam } = context;
   if (playerTeam !== 0 && playerTeam !== 1) return null;
   if (lastBidderTeam !== 0 && lastBidderTeam !== 1) return null;
+  if (game.boy) {
+    if (currentBid !== 9 || lastBidderTeam !== playerTeam) return null;
+    const aces = hand.filter(card => card && card.r === 'A').length;
+    return aces > 0 ? currentBid + aces : null;
+  }
+  if (!game.trump || !hand.some(card => card.s === game.trump && card.r === '9')) return null;
   if (currentBid === 8 && openingTrumpRank === '8' && lastBidderTeam === playerTeam) return 9;
   if (currentBid === 9 && lastBidderTeam !== playerTeam) return 10;
   return null;
