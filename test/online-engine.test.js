@@ -11,6 +11,19 @@ test('online deal gives four private hands of eight cards from one 32-card deck'
  assert.deepEqual(g.hands.map(h=>h.length),[8,8,8,8]);
  assert.equal(new Set(g.hands.flat().map(c=>c.s+c.r)).size,32);
 });
+test('admin match target is applied to a deal and ends the match at that target',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[50,0],targetScore:51});
+ assert.equal(g.target,51);
+ Engine.act(g,g.turn,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ while(g.phase==='play'){
+  const seat=g.turn,card=Engine.legalCards(g,seat)[0];
+  Engine.act(g,seat,{type:'play',card});
+ }
+ assert.equal(g.phase,'finished');
+ assert.ok(g.scores.some(score=>score>=51));
+});
+
 test('each player receives only their own hand in their socket state',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const players=[0,1,2,3].map(seat=>({username:'p'+seat,seat,connected:true}));
