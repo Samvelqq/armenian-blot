@@ -112,3 +112,35 @@ test('server and online lobby scripts parse without syntax errors',()=>{
  assert.ok(start>=0&&end>start);
  assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
 });
+
+
+test('special partner raise to 9 requires the announced trump nine and explicit action',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn,partner=(bidder+2)%4;
+ g.hands[partner][0]={s:'♠',r:'9'};
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ assert.equal(g.turn,(bidder+1)%4);
+ assert.equal(Engine.canSpecialRaise(g,partner),false,'Partner cannot raise before their turn.');
+ Engine.act(g,g.turn,{type:'pass'});
+ assert.equal(Engine.canSpecialRaise(g,partner),true);
+ Engine.act(g,g.turn,{type:'specialRaise'});
+ assert.equal(g.bid,9);
+ assert.equal(g.bidder,partner);
+ assert.equal(g.trump,'♠');
+});
+
+test('special raise to Boy 10 requires the original trump nine and opponent Boy 9',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn,partner=(bidder+2)%4,opponent=(bidder+1)%4;
+ g.hands[partner][0]={s:'♠',r:'9'};
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ Engine.act(g,g.turn,{type:'pass'});
+ Engine.act(g,g.turn,{type:'pass'});
+ Engine.act(g,g.turn,{type:'bid',level:9,boy:true});
+ assert.equal(g.turn,partner);
+ assert.equal(Engine.canSpecialRaise(g,partner),true);
+ Engine.act(g,partner,{type:'specialRaise'});
+ assert.equal(g.bid,10);
+ assert.equal(g.boy,true);
+ assert.equal(g.bidder,partner);
+});
