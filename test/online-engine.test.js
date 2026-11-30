@@ -25,7 +25,7 @@ test('bidding starts at 8 and accepts only a higher numeric bid',()=>{
  assert.equal(g.bid,8);
  assert.throws(()=>Engine.act(g,g.turn,{type:'bid',level:8,trump:'♥'}),/выше текущей/);
 });
-test('bazaar closes after three passes following a bid and first lead follows dealer',()=>{
+test('dealer opens the bazaar and the winning bidder leads the first trick',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const bidder=g.turn;
  Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
@@ -33,7 +33,7 @@ test('bazaar closes after three passes following a bid and first lead follows de
  Engine.act(g,g.turn,{type:'pass'});
  Engine.act(g,g.turn,{type:'pass'});
  assert.equal(g.phase,'play');
- assert.equal(g.turn,(g.dealer+1)%4);
+ assert.equal(g.turn,bidder);
 });
 test('invalid card play is rejected and a valid card is removed from its owner hand',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
