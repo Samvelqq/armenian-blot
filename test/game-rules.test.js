@@ -68,11 +68,11 @@ test('partner holding trump nine may raise an eight trump bid to nine', () => {
   }), 9);
 });
 
-test('partner holding trump nine may raise an opponent nine bid to ten', () => {
-  const hand = [card('♦','9')];
+test('trump nine does not use the ace-based Boy nine raise rule', () => {
+  const hand = [card('♦','9'), card('♠','A')];
   assert.equal(Rules.getPartnerRaise(hand, { trump: '♦', boy: false }, {
-    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
-  }), 10);
+    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 0
+  }), null);
 });
 
 test('special partner raise is not automatic and is unavailable without trump nine', () => {
