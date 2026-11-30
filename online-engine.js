@@ -39,6 +39,28 @@ function canSpecialRaise(g,seat){
 function publicState(g,seat,players){
  return {announcements:g.announcements||[],canSpecialRaise:canSpecialRaise(g,seat),phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
 }
+function calculateComboBonuses(g){
+ const ordinary=[[],[]],blot=[0,0],best=[null,null],bestPlayer=[-1,-1];
+ for(const entry of g.announcements||[]){
+  const t=team(entry.seat);
+  for(const combo of entry.combos||[]){
+   if(combo.kind==='blot'){blot[t]+=2;continue;}
+   ordinary[t].push(combo);
+   const cmp=best[t]?GameRules.compareCombo(combo,best[t],g):1;
+   const order=(entry.seat-(g.dealer+1)+4)%4;
+   const oldOrder=bestPlayer[t]<0?99:(bestPlayer[t]-(g.dealer+1)+4)%4;
+   if(cmp>0||(cmp===0&&order<oldOrder)){best[t]=combo;bestPlayer[t]=entry.seat;}
+  }
+ }
+ let winningCombo=-1;
+ if(best[0]&&best[1]){
+  const cmp=GameRules.compareCombo(best[0],best[1],g);
+  winningCombo=cmp>0?0:cmp<0?1:((bestPlayer[0]-(g.dealer+1)+4)%4<(bestPlayer[1]-(g.dealer+1)+4)%4?0:1);
+ }else winningCombo=best[0]?0:best[1]?1:-1;
+ const bonuses=blot.slice();
+ if(winningCombo>=0)bonuses[winningCombo]+=ordinary[winningCombo].reduce((sum,c)=>sum+(c.kind==='four'?Number(c.value)||0:Number(c.value)||0),0);
+ return {bonuses,best,winningCombo};
+}
 function act(g,seat,action){
  if(!g||g.phase==='finished')throw Error('Раздача завершена.');
  const responseAction=action&&['contra','recontra'].includes(action.type);
@@ -89,10 +111,11 @@ function act(g,seat,action){
     const made=(capot||reverseCapot)?!reverseCapot:raw[g.bidTeam]>=g.bid*10;
     const multiplier=g.boy?([2,3,5][g.contra]||2):([1,2,4][g.contra]||1);
     const base=(capot||reverseCapot)?25:16,delta=[0,0];
-    if(made){if(g.contra>0)delta[g.bidTeam]=g.bid*multiplier+base;else{delta[g.bidTeam]=g.bid*(g.boy?2:1)+base-sai[1-g.bidTeam];delta[1-g.bidTeam]=sai[1-g.bidTeam];}}
-    else delta[1-g.bidTeam]=g.bid*multiplier+base;
+    const comboResult=calculateComboBonuses(g),bonuses=comboResult.bonuses;
+    if(made){if(g.contra>0)delta[g.bidTeam]=g.bid*multiplier+base+bonuses[0]+bonuses[1];else{delta[g.bidTeam]=g.bid*(g.boy?2:1)+base-sai[1-g.bidTeam]+bonuses[g.bidTeam];delta[1-g.bidTeam]=sai[1-g.bidTeam]+bonuses[1-g.bidTeam];}}
+    else delta[1-g.bidTeam]=g.bid*multiplier+base+bonuses[0]+bonuses[1];
     g.scores=[g.scores[0]+delta[0],g.scores[1]+delta[1]];
-    g.result={raw,sai,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
+    g.result={raw,sai,bonuses,bestCombos:comboResult.best,winningCombo:comboResult.winningCombo,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
     g.phase=g.scores.some(score=>score>=g.target)?'finished':'roundEnd';g.lastMessage=g.phase==='finished'?'Матч завершён! Достигнута цель '+g.target+' саи. Итог '+g.scores.join(' : ')+'.':'Раздача завершена. Саи '+sai.join(' : ')+'.';
    }
   } else g.turn=(seat+1)%4;
