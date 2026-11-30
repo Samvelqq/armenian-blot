@@ -181,6 +181,8 @@ test('round scoring awards ordinary declarations only to the team with the stron
  }
  assert.deepEqual(g.result.bonuses,[2,5]);
  assert.equal(g.result.winningCombo,1);
- assert.equal(g.result.delta[0]+g.result.delta[1],
-  (g.result.contractMade ? (g.contra>0 ? g.bid*([1,2,4][g.contra]||1)+16 : g.bid+16) : g.bid+16)+7);
+ const contractPoints=g.result.contractMade
+  ? g.bid*(g.boy?2:1)
+  : g.bid*([1,2,4][g.contra]||1);
+ assert.equal(g.result.delta[0]+g.result.delta[1],contractPoints+g.result.base+7);
 });
