@@ -122,3 +122,19 @@ test('special partner raise does not invent levels outside the two agreed cases'
     currentBid: 10, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
   }), null);
 });
+
+
+test('contra is allowed only during bazaar and by either opposing player', () => {
+  assert.equal(Rules.canDeclareContra({ phase: 'bazaar', playerTeam: 0, contractTeam: 1 }), true);
+  assert.equal(Rules.canDeclareContra({ phase: 'bazaar', playerTeam: 1, contractTeam: 0 }), true);
+  assert.equal(Rules.canDeclareContra({ phase: 'bazaar', playerTeam: 0, contractTeam: 0 }), false);
+  assert.equal(Rules.canDeclareContra({ phase: 'playing', playerTeam: 0, contractTeam: 1 }), false);
+  assert.equal(Rules.canDeclareContra({ phase: 'finished', playerTeam: 0, contractTeam: 1 }), false);
+});
+
+test('recontra is allowed only during bazaar after contra, by the challenged contract team', () => {
+  assert.equal(Rules.canDeclareRecontra({ phase: 'bazaar', contraDeclared: true, playerTeam: 1, contractTeam: 1 }), true);
+  assert.equal(Rules.canDeclareRecontra({ phase: 'bazaar', contraDeclared: true, playerTeam: 0, contractTeam: 1 }), false);
+  assert.equal(Rules.canDeclareRecontra({ phase: 'bazaar', contraDeclared: false, playerTeam: 1, contractTeam: 1 }), false);
+  assert.equal(Rules.canDeclareRecontra({ phase: 'playing', contraDeclared: true, playerTeam: 1, contractTeam: 1 }), false);
+});
