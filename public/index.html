@@ -38,7 +38,7 @@ function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('code').textContent
 
 function renderGame(g){
  gameState=g;mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;
- $('gameCode').textContent=currentRoom?.code||'';$('gameScore').textContent=g.scores.join(' : ');$('gameRound').textContent='Взятка '+Math.min(g.trickNo+1,8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':'Пересдача');
+ $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');$('gameRound').textContent='Взятка '+Math.min(g.trickNo+1,8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':'Пересдача');
  $('gameStatus').textContent=g.lastMessage+(g.turn===mySeat?' · ТВОЙ ХОД':'');
  $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
  $('gameTrick').innerHTML='';for(let i=0;i<4;i++){const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');el.className='slot';el.textContent=p?(p.card.r+p.card.s):('Место '+(i+1));$('gameTrick').append(el)}
