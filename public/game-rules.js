@@ -112,4 +112,6 @@ function compareCombo(a, b, game) {
   if (strength) return strength;
   return Number(a.suit === game.trump) - Number(b.suit === game.trump);
 }
-module.exports = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo };
+if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
+if (typeof window !== 'undefined') window.BlotRules = BlotRules;
