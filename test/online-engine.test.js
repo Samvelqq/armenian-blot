@@ -146,3 +146,21 @@ test('special raise to Boy 10 requires the original trump nine and opponent Boy 
  assert.equal(g.boy,true);
  assert.equal(g.bidder,partner);
 });
+
+
+test('combinations are revealed to every player when a player begins playing',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ g.hands[bidder]=[
+  {s:'♠',r:'7'},{s:'♠',r:'8'},{s:'♠',r:'9'},{s:'♥',r:'7'},
+  {s:'♥',r:'8'},{s:'♥',r:'9'},{s:'♦',r:'7'},{s:'♣',r:'7'}
+ ];
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ const card=Engine.legalCards(g,bidder)[0];
+ Engine.act(g,bidder,{type:'play',card});
+ const view=Engine.publicState(g,(bidder+1)%4,[]);
+ assert.equal(view.announcements.length,1);
+ assert.equal(view.announcements[0].seat,bidder);
+ assert.ok(view.announcements[0].combos.some(x=>x.kind==='terz'));
+});
