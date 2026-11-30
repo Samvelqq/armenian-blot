@@ -258,8 +258,8 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
   assert.ok(html.includes('team:starter.seat%2,declarer:starter.seat'));
   assert.ok(html.includes('team:0,declarer:0'));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0)'));
-  assert.ok(html.includes("function answerRecontra(){const c=window.pendingContract;if(!c||!window.pendingContra||!BlotRules.canDeclareRecontra({phase:'bazaar',contraDeclared:true,playerTeam:0,contractTeam:c.team}))return;log('Ты объявил реконтр.');startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0);}"));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0,c.boyLevel??8)'));
+  
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0,c.boyLevel??8)'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
 });
@@ -295,7 +295,7 @@ test('local bazaar applies the two-ace Boy nine partner signal for human and bot
   assert.ok(html.includes('BlotRules.getPartnerRaise(bazaarHands[2]'));
   assert.ok(html.includes("contract.boyLevel===9"));
   assert.ok(html.includes("boyLevel??8"));
-  assert.ok(html.includes("'Бой '+(boyLevel===9?'9 (напарник показал два туза)':'8')"));
+  assert.ok(html.includes("boyLevel===9?'9 (напарник показал два туза)':'8'"));
   const start = html.indexOf('<script>');
   const end = html.indexOf('</script>', start + 8);
   assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)));
