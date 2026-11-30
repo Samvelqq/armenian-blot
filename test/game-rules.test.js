@@ -90,6 +90,39 @@ test('equal or lower numeric bids cannot overcall, even with another suit', () =
   ), false);
 });
 
+test('bid levels convert to the exact minimum card-point target', () => {
+  assert.equal(Rules.bidTargetPoints(10), 100);
+  assert.equal(Rules.bidTargetPoints(11), 110);
+  assert.equal(Rules.bidTargetPoints(12), 120);
+  assert.equal(Rules.bidTargetPoints(15), 150);
+  assert.equal(Rules.bidTargetPoints(1.5), null);
+});
+
+test('all card values total 152 before the last-trick bonus', () => {
+  const deck = Rules.SUITS.flatMap(s => Rules.RANKS.map(r => card(s, r)));
+  const trumpPoints = deck.reduce((sum, c) => sum + Rules.cardPoints(c, { trump: '♠', boy: false }), 0);
+  const boyPoints = deck.reduce((sum, c) => sum + Rules.cardPoints(c, { trump: null, boy: true }), 0);
+  assert.equal(trumpPoints, 152);
+  assert.equal(boyPoints, 152);
+});
+
+test('trump and Boy card point values match the published table', () => {
+  const trump = { trump: '♠', boy: false };
+  const boy = { trump: null, boy: true };
+  assert.deepEqual(
+    ['J','9','A','10','K','Q','8','7'].map(r => Rules.cardPoints(card('♠',r), trump)),
+    [20,14,11,10,4,3,0,0]
+  );
+  assert.deepEqual(
+    ['J','9','A','10','K','Q','8','7'].map(r => Rules.cardPoints(card('♥',r), trump)),
+    [2,0,11,10,4,3,0,0]
+  );
+  assert.deepEqual(
+    ['J','9','A','10','K','Q','8','7'].map(r => Rules.cardPoints(card('♠',r), boy)),
+    [2,0,19,10,4,3,0,0]
+  );
+});
+
 test('bid validation rejects missing, fractional and malformed bids', () => {
   assert.equal(Rules.isValidBid({ level: 10, trump: '♠', boy: false }), true);
   assert.equal(Rules.isValidBid({ level: 10, trump: null, boy: true }), true);
