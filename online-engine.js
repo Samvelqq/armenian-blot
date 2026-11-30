@@ -24,7 +24,7 @@ function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
  for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
  for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
- return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
 }
 function publicState(g,seat,players){
  return {phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
@@ -70,7 +70,7 @@ function act(g,seat,action){
     else delta[1-g.bidTeam]=g.bid*multiplier+base;
     g.scores=[g.scores[0]+delta[0],g.scores[1]+delta[1]];
     g.result={raw,sai,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
-    g.phase='roundEnd';g.lastMessage='Раздача завершена. Саи '+sai.join(' : ')+'.';
+    g.phase=g.scores.some(score=>score>=g.target)?'finished':'roundEnd';g.lastMessage=g.phase==='finished'?'Матч завершён! Достигнута цель '+g.target+' саи. Итог '+g.scores.join(' : ')+'.':'Раздача завершена. Саи '+sai.join(' : ')+'.';
    }
   } else g.turn=(seat+1)%4;
  } else throw Error('Действие недоступно в этой фазе.');
