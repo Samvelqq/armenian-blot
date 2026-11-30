@@ -226,6 +226,7 @@ io.on('connection', socket => {
     const room = rooms.get(code);
     if (!room) return socket.emit('app:error', 'Комната не найдена. Проверь код.');
     let player = room.players.find(p => p.username === socket.user.username);
+    if (!player && room.game) return socket.emit('app:error', 'Эта раздача уже началась. Подключиться можно к следующей партии.');
     if (!player && room.players.length >= 4) return socket.emit('app:error', 'Комната уже заполнена.');
     if (!player) {
       const used = new Set(room.players.map(p => p.seat));
@@ -268,7 +269,8 @@ io.on('connection', socket => {
   });
   socket.on('matchmaking:join', () => {
     leaveRoom(socket);
-    let room = [...rooms.values()].find(r => r.players.length < 4);
+    // Quick matchmaking must never place a new player into an active deal.
+    let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
     if (!room) {
       let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
       room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [] }; rooms.set(code, room);
