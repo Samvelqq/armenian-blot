@@ -1,0 +1,115 @@
+'use strict';
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const team = seat => seat % 2;
+function rankValue(card, game) {
+  const order = !game.boy && card.s === game.trump
+    ? ['7', '8', 'Q', 'K', '10', 'A', '9', 'J']
+    : ['7', '8', '9', 'J', 'Q', 'K', '10', 'A'];
+  return order.indexOf(card.r);
+}
+
+function beats(a, b, game, leadSuit) {
+  const category = play => !game.boy && play.c.s === game.trump ? 2 : (play.c.s === leadSuit ? 1 : 0);
+  const ac = category(a), bc = category(b);
+  if (ac !== bc) return ac > bc;
+  return ac !== 0 && rankValue(a.c, game) > rankValue(b.c, game);
+}
+
+function legalCards(game, seat) {
+  const hand = game.hands[seat];
+  if (!game.trick.length) return hand.slice();
+  const leadSuit = game.trick[0].c.s;
+  const follow = hand.filter(card => card.s === leadSuit);
+  let current = game.trick[0];
+  for (const play of game.trick.slice(1)) if (beats(play, current, game, leadSuit)) current = play;
+  const partnerWinning = team(current.p) === team(seat);
+  if (!game.boy && leadSuit === game.trump && follow.length) {
+    const higher = follow.filter(card => rankValue(card, game) > rankValue(current.c, game));
+    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) > rankValue(best, game) ? card : best)] : follow;
+  }
+  if (follow.length) return follow;
+  if (game.boy) return hand.slice();
+  const trumps = hand.filter(card => card.s === game.trump);
+  if (!trumps.length || partnerWinning) return hand.slice();
+  if (current.c.s === game.trump) {
+    const higher = trumps.filter(card => rankValue(card, game) > rankValue(current.c, game));
+    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) > rankValue(best, game) ? card : best)] : trumps;
+  }
+  return trumps;
+}
+
+function cardPoints(card, game) {
+  if (game.boy) return ({ A: 19, '10': 10, K: 4, Q: 3, J: 2 })[card.r] || 0;
+  if (card.s === game.trump) return ({ J: 20, '9': 14, A: 11, '10': 10, K: 4, Q: 3 })[card.r] || 0;
+  return ({ A: 11, '10': 10, K: 4, Q: 3, J: 2 })[card.r] || 0;
+}
+
+function fourKindSai(rank, game) {
+  const value = game.boy
+    ? ({ A: 190, '10': 100, K: 100, Q: 100, J: 100, '9': 0, '8': 0 })[rank]
+    : ({ J: 200, '9': 140, A: 110, '10': 100, K: 100, Q: 100, '8': 0 })[rank];
+  return Math.round((value || 0) / 10);
+}
+
+function findCombinations(hand, game) {
+  const found = [];
+  const sequence = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  for (const suit of SUITS) {
+    const held = new Set(hand.filter(c => c.s === suit).map(c => c.r));
+    let run = [];
+    const save = () => {
+      if (run.length >= 3) {
+        const n = Math.min(run.length, 5);
+        found.push({ kind: n === 3 ? 'terz' : n === 4 ? 'fifty' : 'hundred', label: n === 3 ? 'Терц' : n === 4 ? '50' : '100', suit, top: run[n - 1], value: n === 3 ? 2 : n === 4 ? 5 : 10 });
+      }
+      run = [];
+    };
+    for (const rank of sequence) { if (held.has(rank)) run.push(rank); else save(); }
+    save();
+    if (hand.some(c => c.s === suit && c.r === 'K') && hand.some(c => c.s === suit && c.r === 'Q') && !game.boy && suit === game.trump)
+      found.push({ kind: 'blot', label: 'Блот-Реблот', suit, value: 2 });
+  }
+  for (const rank of ['J', '9', 'A', '10', 'K', 'Q', '8']) {
+    if (SUITS.every(suit => hand.some(c => c.s === suit && c.r === rank)))
+      found.push({ kind: 'four', label: '4 тухт', rank, value: fourKindSai(rank, game) });
+  }
+  return found;
+}
+
+
+function getCapotRaise(hand, game, currentBid = 0) {
+  const combos = findCombinations(hand, { ...game, boy: false });
+  const maximum = 25 + combos.reduce((sum, item) => sum + item.value, 0);
+  return { combos, maximum, value: Math.max(25, maximum, currentBid + 1) };
+}
+
+function calculateSai(raw) {
+  const result = raw.map(v => Math.floor(v / 10));
+  let remainder = 16 - result[0] - result[1];
+  const tails = raw.map(v => v % 10);
+  while (remainder-- > 0) {
+    const side = tails[0] === tails[1] ? (raw[0] >= raw[1] ? 0 : 1) : (tails[0] > tails[1] ? 0 : 1);
+    result[side]++; tails[side] = -1;
+  }
+  return result;
+}
+
+function comboStrength(combo, game) {
+  if (combo.kind === 'four') {
+    const order = game.boy ? ['9', 'J', 'Q', 'K', '10', 'A'] : ['Q', 'K', '10', 'A', '9', 'J'];
+    return order.indexOf(combo.rank);
+  }
+  const order = ['7', '8', '9', 'J', 'Q', 'K', '10', 'A'];
+  return order.indexOf(combo.top || '7');
+}
+
+function compareCombo(a, b, game) {
+  if (a.value !== b.value) return a.value - b.value;
+  if (a.kind === 'four' && b.kind !== 'four') return 1;
+  if (b.kind === 'four' && a.kind !== 'four') return -1;
+  const strength = comboStrength(a, game) - comboStrength(b, game);
+  if (strength) return strength;
+  return Number(a.suit === game.trump) - Number(b.suit === game.trump);
+}
+module.exports = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo };
