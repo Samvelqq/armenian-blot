@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 const { io } = require('socket.io-client');
+const Engine = require('../online-engine');
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -152,6 +153,54 @@ test('four separate online clients can start a deal and receive eight cards', { 
     const errorText = await actionError;
     assert.match(errorText, /Сейчас ход другого игрока|Нельзя ходить|Этой карты нет/i);
     assert.ok(before >= 1, 'Started game must have a valid revision.');
+
+    // Play a complete round through Socket.IO, not by calling the engine directly.
+    async function sendAction(seat, action) {
+      const pending = clients.slice(0, 4).map(client => event(client, 'game:state'));
+      clients[seat].emit('game:action', action);
+      return Promise.all(pending);
+    }
+
+    let states = gameStates;
+    const bidder = states[0].turn;
+    states = await sendAction(bidder, { type: 'bid', level: 8, trump: '♠' });
+    for (let pass = 0; pass < 3; pass++) {
+      states = await sendAction(states[0].turn, { type: 'pass' });
+    }
+    assert.equal(states[0].phase, 'play');
+    assert.equal(states[0].turn, bidder, 'The winning bidder must lead the first trick.');
+
+    let actions = 0;
+    while (states[0].phase === 'play') {
+      assert.ok(actions < 32, 'A round must finish within 32 card plays.');
+      const seat = states[0].turn;
+      const view = states[seat];
+      const partialGame = {
+        hands: [[], [], [], []],
+        trick: view.trick,
+        boy: view.boy,
+        trump: view.trump
+      };
+      partialGame.hands[seat] = view.hand;
+      const legal = Engine.legalCards(partialGame, seat);
+      assert.ok(legal.length > 0, 'The player whose turn it is must have a legal card.');
+      states = await sendAction(seat, { type: 'play', card: legal[0] });
+      actions++;
+    }
+
+    assert.equal(states[0].phase, 'roundEnd');
+    assert.equal(states[0].trickNo, 8);
+    assert.deepEqual(states[0].counts, [0, 0, 0, 0]);
+    assert.ok(states[0].scores.some(score => score > 0), 'The completed round must update the score.');
+
+    // The host can start the next deal and the accumulated score is preserved.
+    const previousScores = states[0].scores.slice();
+    const nextDealPending = clients.slice(0, 4).map(client => event(client, 'game:state'));
+    clients[0].emit('game:next');
+    states = await Promise.all(nextDealPending);
+    assert.equal(states[0].phase, 'bazaar');
+    assert.deepEqual(states[0].scores, previousScores);
+    assert.deepEqual(states[0].counts, [8, 8, 8, 8]);
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
     throw error;
