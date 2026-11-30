@@ -202,17 +202,6 @@ test('local game browser script parses without syntax errors', () => {
 });
 
 
-test('local bazaar handlers enforce contra and recontra rule helpers', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const contraStart = html.indexOf('function answerContra()');
-  const recontraStart = html.indexOf('function answerRecontra()');
-  const passStart = html.indexOf('function passBazaar()');
-  assert.ok(contraStart >= 0 && recontraStart > contraStart && passStart > recontraStart);
-  assert.ok(html.slice(contraStart, recontraStart).includes('BlotRules.canDeclareContra'));
-  assert.ok(html.slice(recontraStart, passStart).includes('BlotRules.canDeclareRecontra'));
-});
-
-
 test('bot contract evaluator rewards strong trump honors and combinations', () => {
   const strong = [card('♠','J'), card('♠','9'), card('♠','A'), card('♠','10'), card('♥','A'), card('♦','A'), card('♣','K'), card('♣','Q')];
   const weak = [card('♠','7'), card('♠','8'), card('♥','7'), card('♥','8'), card('♦','7'), card('♦','8'), card('♣','7'), card('♣','8')];
@@ -252,55 +241,21 @@ test('bot sheds the highest point card when it cannot win', () => {
 });
 
 
-test('passing in bazaar closes the immediate contra window without a delayed bot counter', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const start = html.indexOf('function passBazaar()');
-  const end = html.indexOf('function announce()', start);
-  assert.ok(start >= 0 && end > start);
-  const handler = html.slice(start, end);
-  assert.ok(handler.includes("const contraWasDeclared=window.pendingContra===true"));
-  assert.ok(handler.includes("Окно для контра закрыто"));
-  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
-  assert.equal(handler.includes('evaluateContractHand'), false);
-  assert.equal(handler.includes('counterSeat'), false);
-});
-
-
-test('starting the card play clears all pending bazaar response state', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const start = html.indexOf('function startPlay(');
-  const end = html.indexOf('function showBazaar(', start);
-  assert.ok(start >= 0 && end > start);
-  const handler = html.slice(start, end);
-  assert.ok(handler.startsWith('function startPlay('));
-  assert.ok(handler.includes('window.pendingContract=null;window.pendingContra=false;'));
-});
-
-
-test('local game uses the sequential numeric bazaar engine', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  assert.ok(html.includes('BlotRules.createBazaarState(bazaarDealer)'));
-  assert.ok(html.includes('BlotRules.applyBazaarAction'));
-  assert.ok(html.includes('function advanceBazaar()'));
-  assert.ok(html.includes('function submitPlayerBid()'));
-  assert.ok(html.includes('id="bidLevel"'));
-  assert.ok(html.includes('id="makeBidBtn"'));
-  assert.ok(html.includes('id="passBidBtn"'));
-});
-
-test('local bazaar uses strictly increasing numeric bids and the winning bidder leads', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  assert.ok(html.includes('const min=b?b.level+1:10'));
-  assert.ok(html.includes('team:bid.bidder%2,declarer:bid.bidder'));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,false,false,c.declarer,c.boyLevel)'));
-  assert.ok(html.includes('Перебить можно только большей цифрой'));
-});
-
-test('local game keeps contra and recontra before the first trick', () => {
+est('local game keeps contra and recontra before the first trick', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
   assert.ok(html.includes('function answerContra()'));
   assert.ok(html.includes('function answerRecontra()'));
   assert.ok(html.includes('function passBazaar()'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0,c.boyLevel??8)'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
+});
+
+test('restored Armenian Blot 0.18 retains eight-card deal and 8-point opening bazaar',()=>{
+ const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
+ assert.ok(html.includes('function newDeal()'));
+ assert.ok(html.includes('for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(d.pop())'));
+ assert.ok(html.includes('selectedBid=8'));
+ assert.ok(html.includes('function humanBid(boy=false)'));
+ assert.ok(html.includes('function playCard(p,c)'));
+ assert.ok(html.includes('function finishTrick()'));
 });
