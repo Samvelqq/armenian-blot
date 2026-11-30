@@ -18,9 +18,9 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
   console.error('Set JWT_SECRET to a random secret of at least 32 characters.');
   process.exit(1);
 }
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.AB_DATA_DIR || path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const MUSIC_DIR = path.join(__dirname, 'uploads', 'music');
+const MUSIC_DIR = process.env.AB_MUSIC_DIR || path.join(__dirname, 'uploads', 'music');
 const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
