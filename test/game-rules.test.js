@@ -160,3 +160,20 @@ test('local bazaar handlers enforce contra and recontra rule helpers', () => {
   assert.ok(html.slice(contraStart, recontraStart).includes('BlotRules.canDeclareContra'));
   assert.ok(html.slice(recontraStart, passStart).includes('BlotRules.canDeclareRecontra'));
 });
+
+
+test('bot contract evaluator rewards strong trump honors and combinations', () => {
+  const strong = [card('♠','J'), card('♠','9'), card('♠','A'), card('♠','10'), card('♥','A'), card('♦','A'), card('♣','K'), card('♣','Q')];
+  const weak = [card('♠','7'), card('♠','8'), card('♥','7'), card('♥','8'), card('♦','7'), card('♦','8'), card('♣','7'), card('♣','8')];
+  assert.ok(Rules.evaluateContractHand(strong, { trump: '♠', boy: false }) >
+    Rules.evaluateContractHand(weak, { trump: '♠', boy: false }));
+});
+
+test('bot contract chooser returns the strongest available contract without changing scores', () => {
+  const hand = [card('♠','J'), card('♠','9'), card('♠','A'), card('♠','10'), card('♥','A'), card('♦','A'), card('♣','K'), card('♣','Q')];
+  const choice = Rules.chooseBotContract(hand);
+  assert.equal(choice.trump, '♠');
+  assert.equal(choice.boy, false);
+  assert.ok(choice.strength > 0);
+  assert.equal(Rules.evaluateContractHand([], { trump: '♠', boy: false }), 0);
+});
