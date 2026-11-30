@@ -62,7 +62,7 @@ test('sai allocation totals sixteen points', () => {
 test('partner holding trump nine may raise an eight trump bid to nine', () => {
   const hand = [card('♠','9'), card('♥','A')];
   assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
+    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 1
   }), 9);
 });
 
