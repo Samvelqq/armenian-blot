@@ -24,7 +24,7 @@ function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
  for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
  for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
- return {phase:'bazaar',dealer:nextDealer,hands,turn:(nextDealer+1)%4,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:(nextDealer+1)%4,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
 }
 function publicState(g,seat,players){
  return {phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
@@ -47,7 +47,7 @@ function act(g,seat,action){
    if(g.contra!==1||team(seat)!==g.bidTeam)throw Error('Реконтра сейчас недоступна.');
    g.contra=2;g.lastMessage='РЕКОНТРА';
   } else throw Error('Неизвестное действие базара.');
-  if(g.passes>=3&&g.bidder>=0){g.phase='play';g.turn=(g.dealer+1)%4;g.leader=g.turn;g.passes=0;g.lastMessage='Контракт '+g.bid+' '+(g.boy?'Бой':g.trump)+'. Начинается розыгрыш.';}
+  if(g.passes>=3&&g.bidder>=0){g.phase='play';g.turn=g.bidder;g.leader=g.bidder;g.passes=0;g.lastMessage='Контракт '+g.bid+' '+(g.boy?'Бой':g.trump)+'. Начинается розыгрыш.';}
   else if(g.passes>=4&&g.bidder<0){g.phase='redeal';g.lastMessage='Все спасовали. Нужна пересдача.';}
   else g.turn=(seat+1)%4;
  } else if(g.phase==='play'&&action.type==='play'){
