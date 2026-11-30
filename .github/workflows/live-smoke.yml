@@ -1,0 +1,36 @@
+name: Live Render smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  live-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Render service and verify health
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://armenian-blot-g10h.onrender.com"
+          healthy=0
+          for attempt in $(seq 1 40); do
+            if body="$(curl --connect-timeout 10 --max-time 25 -fsS "$URL/api/health")"; then
+              echo "Health response: $body"
+              if echo "$body" | grep -q '"ok":true'; then
+                healthy=1
+                break
+              fi
+            fi
+            echo "Render is not ready yet (attempt $attempt/40)."
+            sleep 15
+          done
+          test "$healthy" -eq 1
+      - name: Verify the latest room-join frontend is served
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/" -o /tmp/armenian-blot-index.html
+          grep -Fq "renderRooms(d.rooms||[]);const invite=" /tmp/armenian-blot-index.html
+          echo "Live frontend contains the lobby-ready-before-auto-join fix."
