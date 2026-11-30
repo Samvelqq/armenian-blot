@@ -20,9 +20,12 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const MUSIC_DIR = path.join(__dirname, 'uploads', 'music');
+const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
+const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true };
+if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
 const readUsers = () => JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
 const writeUsers = users => fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
 const app = express();
@@ -146,6 +149,26 @@ app.post('/api/admin/music', requireAdmin, (req, res, next) => {
     if (!req.file) return res.status(400).json({ error: 'Выберите музыкальный файл.' });
     res.status(201).json({ track: { name: req.file.filename, url: '/uploads/music/' + encodeURIComponent(req.file.filename), size: req.file.size } });
   });
+});
+app.get('/api/admin/config', requireAdmin, (_req, res) => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8'));
+    res.json({ config: { ...DEFAULT_ADMIN_CONFIG, ...saved } });
+  } catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки.' }); }
+});
+app.put('/api/admin/config', requireAdmin, (req, res) => {
+  const input = req.body || {};
+  const hex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  const config = {
+    tableColor: hex(input.tableColor) ? input.tableColor : DEFAULT_ADMIN_CONFIG.tableColor,
+    accentColor: hex(input.accentColor) ? input.accentColor : DEFAULT_ADMIN_CONFIG.accentColor,
+    targetScore: [51, 101, 151].includes(Number(input.targetScore)) ? Number(input.targetScore) : DEFAULT_ADMIN_CONFIG.targetScore,
+    botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
+    musicEnabled: input.musicEnabled !== false,
+    soundEnabled: input.soundEnabled !== false
+  };
+  try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); res.json({ ok: true, config }); }
+  catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
 });
 app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
   const name = path.basename(req.params.name);
