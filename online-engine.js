@@ -49,7 +49,7 @@ function act(g,seat,action){
   } else throw Error('Неизвестное действие базара.');
   if(g.passes>=3&&g.bidder>=0){g.phase='play';g.turn=g.bidder;g.leader=g.bidder;g.passes=0;g.lastMessage='Контракт '+g.bid+' '+(g.boy?'Бой':g.trump)+'. Начинается розыгрыш.';}
   else if(g.passes>=4&&g.bidder<0){g.phase='redeal';g.lastMessage='Все спасовали. Нужна пересдача.';}
-  else g.turn=(seat+1)%4;
+  else if (!responseAction) g.turn=(seat+1)%4;
  } else if(g.phase==='play'&&action.type==='play'){
   const c=action.card;if(!c||!g.hands[seat].some(x=>cardKey(x)===cardKey(c)))throw Error('Этой карты нет в твоей руке.');
   const legal=legalCards(g,seat);if(!legal.some(x=>cardKey(x)===cardKey(c)))throw Error('Нельзя ходить этой картой по правилам.');
