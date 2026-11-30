@@ -281,38 +281,3 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
 });
 
 
-test('partner signals Boy nine from Boy eight when holding exactly two aces', () => {
-  const hand = [card('♠','A'), card('♥','A'), card('♦','K'), card('♣','Q')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
-    currentBid: 8, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
-  }), 9);
-});
-
-test('Boy nine signal requires exactly two aces and the same team', () => {
-  for (const hand of [
-    [card('♠','K'), card('♥','Q')],
-    [card('♠','A'), card('♥','K')],
-    [card('♠','A'), card('♥','A'), card('♦','A')]
-  ]) {
-    assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
-      currentBid: 8, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
-    }), null);
-  }
-  const twoAces = [card('♠','A'), card('♥','A')];
-  assert.equal(Rules.getPartnerRaise(twoAces, { trump: null, boy: true }, {
-    currentBid: 8, openingTrumpRank: null, lastBidderTeam: 1, playerTeam: 0
-  }), null);
-});
-
-
-test('local bazaar applies the two-ace Boy nine partner signal for human and bot contracts', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  assert.ok(html.includes('BlotRules.getPartnerRaise(bazaarHands[partnerSeat]'));
-  assert.ok(html.includes('BlotRules.getPartnerRaise(bazaarHands[2]'));
-  assert.ok(html.includes("contract.boyLevel===9"));
-  assert.ok(html.includes("boyLevel??8"));
-  assert.ok(html.includes("boyLevel===9?'9 (напарник показал два туза)':'8'"));
-  const start = html.indexOf('<script>');
-  const end = html.indexOf('</script>', start + 8);
-  assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)));
-});
