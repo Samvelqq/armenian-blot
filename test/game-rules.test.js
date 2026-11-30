@@ -123,6 +123,13 @@ test('trump and Boy card point values match the published table', () => {
   );
 });
 
+test('numeric bids start at 10 and cannot represent fewer than 100 points', () => {
+  assert.equal(Rules.bidTargetPoints(9), null);
+  assert.equal(Rules.bidTargetPoints(10), 100);
+  assert.equal(Rules.isValidBid({ level: 9, trump: '♠', boy: false }), false);
+  assert.equal(Rules.isValidBid({ level: 10, trump: '♠', boy: false }), true);
+});
+
 test('bid validation rejects missing, fractional and malformed bids', () => {
   assert.equal(Rules.isValidBid({ level: 10, trump: '♠', boy: false }), true);
   assert.equal(Rules.isValidBid({ level: 10, trump: null, boy: true }), true);
