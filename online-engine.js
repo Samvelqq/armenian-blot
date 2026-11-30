@@ -1,4 +1,5 @@
 'use strict';
+const GameRules = require('./game-rules');
 const SUITS = ['♠','♥','♦','♣'];
 const RANKS = ['7','8','9','10','J','Q','K','A'];
 const team = seat => seat % 2;
@@ -24,7 +25,7 @@ function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
  for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
  for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
- return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,announcements:[],announcedSeats:[],points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
 }
 function canSpecialRaise(g,seat){
  if(g.phase!=='bazaar'||seat!==g.turn||!g.openingBid||!g.openingBid.trump)return false;
@@ -36,7 +37,7 @@ function canSpecialRaise(g,seat){
  return g.bid===9&&g.boy&&g.bidder%2!==partnerTeam;
 }
 function publicState(g,seat,players){
- return {canSpecialRaise:canSpecialRaise(g,seat),phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
+ return {announcements:g.announcements||[],canSpecialRaise:canSpecialRaise(g,seat),phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
 }
 function act(g,seat,action){
  if(!g||g.phase==='finished')throw Error('Раздача завершена.');
@@ -70,6 +71,11 @@ function act(g,seat,action){
  } else if(g.phase==='play'&&action.type==='play'){
   const c=action.card;if(!c||!g.hands[seat].some(x=>cardKey(x)===cardKey(c)))throw Error('Этой карты нет в твоей руке.');
   const legal=legalCards(g,seat);if(!legal.some(x=>cardKey(x)===cardKey(c)))throw Error('Нельзя ходить этой картой по правилам.');
+  if(!g.announcedSeats.includes(seat)){
+   const combos=GameRules.findCombinations(g.hands[seat],g).map(x=>({kind:x.kind,label:x.label,suit:x.suit||'',rank:x.rank||'',top:x.top||'',value:x.value}));
+   g.announcedSeats.push(seat);
+   if(combos.length)g.announcements.push({seat,combos});
+  }
   const i=g.hands[seat].findIndex(x=>cardKey(x)===cardKey(c));const card=g.hands[seat].splice(i,1)[0];
   g.trick.push({seat,card});g.lastMessage='Игрок '+(seat+1)+' положил '+card.r+card.s;
   if(g.trick.length===4){
