@@ -57,3 +57,32 @@ test('sai allocation totals sixteen points', () => {
     assert.equal(sai[0] + sai[1], 16);
   }
 });
+
+
+test('partner holding trump nine may raise an eight trump bid to nine', () => {
+  const hand = [card('♠','9'), card('♥','A')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
+  }), 9);
+});
+
+test('partner holding trump nine may raise an opponent nine bid to ten', () => {
+  const hand = [card('♦','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♦', boy: false }, {
+    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
+  }), 10);
+});
+
+test('special partner raise is not automatic and is unavailable without trump nine', () => {
+  const hand = [card('♠','A'), card('♥','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
+  }), null);
+});
+
+test('special partner raise is unavailable to the team that made the current bid', () => {
+  const hand = [card('♠','9')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
+    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 1
+  }), null);
+});
