@@ -29,6 +29,11 @@ const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', ta
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
 const readUsers = () => JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
 const writeUsers = users => fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+function makeRoomGame(room) {
+  let config = DEFAULT_ADMIN_CONFIG;
+  try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
+  return BlotOnline.makeGame({ ...room, targetScore: config.targetScore });
+}
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -249,7 +254,7 @@ io.on('connection', socket => {
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
     if (room.players.length !== 4 || room.players.some(p => !p.connected)) return socket.emit('app:error', 'Для начала нужны 4 игрока онлайн.');
     if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
-    room.game = BlotOnline.makeGame(room);
+    room.game = makeRoomGame(room);
     room.dealer = room.game.dealer;
     broadcastGame(room);
   });
