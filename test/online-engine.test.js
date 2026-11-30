@@ -137,6 +137,8 @@ test('special raise to Boy 10 requires the original trump nine and opponent Boy 
  Engine.act(g,g.turn,{type:'pass'});
  Engine.act(g,g.turn,{type:'pass'});
  Engine.act(g,g.turn,{type:'bid',level:9,boy:true});
+ Engine.act(g,g.turn,{type:'pass'});
+ Engine.act(g,g.turn,{type:'pass'});
  assert.equal(g.turn,partner);
  assert.equal(Engine.canSpecialRaise(g,partner),true);
  Engine.act(g,partner,{type:'specialRaise'});
