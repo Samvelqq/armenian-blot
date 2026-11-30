@@ -213,3 +213,14 @@ test('passing in bazaar closes the immediate contra window without a delayed bot
   assert.equal(handler.includes('evaluateContractHand'), false);
   assert.equal(handler.includes('counterSeat'), false);
 });
+
+
+test('starting the card play clears all pending bazaar response state', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  const start = html.indexOf('function startPlay(');
+  const end = html.indexOf('function showBazaar(', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.startsWith('function startPlay('));
+  assert.ok(handler.includes('window.pendingContract=null;window.pendingContra=false;'));
+});
