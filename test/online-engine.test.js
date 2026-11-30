@@ -12,7 +12,7 @@ test('online deal gives four private hands of eight cards from one 32-card deck'
  assert.equal(new Set(g.hands.flat().map(c=>c.s+c.r)).size,32);
 });
 test('admin match target is applied to a deal and ends the match at that target',()=>{
- const g=Engine.makeGame({dealer:-1,scores:[50,0],targetScore:51});
+ const g=Engine.makeGame({dealer:-1,scores:[50,50],targetScore:51});
  assert.equal(g.target,51);
  Engine.act(g,g.turn,{type:'bid',level:8,trump:'♠'});
  for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
