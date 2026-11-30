@@ -43,3 +43,24 @@ test('invalid card play is rejected and a valid card is removed from its owner h
  assert.equal(g.hands[seat].length,before-1);
  assert.equal(g.trick.length,1);
 });
+
+test('contra and recontra are accepted by the correct teams during bazaar',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const declarer=g.turn;Engine.act(g,declarer,{type:'bid',level:8,trump:'♠'});
+ const defender=[0,1,2,3].find(seat=>seat%2!==declarer%2);
+ Engine.act(g,defender,{type:'contra'});assert.equal(g.contra,1);
+ const partner=[0,1,2,3].find(seat=>seat%2===declarer%2&&seat!==declarer);
+ Engine.act(g,partner,{type:'recontra'});assert.equal(g.contra,2);
+});
+test('a complete eight-trick round ends with all cards played',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ Engine.act(g,g.turn,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ while(g.phase==='play'){
+  const seat=g.turn,card=Engine.legalCards(g,seat)[0];
+  Engine.act(g,seat,{type:'play',card});
+ }
+ assert.equal(g.phase,'roundEnd');assert.equal(g.trickNo,8);
+ assert.deepEqual(g.hands.map(h=>h.length),[0,0,0,0]);
+ assert.equal(g.result.sai[0]+g.result.sai[1],16);
+});
