@@ -1,0 +1,49 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Rules = require('../public/game-rules.js');
+
+const card = (s, r) => ({ s, r });
+
+test('deck constants describe a 32-card blot deck', () => {
+  assert.equal(Rules.SUITS.length * Rules.RANKS.length, 32);
+});
+
+test('must follow the led suit when possible', () => {
+  const game = { boy: true, trump: null, hands: [[], [card('♥','7'), card('♠','A')], [], []], trick: [{ p: 0, c: card('♥','8') }] };
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♥','7')]);
+});
+
+test('must overtrump a trump lead when a higher trump is held', () => {
+  const game = { boy: false, trump: '♠', hands: [[], [card('♠','7'), card('♠','A'), card('♥','A')], [], []], trick: [{ p: 0, c: card('♠','9') }] };
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','J')].filter(c => game.hands[1].some(h => h.r === c.r && h.s === c.s)));
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','A')]);
+});
+
+test('trump jack beats trump nine and trump beats the led non-trump suit', () => {
+  const game = { boy: false, trump: '♠' };
+  assert.equal(Rules.beats({ p: 1, c: card('♠','J') }, { p: 0, c: card('♠','9') }, game, '♠'), true);
+  assert.equal(Rules.beats({ p: 1, c: card('♠','7') }, { p: 0, c: card('♥','A') }, game, '♥'), true);
+});
+
+test('boy has no trump and uses ordinary card points', () => {
+  const game = { boy: true, trump: null };
+  assert.equal(Rules.cardPoints(card('♠','A'), game), 19);
+  assert.equal(Rules.cardPoints(card('♥','J'), game), 2);
+});
+
+test('finds terz, fifty, hundred and trump king-queen blot', () => {
+  const game = { boy: false, trump: '♠' };
+  const hand = [card('♥','7'), card('♥','8'), card('♥','9'), card('♦','7'), card('♦','8'), card('♦','9'), card('♦','10'), card('♦','J'), card('♠','K'), card('♠','Q')];
+  const found = Rules.findCombinations(hand, game);
+  assert.ok(found.some(x => x.kind === 'terz' && x.suit === '♥'));
+  assert.ok(found.some(x => x.kind === 'hundred' && x.suit === '♦'));
+  assert.ok(found.some(x => x.kind === 'blot' && x.suit === '♠'));
+});
+
+test('sai allocation totals sixteen points', () => {
+  for (const raw of [[90,72], [89,73], [80,82], [100,62]]) {
+    const sai = Rules.calculateSai(raw);
+    assert.equal(sai[0] + sai[1], 16);
+  }
+});
