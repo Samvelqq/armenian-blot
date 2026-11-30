@@ -61,70 +61,53 @@ test('sai allocation totals sixteen points', () => {
 });
 
 
-test('partner holding trump nine may raise an eight trump bid to nine', () => {
-  const hand = [card('♠','9'), card('♥','A')];
+test('legacy automatic partner raise is disabled', () => {
+  const hand = [card('♠','9'), card('♠','A')];
   assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
     currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 1
-  }), 9);
-});
-
-test('trump nine does not use the ace-based Boy nine raise rule', () => {
-  const hand = [card('♦','9'), card('♠','A')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♦', boy: false }, {
-    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 0
   }), null);
 });
 
-test('special partner raise is not automatic and is unavailable without trump nine', () => {
-  const hand = [card('♠','A'), card('♥','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
-  }), null);
+test('a higher numeric bid can overcall a lower bid regardless of contract type', () => {
+  assert.equal(Rules.canOutbid(
+    { level: 10, trump: '♠', boy: false },
+    { level: 11, trump: '♥', boy: false }
+  ), true);
+  assert.equal(Rules.canOutbid(
+    { level: 10, trump: null, boy: true },
+    { level: 11, trump: '♣', boy: false }
+  ), true);
 });
 
-test('eight-to-nine raise is not available to the opposing team', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 8, openingTrumpRank: '8', lastBidderTeam: 0, playerTeam: 1
-  }), null);
+test('equal or lower numeric bids cannot overcall, even with another suit', () => {
+  assert.equal(Rules.canOutbid(
+    { level: 10, trump: '♠', boy: false },
+    { level: 10, trump: '♥', boy: false }
+  ), false);
+  assert.equal(Rules.canOutbid(
+    { level: 10, trump: '♠', boy: false },
+    { level: 9, trump: null, boy: true }
+  ), false);
 });
 
-
-test('special partner raise is unavailable in Boy', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: true }, {
-    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
-  }), null);
+test('bid validation rejects missing, fractional and malformed bids', () => {
+  assert.equal(Rules.isValidBid({ level: 10, trump: '♠', boy: false }), true);
+  assert.equal(Rules.isValidBid({ level: 10, trump: null, boy: true }), true);
+  assert.equal(Rules.isValidBid({ level: 10, trump: '♠', boy: true }), false);
+  assert.equal(Rules.isValidBid({ level: 10.5, trump: '♠', boy: false }), false);
+  assert.equal(Rules.isValidBid({ level: 0, trump: '♠', boy: false }), false);
 });
 
-test('special partner raise is unavailable without a trump suit', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: false }, {
-    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
-  }), null);
+test('bid comparison uses numeric level only', () => {
+  assert.equal(Rules.compareBids(
+    { level: 15, trump: '♠', boy: false },
+    { level: 12, trump: null, boy: true }
+  ), 1);
+  assert.equal(Rules.compareBids(
+    { level: 10, trump: '♠', boy: false },
+    { level: 10, trump: '♥', boy: false }
+  ), 0);
 });
-
-test('eight-to-nine raise requires the opening trump rank to be eight', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 8, openingTrumpRank: '9', lastBidderTeam: 1, playerTeam: 1
-  }), null);
-});
-
-test('special partner raise rejects invalid team identifiers', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 9, openingTrumpRank: '8', lastBidderTeam: 2, playerTeam: 0
-  }), null);
-});
-
-test('special partner raise does not invent levels outside the two agreed cases', () => {
-  const hand = [card('♠','9')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: '♠', boy: false }, {
-    currentBid: 10, openingTrumpRank: '8', lastBidderTeam: 1, playerTeam: 0
-  }), null);
-});
-
 
 test('contra is allowed only during bazaar and by either opposing player', () => {
   assert.equal(Rules.canDeclareContra({ phase: 'bazaar', playerTeam: 0, contractTeam: 1 }), true);
