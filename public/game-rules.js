@@ -156,27 +156,31 @@ function compareCombo(a, b, game) {
 }
 
 /**
- * Checks the two explicitly specified partner-raise cases.
- * currentBid: numeric bid level (8 or 9).
- * openingTrumpRank: rank that established the trump (must be 8 for 8 -> 9).
- * lastBidderTeam: team that made the current bid.
- * playerTeam: team of the player considering the raise.
- * Returns the next level only when the player holds the trump nine and is
- * responding as the partner of the original bidder / against an opponent bid.
+ * Legacy compatibility shim. The old automatic 8 -> 9 partner signal is not
+ * part of the agreed bidding rules; partners must make an ordinary higher bid.
  */
-function getPartnerRaise(hand, game, context) {
-  if (!Array.isArray(hand) || !game || !context) return null;
-  const { currentBid, openingTrumpRank, lastBidderTeam, playerTeam } = context;
-  if (playerTeam !== 0 && playerTeam !== 1) return null;
-  if (lastBidderTeam !== 0 && lastBidderTeam !== 1) return null;
-  if (game.boy) {
-    if (currentBid !== 8 || lastBidderTeam !== playerTeam) return null;
-    const aces = hand.filter(card => card && card.r === 'A').length;
-    return aces === 2 ? 9 : null;
-  }
-  if (!game.trump || !hand.some(card => card.s === game.trump && card.r === '9')) return null;
-  if (currentBid === 8 && openingTrumpRank === '8' && lastBidderTeam === playerTeam) return 9;
+function getPartnerRaise() {
   return null;
+}
+
+/**
+ * A bid is a numeric level attached to either a trump suit or Boy (no trump).
+ * Suit identity does not let a player overcall an equal numeric level.
+ */
+function isValidBid(bid) {
+  return !!bid && Number.isInteger(bid.level) && bid.level >= 1 &&
+    ((bid.boy === true && (bid.trump === null || bid.trump === undefined)) ||
+     (bid.boy === false && SUITS.includes(bid.trump)));
+}
+
+function canOutbid(previousBid, nextBid) {
+  return isValidBid(nextBid) &&
+    (!previousBid || !isValidBid(previousBid) || nextBid.level > previousBid.level);
+}
+
+function compareBids(a, b) {
+  if (!isValidBid(a) || !isValidBid(b)) return null;
+  return Math.sign(a.level - b.level);
 }
 
 /**
@@ -241,6 +245,6 @@ function canDeclareRecontra(context) {
     playerTeam === contractTeam;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, isValidBid, canOutbid, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
