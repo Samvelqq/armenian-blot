@@ -15,8 +15,19 @@ test('must follow the led suit when possible', () => {
 });
 
 test('must overtrump a trump lead when a higher trump is held', () => {
-  const game = { boy: false, trump: '♠', hands: [[], [card('♠','7'), card('♠','A'), card('♥','A')], [], []], trick: [{ p: 0, c: card('♠','8') }] };
-  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','A')]);
+  const game = { boy: false, trump: '♠', hands: [[], [card('♠','7'), card('♠','9'), card('♠','A'), card('♥','A')], [], []], trick: [{ p: 0, c: card('♠','8') }] };
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','9')]);
+});
+
+
+test('does not force partner to overtrump when partner is already winning', () => {
+  const game = { boy: false, trump: '♠', hands: [[], [card('♠','7'), card('♠','A')], [], []], trick: [{ p: 0, c: card('♠','8') }, { p: 3, c: card('♠','9') }] };
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','7'), card('♠','A')]);
+});
+
+test('uses the lowest available trump when required to cut an opponent', () => {
+  const game = { boy: false, trump: '♠', hands: [[], [card('♠','9'), card('♠','J'), card('♦','7')], [], []], trick: [{ p: 0, c: card('♥','A') }] };
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','9')]);
 });
 
 test('trump jack beats trump nine and trump beats the led non-trump suit', () => {
