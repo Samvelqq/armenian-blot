@@ -144,7 +144,8 @@ test('recontra is allowed only during bazaar after contra, by the challenged con
 
 test('local game browser script parses without syntax errors', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, 'inline game script should exist');
-  assert.doesNotThrow(() => new vm.Script(match[1]));
+  const start = html.indexOf('<script>');
+  const end = html.indexOf('</script>', start + 8);
+  assert.ok(start >= 0 && end > start, 'inline game script should exist');
+  assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)));
 });
