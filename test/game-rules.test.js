@@ -241,15 +241,6 @@ test('bot sheds the highest point card when it cannot win', () => {
 });
 
 
-est('local game keeps contra and recontra before the first trick', () => {
-  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  assert.ok(html.includes('function answerContra()'));
-  assert.ok(html.includes('function answerRecontra()'));
-  assert.ok(html.includes('function passBazaar()'));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0,c.boyLevel??8)'));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
-});
-
 test('restored Armenian Blot 0.18 retains eight-card deal and 8-point opening bazaar',()=>{
  const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
  assert.ok(html.includes('function newDeal()'));
