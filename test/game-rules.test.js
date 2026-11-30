@@ -277,42 +277,30 @@ test('starting the card play clears all pending bazaar response state', () => {
 });
 
 
-test('opposing bot can immediately counter a bot-declared contract and bots can recontra', () => {
+test('local game uses the sequential numeric bazaar engine', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const start = html.indexOf('function startBazaar()');
-  const end = html.indexOf('function begin(', start);
-  assert.ok(start >= 0 && end > start);
-  const handler = html.slice(start, end);
-  assert.ok(handler.includes('const opposingBots=[1,2,3]'));
-  assert.ok(handler.includes('counter&&counter.strength>=10.5'));
-  assert.ok(handler.includes('window.pendingContra=true'));
-  assert.ok(handler.includes('recontraStrength>=12'));
-  assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra,starter.seat,contract.boyLevel)'));
+  assert.ok(html.includes('BlotRules.createBazaarState(bazaarDealer)'));
+  assert.ok(html.includes('BlotRules.applyBazaarAction'));
+  assert.ok(html.includes('function advanceBazaar()'));
+  assert.ok(html.includes('function submitPlayerBid()'));
+  assert.ok(html.includes('id="bidLevel"'));
+  assert.ok(html.includes('id="makeBidBtn"'));
+  assert.ok(html.includes('id="passBidBtn"'));
 });
 
-
-test('all three bots are considered for a local contract and response depends on contract team', () => {
+test('local bazaar uses strictly increasing numeric bids and the winning bidder leads', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  const start = html.indexOf('function startBazaar()');
-  const end = html.indexOf('function begin(', start);
-  assert.ok(start >= 0 && end > start);
-  const handler = html.slice(start, end);
-  assert.ok(handler.includes('const candidates=[1,2,3]'));
-  assert.ok(handler.includes('seat%2!==contract.team'));
-  assert.ok(handler.includes('if(contract.team===0)'));
-  assert.ok(handler.includes('recontra:true'));
-  assert.ok(handler.includes('startPlay(trump,boy,contract.team,false,false,starter.seat,contract.boyLevel)'));
+  assert.ok(html.includes('const min=b?b.level+1:10'));
+  assert.ok(html.includes('team:bid.bidder%2,declarer:bid.bidder'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,false,false,c.declarer,c.boyLevel)'));
+  assert.ok(html.includes('Перебить можно только большей цифрой'));
 });
 
-
-test('the bazaar winner leads the first trick after a counter or pass', () => {
+test('local game keeps contra and recontra before the first trick', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
-  assert.ok(html.includes('team:starter.seat%2,declarer:starter.seat'));
-  assert.ok(html.includes('team:0,declarer:0'));
+  assert.ok(html.includes('function answerContra()'));
+  assert.ok(html.includes('function answerRecontra()'));
+  assert.ok(html.includes('function passBazaar()'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0,c.boyLevel??8)'));
-  
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0,c.boyLevel??8)'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
 });
-
-
