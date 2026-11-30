@@ -24,10 +24,19 @@ function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
  for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
  for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
- return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+}
+function canSpecialRaise(g,seat){
+ if(g.phase!=='bazaar'||seat!==g.turn||!g.openingBid||!g.openingBid.trump)return false;
+ const holdsNine=g.hands[seat].some(c=>c.s===g.openingBid.trump&&c.r==='9');
+ if(!holdsNine)return false;
+ const partnerTeam=g.openingBid.seat%2;
+ if(seat%2!==partnerTeam)return false;
+ if(g.bid===8&&!g.boy&&g.bidder===g.openingBid.seat)return seat!==g.openingBid.seat;
+ return g.bid===9&&g.boy&&g.bidder%2!==partnerTeam;
 }
 function publicState(g,seat,players){
- return {phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
+ return {canSpecialRaise:canSpecialRaise(g,seat),phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
 }
 function act(g,seat,action){
  if(!g||g.phase==='finished')throw Error('Раздача завершена.');
@@ -39,7 +48,15 @@ function act(g,seat,action){
    const level=Number(action.level),boy=action.boy===true,trump=action.trump;
    if(!Number.isInteger(level)||level<8||level>40||level<=g.bid)throw Error('Заявка должна быть от 8 и выше текущей.');
    if(!boy&&!SUITS.includes(trump))throw Error('Выбери козырную масть.');
+   if(!g.openingBid)g.openingBid={seat,level,trump:boy?'':trump,boy};
    g.bid=level;g.bidder=seat;g.bidTeam=team(seat);g.boy=boy;g.trump=boy?'':trump;g.passes=0;g.lastMessage=seat+' объявил '+level+' '+(boy?'Бой':trump);
+  } else if(action.type==='specialRaise'){
+   if(!canSpecialRaise(g,seat))throw Error('Специальное повышение сейчас недоступно: нужна 9 объявленного козыря и подходящая очередь.');
+   const nextLevel=g.bid===8?9:10;
+   if(nextLevel<=g.bid)throw Error('Специальное повышение должно быть выше текущей заявки.');
+   g.bid=nextLevel;g.bidder=seat;g.bidTeam=team(seat);
+   if(g.bid===10)g.boy=true;
+   g.passes=0;g.lastMessage='Игрок '+(seat+1)+' специально повысил заявку до '+nextLevel+(g.boy?' Бой':' '+g.trump);
   } else if(action.type==='contra'){
    if(g.bidder<0||team(seat)===g.bidTeam||g.contra!==0)throw Error('Контра сейчас недоступна.');
    g.contra=1;g.lastMessage='КОНТРА';
@@ -76,4 +93,4 @@ function act(g,seat,action){
  } else throw Error('Действие недоступно в этой фазе.');
  g.revision++;return g;
 }
-module.exports={SUITS,RANKS,makeGame,publicState,act,legalCards,cardPoints};
+module.exports={SUITS,RANKS,makeGame,publicState,act,legalCards,cardPoints,canSpecialRaise};
