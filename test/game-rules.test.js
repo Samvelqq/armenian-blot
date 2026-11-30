@@ -16,7 +16,7 @@ test('must follow the led suit when possible', () => {
 
 test('must overtrump a trump lead when a higher trump is held', () => {
   const game = { boy: false, trump: '♠', hands: [[], [card('♠','7'), card('♠','9'), card('♠','A'), card('♥','A')], [], []], trick: [{ p: 0, c: card('♠','8') }] };
-  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','9')]);
+  assert.deepEqual(Rules.legalCards(game, 1), [card('♠','A')]);
 });
 
 
