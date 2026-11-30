@@ -1,1 +1,106 @@
 
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armenian Blot — Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#172b25;padding:22px;text-align:center;border-bottom:2px solid #d5ad50}
+h1{color:#e6c36b;margin:0}
+main{max-width:850px;margin:auto;padding:18px}
+section{background:#1d293b;padding:18px;margin:15px 0;border-radius:12px}
+h2{color:#e6c36b;font-size:19px}
+label{display:block;margin:13px 0 6px}
+input,select{width:100%;padding:12px;border-radius:7px;border:1px solid #526078;background:#101827;color:white}
+button{padding:12px 18px;border:0;border-radius:7px;background:#d5ad50;color:#17202b;font-weight:bold;margin:7px 4px;cursor:pointer}
+.status{color:#9be0a8}
+</style>
+</head>
+<body>
+<header>
+<h1>ARMENIAN BLOT</h1>
+<p>Панель главного администратора</p>
+</header>
+<main>
+
+<section>
+<h2>🎨 Дизайн игры</h2>
+<label>Цвет игрового стола</label>
+<select id="table">
+<option value="green">Зелёный</option>
+<option value="blue">Синий</option>
+<option value="red">Красный</option>
+<option value="dark">Тёмный</option>
+</select>
+<label>Стиль карт</label>
+<select id="cards">
+<option>Классический</option>
+<option>Золотой</option>
+<option>Современный</option>
+</select>
+</section>
+
+<section>
+<h2>🎮 Игровые правила</h2>
+<label>Режим игры</label>
+<select id="mode">
+<option>Классический Блот</option>
+<option>Терц</option>
+<option>50</option>
+<option>100</option>
+<option>Капут</option>
+</select>
+<label>Козырь</label>
+<select id="trump">
+<option>Обычный выбор</option>
+<option>Без козыря</option>
+<option>Автоматический</option>
+</select>
+</section>
+
+<section>
+<h2>🔊 Музыка и звуки</h2>
+<label><input type="checkbox" id="music" checked style="width:auto"> Музыка включена</label>
+<label><input type="checkbox" id="sound" checked style="width:auto"> Игровые звуки включены</label>
+</section>
+
+<section>
+<h2>👥 Онлайн и боты</h2>
+<label><input type="checkbox" id="bots" checked style="width:auto"> Разрешить ботов</label>
+<label><input type="checkbox" id="online" checked style="width:auto"> Разрешить онлайн-игру</label>
+</section>
+
+<section>
+<h2>💾 Сохранение настроек</h2>
+<button onclick="save()">Сохранить настройки</button>
+<button onclick="load()">Загрузить настройки</button>
+<p id="status" class="status"></p>
+</section>
+
+</main>
+<script>
+const ids=['table','cards','mode','trump','music','sound','bots','online'];
+function save(){
+const data={};
+ids.forEach(id=>{
+const el=document.getElementById(id);
+data[id]=el.type==='checkbox'?el.checked:el.value;
+});
+localStorage.setItem('armenianBlotAdmin',JSON.stringify(data));
+document.getElementById('status').textContent='Настройки сохранены на этом устройстве';
+}
+function load(){
+const data=JSON.parse(localStorage.getItem('armenianBlotAdmin')||'{}');
+ids.forEach(id=>{
+if(data[id]!==undefined)document.getElementById(id)[document.getElementById(id).type==='checkbox'?'checked':'value']=data[id];
+});
+document.getElementById('status').textContent='Настройки загружены';
+}
+load();
+</script>
+</body>
+</html>
