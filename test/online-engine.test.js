@@ -175,6 +175,7 @@ test('round scoring awards ordinary declarations only to the team with the stron
   {seat:0,combos:[{kind:'terz',label:'Терц',suit:'♥',top:'9',value:2},{kind:'blot',label:'Блот-Реблот',suit:'♠',value:2}]},
   {seat:1,combos:[{kind:'fifty',label:'50',suit:'♦',top:'J',value:5}]}
  ];
+ g.announcedSeats=[0,1,2,3]; // Keep this scoring test isolated from random hands.
  while(g.phase==='play'){
   const seat=g.turn,card=Engine.legalCards(g,seat)[0];
   Engine.act(g,seat,{type:'play',card});
