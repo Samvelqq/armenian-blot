@@ -1,0 +1,139 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+const { io } = require('socket.io-client');
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(err => err ? reject(err) : resolve(port));
+    });
+  });
+}
+
+function event(socket, name, timeoutMs = 10000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off(name, onEvent);
+      reject(new Error('Timed out waiting for Socket.IO event: ' + name));
+    }, timeoutMs);
+    function onEvent(value) {
+      clearTimeout(timer);
+      resolve(value);
+    }
+    socket.once(name, onEvent);
+  });
+}
+
+async function waitForHealth(url, child) {
+  const until = Date.now() + 20000;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) throw new Error('Server exited before becoming healthy.');
+    try {
+      const response = await fetch(url + '/api/health');
+      if (response.ok) return response.json();
+    } catch (_error) {}
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error('Server did not become healthy in 20 seconds.');
+}
+
+test('four separate online clients can start a deal and receive eight cards', { timeout: 45000 }, async () => {
+  const port = await freePort();
+  const baseUrl = 'http://127.0.0.1:' + port;
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
+  const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-music-'));
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'online-integration-test-secret-which-is-long-enough-123456',
+      ADMIN_PASSWORD: 'integration-test-admin-password',
+      AB_DATA_DIR: dataDir,
+      AB_MUSIC_DIR: musicDir
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const clients = [];
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk.toString(); });
+
+  try {
+    const health = await waitForHealth(baseUrl, child);
+    assert.equal(health.ok, true);
+
+    for (let i = 0; i < 4; i++) {
+      const username = 'smoke' + process.pid + '_' + i;
+      const response = await fetch(baseUrl + '/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password: 'test-password-123' })
+      });
+      const account = await response.json();
+      assert.equal(response.ok, true, account.error || 'Registration failed');
+
+      const socket = io(baseUrl, { auth: { token: account.token }, reconnection: false, timeout: 8000 });
+      clients.push(socket);
+      await event(socket, 'connect');
+    }
+
+    const createdPromise = event(clients[0], 'room:created');
+    clients[0].emit('room:create');
+    const room = await createdPromise;
+    assert.equal(room.players.length, 1);
+
+    for (let i = 1; i < 4; i++) {
+      const joinedPromise = event(clients[i], 'room:joined');
+      clients[i].emit('room:join', room.code);
+      await joinedPromise;
+    }
+
+    const fullRoomPromise = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Room did not reach four connected players.')), 10000);
+      const onUpdate = update => {
+        if (update.code === room.code && update.players.length === 4 && update.players.every(p => p.connected)) {
+          clearTimeout(timer);
+          clients[0].off('room:update', onUpdate);
+          resolve(update);
+        }
+      };
+      clients[0].on('room:update', onUpdate);
+    });
+    const fullRoom = await fullRoomPromise;
+    assert.equal(fullRoom.players.length, 4);
+
+    const states = clients.map(client => event(client, 'game:state'));
+    clients[0].emit('game:start');
+    const gameStates = await Promise.all(states);
+
+    assert.equal(gameStates.length, 4);
+    for (const state of gameStates) {
+      assert.equal(state.phase, 'bazaar');
+      assert.equal(state.hand.length, 8);
+      assert.deepEqual(state.counts, [8, 8, 8, 8]);
+      assert.equal(state.players.length, 4);
+    }
+  } catch (error) {
+    if (stderr) error.message += '\nServer stderr:\n' + stderr;
+    throw error;
+  } finally {
+    for (const client of clients) client.disconnect();
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    fs.rmSync(musicDir, { recursive: true, force: true });
+  }
+});
