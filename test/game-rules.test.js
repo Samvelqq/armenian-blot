@@ -177,3 +177,25 @@ test('bot contract chooser returns the strongest available contract without chan
   assert.ok(choice.strength > 0);
   assert.equal(Rules.evaluateContractHand([], { trump: '♠', boy: false }), 0);
 });
+
+
+test('bot spends the cheapest winning card against an opponent', () => {
+  const game = { boy: false, trump: '♠', hands: [
+    [], [card('♥','7'), card('♥','10'), card('♥','A')], [], []
+  ], trick: [{ p: 0, c: card('♥','K') }] };
+  assert.deepEqual(Rules.chooseBotCard(game, 1), card('♥','10'));
+});
+
+test('bot saves cards when its partner is already winning', () => {
+  const game = { boy: false, trump: '♠', hands: [
+    [card('♥','7'), card('♥','10')], [], [card('♥','A')], []
+  ], trick: [{ p: 2, c: card('♥','A') }] };
+  assert.deepEqual(Rules.chooseBotCard(game, 0), card('♥','7'));
+});
+
+test('bot sheds the highest point card when it cannot win', () => {
+  const game = { boy: false, trump: '♠', hands: [
+    [], [card('♥','7'), card('♥','10')], [], []
+  ], trick: [{ p: 0, c: card('♥','A') }] };
+  assert.deepEqual(Rules.chooseBotCard(game, 1), card('♥','10'));
+});
