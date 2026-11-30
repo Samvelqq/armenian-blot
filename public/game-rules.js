@@ -182,6 +182,36 @@ function canOutbid(previousBid, nextBid) {
     (!previousBid || !isValidBid(previousBid) || nextBid.level > previousBid.level);
 }
 
+function createBazaarState(dealer = 0) {
+  if (!Number.isInteger(dealer) || dealer < 0 || dealer > 3) throw new RangeError('dealer must be 0..3');
+  return { phase: 'bazaar', dealer, turn: dealer, currentBid: null, consecutivePasses: 0, finished: false };
+}
+
+function applyBazaarAction(state, seat, action) {
+  if (!state || state.phase !== 'bazaar' || state.finished) throw new Error('bazaar is closed');
+  if (seat !== state.turn) throw new Error('not this player turn');
+  if (!action || (action.type !== 'pass' && action.type !== 'bid')) throw new TypeError('invalid bazaar action');
+  const next = { ...state };
+  if (action.type === 'bid') {
+    const bid = action.bid;
+    if (!isValidBid(bid)) throw new TypeError('invalid numeric bid');
+    if (!canOutbid(state.currentBid, bid)) throw new RangeError('bid must be higher than current bid');
+    next.currentBid = { ...bid, bidder: seat };
+    next.consecutivePasses = 0;
+  } else {
+    next.consecutivePasses += 1;
+  }
+  const passLimit = next.currentBid ? 3 : 4;
+  if (next.consecutivePasses >= passLimit) {
+    next.finished = true;
+    next.phase = 'finished';
+    next.winner = next.currentBid ? next.currentBid.bidder : null;
+  } else {
+    next.turn = (seat + 1) % 4;
+  }
+  return next;
+}
+
 function compareBids(a, b) {
   if (!isValidBid(a) || !isValidBid(b)) return null;
   return Math.sign(a.level - b.level);
@@ -249,6 +279,6 @@ function canDeclareRecontra(context) {
     playerTeam === contractTeam;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, bidTargetPoints, isValidBid, canOutbid, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, bidTargetPoints, isValidBid, canOutbid, createBazaarState, applyBazaarAction, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
