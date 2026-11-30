@@ -16,7 +16,7 @@
  <div class="gameRow"><strong>Счёт: <span id="gameScore">0 : 0</span></strong><span id="gameRound" class="muted"></span></div>
  <div class="gameRow" id="gamePlayers"></div>
  <div class="gameStatus" id="gameStatus">Ожидание…</div>
- <div class="gameRow" id="gameTrick"><div class="slot">Игрок 1</div><div class="slot">Игрок 2</div><div class="slot">Игрок 3</div><div class="slot">Игрок 4</div></div>
+ <div id="announcements" class="gameStatus" aria-live="polite"></div><div class="gameRow" id="gameTrick"><div class="slot">Игрок 1</div><div class="slot">Игрок 2</div><div class="slot">Игрок 3</div><div class="slot">Игрок 4</div></div>
  <div id="auctionControls" class="gameRow hidden">
   <select id="bidLevel"></select><select id="bidSuit"><option>♠</option><option>♥</option><option>♦</option><option>♣</option></select>
   <button id="bidButton">Объявить</button><button id="boyButton" class="secondary">Бой</button><button id="specialRaiseButton" class="secondary hidden">Повысить по 9 козыря</button><button id="passButton" class="secondary">Пас</button>
@@ -37,7 +37,7 @@ function renderRooms(list){$('rooms').innerHTML='';if(!list.length){$('rooms').t
 function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('roomError').textContent='';if(r.status&&!['waiting','full'].includes(r.status)){return;}localStorage.setItem('ab_room',r.code);$('code').textContent=r.code;$('seats').innerHTML='';const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i);const el=document.createElement('div');el.className='seat';el.innerHTML='<div class="gold">Место '+(i+1)+'</div><strong></strong><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'свободно';$('seats').append(el)}$('roomStatus').textContent=r.players.length===4?'Все 4 игрока на месте. Создатель комнаты может начать раздачу.':'Ожидаем игроков: '+r.players.length+'/4';$('startRoom').classList.toggle('hidden',!(r.host===currentUsername&&r.players.length===4));$('gameCode').textContent=r.code;show('room')}
 
 function renderGame(g){
- gameState=g;mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;
+ gameState=g;mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;$('announcements').textContent=(g.announcements||[]).map(a=>'Игрок '+(a.seat+1)+': '+a.combos.map(c=>c.label+(c.suit?' '+c.suit:'')+(c.rank?' '+c.rank:'')).join(', ')).join(' · ');
  $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');$('gameRound').textContent='Взятка '+Math.min(g.trickNo+1,8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':g.phase==='finished'?'Матч завершён':'Пересдача');
  $('gameStatus').textContent=g.lastMessage+(g.phase==='finished'?'':' · '+(g.turn===mySeat?'ТВОЙ ХОД':'Ожидание хода'));
  $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
