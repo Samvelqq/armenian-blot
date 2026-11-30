@@ -91,12 +91,6 @@ test('four separate online clients can start a deal and receive eight cards', { 
     const room = await createdPromise;
     assert.equal(room.players.length, 1);
 
-    for (let i = 1; i < 4; i++) {
-      const joinedPromise = event(clients[i], 'room:joined');
-      clients[i].emit('room:join', room.code);
-      await joinedPromise;
-    }
-
     const fullRoomPromise = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Room did not reach four connected players.')), 10000);
       const onUpdate = update => {
@@ -108,6 +102,13 @@ test('four separate online clients can start a deal and receive eight cards', { 
       };
       clients[0].on('room:update', onUpdate);
     });
+
+    for (let i = 1; i < 4; i++) {
+      const joinedPromise = event(clients[i], 'room:joined');
+      clients[i].emit('room:join', room.code);
+      await joinedPromise;
+    }
+
     const fullRoom = await fullRoomPromise;
     assert.equal(fullRoom.players.length, 4);
 
