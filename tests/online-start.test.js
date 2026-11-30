@@ -123,6 +123,27 @@ test('four separate online clients can start a deal and receive eight cards', { 
       assert.deepEqual(state.counts, [8, 8, 8, 8]);
       assert.equal(state.players.length, 4);
     }
+
+    // A fifth player must not be inserted into a deal that is already running.
+    const fifthResponse = await fetch(baseUrl + '/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'smoke' + process.pid + '_4', password: 'test-password-123' })
+    });
+    const fifthAccount = await fifthResponse.json();
+    assert.equal(fifthResponse.ok, true, fifthAccount.error || 'Fifth registration failed');
+    const fifth = io(baseUrl, { auth: { token: fifthAccount.token }, reconnection: false, timeout: 8000 });
+    clients.push(fifth);
+    await event(fifth, 'connect');
+
+    const rejectedJoin = event(fifth, 'app:error');
+    fifth.emit('room:join', room.code);
+    assert.match(await rejectedJoin, /раздача уже началась/i);
+
+    const separateRoom = event(fifth, 'room:joined');
+    fifth.emit('matchmaking:join');
+    const matched = await separateRoom;
+    assert.notEqual(matched.code, room.code, 'Quick matchmaking must not place a player in an active deal.');
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
     throw error;
