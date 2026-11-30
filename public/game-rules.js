@@ -136,6 +136,6 @@ function getPartnerRaise(hand, game, context) {
   return null;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
