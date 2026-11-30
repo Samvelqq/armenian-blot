@@ -265,20 +265,25 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
 });
 
 
-test('partner raises Boy nine by one level for each ace in their hand', () => {
-  const hand = [card('♠','A'), card('♥','A'), card('♦','A'), card('♣','K')];
+test('partner signals Boy nine from Boy eight when holding exactly two aces', () => {
+  const hand = [card('♠','A'), card('♥','A'), card('♦','K'), card('♣','Q')];
   assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
-    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
-  }), 12);
+    currentBid: 8, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
+  }), 9);
 });
 
-test('Boy nine partner raise is unavailable without aces or for the opposing team', () => {
-  const hand = [card('♠','K'), card('♥','Q')];
-  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
-    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
-  }), null);
-  const aces = [card('♠','A')];
-  assert.equal(Rules.getPartnerRaise(aces, { trump: null, boy: true }, {
-    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 1, playerTeam: 0
+test('Boy nine signal requires exactly two aces and the same team', () => {
+  for (const hand of [
+    [card('♠','K'), card('♥','Q')],
+    [card('♠','A'), card('♥','K')],
+    [card('♠','A'), card('♥','A'), card('♦','A')]
+  ]) {
+    assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
+      currentBid: 8, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
+    }), null);
+  }
+  const twoAces = [card('♠','A'), card('♥','A')];
+  assert.equal(Rules.getPartnerRaise(twoAces, { trump: null, boy: true }, {
+    currentBid: 8, openingTrumpRank: null, lastBidderTeam: 1, playerTeam: 0
   }), null);
 });
