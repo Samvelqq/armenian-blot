@@ -150,6 +150,10 @@ app.post('/api/admin/music', requireAdmin, (req, res, next) => {
     res.status(201).json({ track: { name: req.file.filename, url: '/uploads/music/' + encodeURIComponent(req.file.filename), size: req.file.size } });
   });
 });
+app.get('/api/game-config', (_req, res) => {
+  try { const saved = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); res.set('Cache-Control', 'no-store').json({ config: { ...DEFAULT_ADMIN_CONFIG, ...saved } }); }
+  catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки игры.' }); }
+});
 app.get('/api/admin/config', requireAdmin, (_req, res) => {
   try {
     const saved = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8'));
