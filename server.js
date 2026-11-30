@@ -9,6 +9,7 @@ const path = require('path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
+const multer = require('multer');
 
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -18,6 +19,8 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 }
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const MUSIC_DIR = path.join(__dirname, 'uploads', 'music');
+fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
 const readUsers = () => JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
@@ -29,7 +32,8 @@ const allowedOrigin = process.env.CORS_ORIGIN;
 if (allowedOrigin) app.use(cors({ origin: allowedOrigin.split(',').map(x => x.trim()), credentials: true }));
 app.use(express.json({ limit: '16kb' }));
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
-app.use(express.static(path.join(__dirname, 'public'))); 
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads/music', express.static(MUSIC_DIR, { fallthrough: false, maxAge: '1h' })); 
 app.use('/admin', express.static(path.join(__dirname, 'admin')));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: allowedOrigin ? allowedOrigin.split(',').map(x => x.trim()) : false, credentials: true } });
@@ -93,7 +97,65 @@ app.post('/api/login', authLimiter, async (req, res) => {
   if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
   res.json({ token: issueToken(user.username), username: user.username });
 });
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Armenian Blot Online', version: '0.18' }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Armenian Blot Online', version: '0.19' }));
+
+const musicStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, MUSIC_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safe = path.basename(file.originalname, ext).normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'track';
+    cb(null, Date.now() + '-' + safe + ext);
+  }
+});
+const musicUpload = multer({
+  storage: musicStorage,
+  limits: { fileSize: 25 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = new Set(['audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/ogg','audio/webm','audio/mp4','audio/aac','audio/flac']);
+    if (!allowed.has(file.mimetype)) return cb(new Error('Разрешены аудиофайлы MP3, WAV, OGG, M4A, AAC и FLAC.'));
+    cb(null, true);
+  }
+});
+function requireAdmin(req, res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload.role !== 'admin') return res.status(403).json({ error: 'Нет прав администратора.' });
+    next();
+  } catch (_e) { return res.status(401).json({ error: 'Войдите как главный администратор.' }); }
+}
+app.post('/api/admin/login', authLimiter, (req, res) => {
+  const configured = process.env.ADMIN_PASSWORD;
+  if (!configured) return res.status(503).json({ error: 'На сервере не задан ADMIN_PASSWORD. Настройте его в переменных окружения хостинга.' });
+  if (typeof req.body.password !== 'string' || req.body.password.length > 200 || req.body.password !== configured)
+    return res.status(401).json({ error: 'Неверный пароль администратора.' });
+  const token = jwt.sign({ sub: 'main-admin', role: 'admin' }, JWT_SECRET, { expiresIn: '12h' });
+  res.json({ token });
+});
+app.get('/api/admin/music', requireAdmin, (_req, res) => {
+  const tracks = fs.readdirSync(MUSIC_DIR, { withFileTypes: true })
+    .filter(x => x.isFile())
+    .map(x => ({ name: x.name, url: '/uploads/music/' + encodeURIComponent(x.name), size: fs.statSync(path.join(MUSIC_DIR, x.name)).size }))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  res.json({ tracks });
+});
+app.post('/api/admin/music', requireAdmin, (req, res, next) => {
+  musicUpload.single('track')(req, res, err => {
+    if (err) return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.message || 'Не удалось загрузить файл.' });
+    if (!req.file) return res.status(400).json({ error: 'Выберите музыкальный файл.' });
+    res.status(201).json({ track: { name: req.file.filename, url: '/uploads/music/' + encodeURIComponent(req.file.filename), size: req.file.size } });
+  });
+});
+app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
+  const name = path.basename(req.params.name);
+  if (name !== req.params.name) return res.status(400).json({ error: 'Неверное имя файла.' });
+  const target = path.join(MUSIC_DIR, name);
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return res.status(404).json({ error: 'Файл не найден.' });
+  fs.unlinkSync(target);
+  res.json({ ok: true });
+});
+
 
 io.use((socket, next) => {
   try {
