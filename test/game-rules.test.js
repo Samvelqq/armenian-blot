@@ -201,14 +201,15 @@ test('bot sheds the highest point card when it cannot win', () => {
 });
 
 
-test('local bazaar lets the defending bot counter a bot contract and resolves bot recontra', () => {
+test('passing in bazaar closes the immediate contra window without a delayed bot counter', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
   const start = html.indexOf('function passBazaar()');
   const end = html.indexOf('function announce()', start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
-  assert.ok(handler.includes('[2]'));
-  assert.ok(handler.includes('BlotRules.canDeclareContra'));
-  assert.ok(handler.includes('const recounter='));
-  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,true,true)'));
+  assert.ok(handler.includes("const contraWasDeclared=window.pendingContra===true"));
+  assert.ok(handler.includes("Окно для контра закрыто"));
+  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false)'));
+  assert.equal(handler.includes('evaluateContractHand'), false);
+  assert.equal(handler.includes('counterSeat'), false);
 });
