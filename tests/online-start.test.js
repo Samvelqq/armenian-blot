@@ -113,9 +113,9 @@ test('four separate online clients can start a deal and receive eight cards', { 
     const fullRoom = await fullRoomPromise;
     assert.equal(fullRoom.players.length, 4);
 
-    const states = clients.map(client => event(client, 'game:state'));
+    const stateEvents = clients.map(client => event(client, 'game:state'));
     clients[0].emit('game:start');
-    const gameStates = await Promise.all(states);
+    const gameStates = await Promise.all(stateEvents);
 
     assert.equal(gameStates.length, 4);
     for (const state of gameStates) {
