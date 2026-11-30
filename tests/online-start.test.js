@@ -144,6 +144,14 @@ test('four separate online clients can start a deal and receive eight cards', { 
     fifth.emit('matchmaking:join');
     const matched = await separateRoom;
     assert.notEqual(matched.code, room.code, 'Quick matchmaking must not place a player in an active deal.');
+
+    // The original four players can still send actions after a fifth player is rejected.
+    const before = gameStates[0].revision;
+    const actionError = event(clients[1], 'app:error');
+    clients[1].emit('game:action', { type: 'play', card: { s: '♠', r: '7' } });
+    const errorText = await actionError;
+    assert.match(errorText, /Сейчас ход другого игрока|Нельзя ходить|Этой карты нет/i);
+    assert.ok(before >= 1, 'Started game must have a valid revision.');
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
     throw error;
