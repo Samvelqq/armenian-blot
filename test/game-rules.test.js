@@ -287,3 +287,16 @@ test('Boy nine signal requires exactly two aces and the same team', () => {
     currentBid: 8, openingTrumpRank: null, lastBidderTeam: 1, playerTeam: 0
   }), null);
 });
+
+
+test('local bazaar applies the two-ace Boy nine partner signal for human and bot contracts', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  assert.ok(html.includes('BlotRules.getPartnerRaise(bazaarHands[partnerSeat]'));
+  assert.ok(html.includes('BlotRules.getPartnerRaise(bazaarHands[2]'));
+  assert.ok(html.includes("contract.boyLevel===9"));
+  assert.ok(html.includes("boyLevel??8"));
+  assert.ok(html.includes("'Бой '+(boyLevel===9?'9 (напарник показал два туза)':'8')"));
+  const start = html.indexOf('<script>');
+  const end = html.indexOf('</script>', start + 8);
+  assert.doesNotThrow(() => new vm.Script(html.slice(start + 8, end)));
+});
