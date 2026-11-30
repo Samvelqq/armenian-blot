@@ -131,9 +131,8 @@ function getPartnerRaise(hand, game, context) {
   const { currentBid, openingTrumpRank, lastBidderTeam, playerTeam } = context;
   if (playerTeam !== 0 && playerTeam !== 1) return null;
   if (lastBidderTeam !== 0 && lastBidderTeam !== 1) return null;
-  if (lastBidderTeam === playerTeam) return null;
-  if (currentBid === 8 && openingTrumpRank === '8') return 9;
-  if (currentBid === 9) return 10;
+  if (currentBid === 8 && openingTrumpRank === '8' && lastBidderTeam === playerTeam) return 9;
+  if (currentBid === 9 && lastBidderTeam !== playerTeam) return 10;
   return null;
 }
 
