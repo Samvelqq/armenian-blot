@@ -115,6 +115,28 @@ function compareCombo(a, b, game) {
   if (strength) return strength;
   return Number(a.suit === game.trump) - Number(b.suit === game.trump);
 }
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo };
+
+/**
+ * Checks the two explicitly specified partner-raise cases.
+ * currentBid: numeric bid level (8 or 9).
+ * openingTrumpRank: rank that established the trump (must be 8 for 8 -> 9).
+ * lastBidderTeam: team that made the current bid.
+ * playerTeam: team of the player considering the raise.
+ * Returns the next level only when the player holds the trump nine and is
+ * responding as the partner of the original bidder / against an opponent bid.
+ */
+function getPartnerRaise(hand, game, context) {
+  if (!Array.isArray(hand) || !game || !context || !game.trump || game.boy) return null;
+  if (!hand.some(card => card.s === game.trump && card.r === '9')) return null;
+  const { currentBid, openingTrumpRank, lastBidderTeam, playerTeam } = context;
+  if (playerTeam !== 0 && playerTeam !== 1) return null;
+  if (lastBidderTeam !== 0 && lastBidderTeam !== 1) return null;
+  if (lastBidderTeam === playerTeam) return null;
+  if (currentBid === 8 && openingTrumpRank === '8') return 9;
+  if (currentBid === 9) return 10;
+  return null;
+}
+
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
