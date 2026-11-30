@@ -181,6 +181,7 @@ app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
   const target = path.join(MUSIC_DIR, name);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return res.status(404).json({ error: 'Файл не найден.' });
   fs.unlinkSync(target);
+  try { const config = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); if (config.musicTrack === name) { config.musicTrack = ''; fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
   res.json({ ok: true });
 });
 
