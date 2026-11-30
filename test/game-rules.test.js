@@ -209,7 +209,7 @@ test('passing in bazaar closes the immediate contra window without a delayed bot
   const handler = html.slice(start, end);
   assert.ok(handler.includes("const contraWasDeclared=window.pendingContra===true"));
   assert.ok(handler.includes("Окно для контра закрыто"));
-  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0)'));
+  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
   assert.equal(handler.includes('evaluateContractHand'), false);
   assert.equal(handler.includes('counterSeat'), false);
 });
@@ -236,7 +236,7 @@ test('opposing bot can immediately counter a bot-declared contract and bots can 
   assert.ok(handler.includes('counter&&counter.strength>=10.5'));
   assert.ok(handler.includes('window.pendingContra=true'));
   assert.ok(handler.includes('recontraStrength>=12'));
-  assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra,starter.seat)'));
+  assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra,starter.seat,contract.boyLevel)'));
 });
 
 
@@ -250,7 +250,7 @@ test('all three bots are considered for a local contract and response depends on
   assert.ok(handler.includes('seat%2!==contract.team'));
   assert.ok(handler.includes('if(contract.team===0)'));
   assert.ok(handler.includes('recontra:true'));
-  assert.ok(handler.includes('startPlay(trump,boy,contract.team,false,false,starter.seat)'));
+  assert.ok(handler.includes('startPlay(trump,boy,contract.team,false,false,starter.seat,contract.boyLevel)'));
 });
 
 
@@ -260,8 +260,8 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
   assert.ok(html.includes('team:0,declarer:0'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0)'));
   assert.ok(html.includes("function answerRecontra(){const c=window.pendingContract;if(!c||!window.pendingContra||!BlotRules.canDeclareRecontra({phase:'bazaar',contraDeclared:true,playerTeam:0,contractTeam:c.team}))return;log('Ты объявил реконтр.');startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0);}"));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0)'));
-  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0)'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0,c.boyLevel??8)'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0,c.boyLevel??8)'));
 });
 
 
