@@ -31,7 +31,8 @@ function publicState(g,seat,players){
 }
 function act(g,seat,action){
  if(!g||g.phase==='finished')throw Error('Раздача завершена.');
- if(seat!==g.turn)throw Error('Сейчас ход другого игрока.');
+ const responseAction=action&&['contra','recontra'].includes(action.type);
+ if(!responseAction&&seat!==g.turn)throw Error('Сейчас ход другого игрока.');
  if(g.phase==='bazaar'){
   if(action.type==='pass'){g.passes++;}
   else if(action.type==='bid'){
@@ -61,10 +62,12 @@ function act(g,seat,action){
    if(g.trickNo===8){
     const raw=g.points.slice(),sai=[Math.floor(raw[0]/10),Math.floor(raw[1]/10)],tails=[raw[0]%10,raw[1]%10];
     let rem=16-sai[0]-sai[1];while(rem-->0){const k=tails[0]===tails[1]?(raw[0]>=raw[1]?0:1):(tails[0]>tails[1]?0:1);sai[k]++;tails[k]=-1;}
-    const made=g.tricks[g.bidTeam]>(g.tricks[1-g.bidTeam]);
-    const multiplier=g.contra===2?4:g.contra===1?2:1;
-    const delta=made?[sai[g.bidTeam]*multiplier,sai[1-g.bidTeam]*multiplier]:[0,0];
-    if(!made)delta[1-g.bidTeam]=16*multiplier;
+    const capot=g.tricks[g.bidTeam]===8,reverseCapot=g.tricks[g.bidTeam]===0;
+    const made=(capot||reverseCapot)?!reverseCapot:raw[g.bidTeam]>=g.bid*10;
+    const multiplier=g.boy?([2,3,5][g.contra]||2):([1,2,4][g.contra]||1);
+    const base=(capot||reverseCapot)?25:16,delta=[0,0];
+    if(made){if(g.contra>0)delta[g.bidTeam]=g.bid*multiplier+base;else{delta[g.bidTeam]=g.bid*(g.boy?2:1)+base-sai[1-g.bidTeam];delta[1-g.bidTeam]=sai[1-g.bidTeam];}}
+    else delta[1-g.bidTeam]=g.bid*multiplier+base;
     g.scores=[g.scores[0]+delta[0],g.scores[1]+delta[1]];
     g.result={raw,sai,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
     g.phase='roundEnd';g.lastMessage='Раздача завершена. Саи '+sai.join(' : ')+'.';
