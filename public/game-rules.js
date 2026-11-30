@@ -136,6 +136,30 @@ function getPartnerRaise(hand, game, context) {
   return null;
 }
 
+/**
+ * Contra may be declared by either player on the opposing team,
+ * but only while the bazaar is still open.
+ */
+function canDeclareContra(context) {
+  if (!context || context.phase !== 'bazaar') return false;
+  const { playerTeam, contractTeam } = context;
+  return (playerTeam === 0 || playerTeam === 1) &&
+    (contractTeam === 0 || contractTeam === 1) &&
+    playerTeam !== contractTeam;
+}
+
+/**
+ * Recontra is available only after a contra, during the bazaar,
+ * to a player on the team that owns the contract.
+ */
+function canDeclareRecontra(context) {
+  if (!context || context.phase !== 'bazaar' || context.contraDeclared !== true) return false;
+  const { playerTeam, contractTeam } = context;
+  return (playerTeam === 0 || playerTeam === 1) &&
+    (contractTeam === 0 || contractTeam === 1) &&
+    playerTeam === contractTeam;
+}
+
 const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
