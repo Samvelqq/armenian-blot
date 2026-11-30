@@ -259,6 +259,7 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
   assert.ok(html.includes('team:starter.seat%2,declarer:starter.seat'));
   assert.ok(html.includes('team:0,declarer:0'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0)'));
+  assert.ok(html.includes("function answerRecontra(){const c=window.pendingContract;if(!c||!window.pendingContra||!BlotRules.canDeclareRecontra({phase:'bazaar',contraDeclared:true,playerTeam:0,contractTeam:c.team}))return;log('Ты объявил реконтр.');startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0);}"));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0)'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0)'));
 });
