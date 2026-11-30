@@ -10,6 +10,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const multer = require('multer');
+const BlotOnline = require('./online-engine');
 
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -50,7 +51,15 @@ function issueToken(username) {
   return jwt.sign({ sub: username }, JWT_SECRET, { expiresIn: '7d' });
 }
 function publicRoom(room) {
-  return { code: room.code, host: room.host, status: room.players.length === 4 ? 'full' : 'waiting', players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+  return { code: room.code, host: room.host, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+}
+function broadcastGame(room) {
+  if (!room.game) return;
+  for (const p of room.players) {
+    const sid = socketsByUser.get(p.username);
+    if (sid && p.connected) io.to(sid).emit('game:state', BlotOnline.publicState(room.game, p.seat, publicRoom(room).players));
+  }
+  io.to(room.code).emit('room:update', publicRoom(room));
 }
 function getRoomForSocket(socket) {
   const code = socket.data.roomCode;
@@ -204,7 +213,7 @@ io.on('connection', socket => {
     leaveRoom(socket);
     let code;
     do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-    const room = { code, host: socket.user.username, players: [{ username: socket.user.username, seat: 0, connected: true }] };
+    const room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [{ username: socket.user.username, seat: 0, connected: true }] };
     rooms.set(code, room);
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:created', publicRoom(room));
@@ -228,21 +237,46 @@ io.on('connection', socket => {
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:joined', publicRoom(room));
     io.to(code).emit('room:update', publicRoom(room));
+    if (room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 
   socket.on('room:leave', () => { leaveRoom(socket); io.emit('lobby:rooms', [...rooms.values()].map(publicRoom)); });
+  socket.on('game:start', () => {
+    const room = getRoomForSocket(socket);
+    if (!room) return socket.emit('app:error', 'Сначала войди в комнату.');
+    if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
+    if (room.players.length !== 4 || room.players.some(p => !p.connected)) return socket.emit('app:error', 'Для начала нужны 4 игрока онлайн.');
+    if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
+    room.game = BlotOnline.makeGame(room);
+    room.dealer = room.game.dealer;
+    broadcastGame(room);
+  });
+  socket.on('game:action', action => {
+    const room = getRoomForSocket(socket);
+    if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
+    const player = room.players.find(p => p.username === socket.user.username);
+    if (!player) return socket.emit('app:error', 'Ты не занимаешь место за этим столом.');
+    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); broadcastGame(room); }
+    catch (e) { socket.emit('app:error', e.message || 'Недопустимый ход.'); }
+  });
+  socket.on('game:next', () => {
+    const room = getRoomForSocket(socket);
+    if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
+    if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
+    room.game = BlotOnline.makeGame(room); room.dealer = room.game.dealer; broadcastGame(room);
+  });
   socket.on('matchmaking:join', () => {
     leaveRoom(socket);
     let room = [...rooms.values()].find(r => r.players.length < 4);
     if (!room) {
       let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-      room = { code, host: socket.user.username, players: [] }; rooms.set(code, room);
+      room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [] }; rooms.set(code, room);
     }
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player) { const used = new Set(room.players.map(p => p.seat)); player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true }; room.players.push(player); }
     player.connected = true; socket.join(room.code); socket.data.roomCode = room.code;
-    socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room));
+    socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
   socket.on('disconnect', () => { leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
