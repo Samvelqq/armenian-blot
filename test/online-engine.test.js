@@ -67,6 +67,30 @@ test('contra and recontra are accepted by the correct teams during bazaar',()=>{
  const partner=[0,1,2,3].find(seat=>seat%2===declarer%2&&seat!==declarer);
  Engine.act(g,partner,{type:'recontra'});assert.equal(g.contra,2);
 });
+test('contra and recontra do not steal or advance the active bazaar turn',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ const activeTurn=g.turn;
+ const defender=[0,1,2,3].find(seat=>seat%2!==bidder%2);
+ Engine.act(g,defender,{type:'contra'});
+ assert.equal(g.turn,activeTurn,'A counter declaration must not consume the next player\'s bazaar turn.');
+ const partner=[0,1,2,3].find(seat=>seat%2===bidder%2&&seat!==bidder);
+ Engine.act(g,partner,{type:'recontra'});
+ assert.equal(g.turn,activeTurn,'A re-counter declaration must not consume the next player\'s bazaar turn.');
+ assert.equal(g.contra,2);
+});
+
+test('contra cannot be declared by the contract team or repeated',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ assert.throws(()=>Engine.act(g,(bidder+2)%4,{type:'contra'}),/Контра сейчас недоступна/);
+ const defender=[0,1,2,3].find(seat=>seat%2!==bidder%2);
+ Engine.act(g,defender,{type:'contra'});
+ assert.throws(()=>Engine.act(g,(defender+2)%4,{type:'contra'}),/Контра сейчас недоступна/);
+});
+
 test('a complete eight-trick round ends with all cards played',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  Engine.act(g,g.turn,{type:'bid',level:8,trump:'♠'});
