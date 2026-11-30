@@ -1,0 +1,76 @@
+'use strict';
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['7','8','9','10','J','Q','K','A'];
+const team = seat => seat % 2;
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+function makeDeck(){return shuffle(SUITS.flatMap(s=>RANKS.map(r=>({s,r}))));}
+function cardKey(c){return c.s+c.r;}
+function rankValue(c,g){return (!g.boy&&c.s===g.trump?['7','8','Q','K','10','A','9','J']:RANKS).indexOf(c.r);}
+function cardPoints(c,g){if(g.boy)return ({A:19,'10':10,K:4,Q:3,J:2})[c.r]||0;if(c.s===g.trump)return ({J:20,'9':14,A:11,'10':10,K:4,Q:3})[c.r]||0;return ({A:11,'10':10,K:4,Q:3,J:2})[c.r]||0;}
+function beats(a,b,g){const lead=g.trick[0].card.s;const cat=x=>!g.boy&&x.card.s===g.trump?2:x.card.s===lead?1:0;const ac=cat(a),bc=cat(b);return ac!==bc?ac>bc:ac!==0&&rankValue(a.card,g)>rankValue(b.card,g);}
+function legalCards(g,seat){
+ const h=g.hands[seat];if(!g.trick.length)return h.slice();
+ const lead=g.trick[0].card.s,follow=h.filter(c=>c.s===lead);
+ let top=g.trick[0];for(const p of g.trick.slice(1))if(beats(p,top,g))top=p;
+ const partner=team(top.seat)===team(seat);
+ if(!g.boy&&lead===g.trump&&follow.length){const higher=follow.filter(c=>rankValue(c,g)>rankValue(top.card,g));return higher.length?higher:follow;}
+ if(follow.length)return follow;
+ if(g.boy)return h.slice();
+ const tr=h.filter(c=>c.s===g.trump);if(!tr.length||partner)return h.slice();
+ if(top.card.s===g.trump){const higher=tr.filter(c=>rankValue(c,g)>rankValue(top.card,g));return higher.length?higher:tr;}
+ return tr;
+}
+function makeGame(room){
+ const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
+ for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
+ for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:(nextDealer+1)%4,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,passes:0,contra:0,trick:[],trickNo:0,leader:(nextDealer+1)%4,points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+}
+function publicState(g,seat,players){
+ return {phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
+}
+function act(g,seat,action){
+ if(!g||g.phase==='finished')throw Error('Раздача завершена.');
+ if(seat!==g.turn)throw Error('Сейчас ход другого игрока.');
+ if(g.phase==='bazaar'){
+  if(action.type==='pass'){g.passes++;}
+  else if(action.type==='bid'){
+   const level=Number(action.level),boy=action.boy===true,trump=action.trump;
+   if(!Number.isInteger(level)||level<8||level>40||level<=g.bid)throw Error('Заявка должна быть от 8 и выше текущей.');
+   if(!boy&&!SUITS.includes(trump))throw Error('Выбери козырную масть.');
+   g.bid=level;g.bidder=seat;g.bidTeam=team(seat);g.boy=boy;g.trump=boy?'':trump;g.passes=0;g.lastMessage=seat+' объявил '+level+' '+(boy?'Бой':trump);
+  } else if(action.type==='contra'){
+   if(g.bidder<0||team(seat)===g.bidTeam||g.contra!==0)throw Error('Контра сейчас недоступна.');
+   g.contra=1;g.lastMessage='КОНТРА';
+  } else if(action.type==='recontra'){
+   if(g.contra!==1||team(seat)!==g.bidTeam)throw Error('Реконтра сейчас недоступна.');
+   g.contra=2;g.lastMessage='РЕКОНТРА';
+  } else throw Error('Неизвестное действие базара.');
+  if(g.passes>=3&&g.bidder>=0){g.phase='play';g.turn=(g.dealer+1)%4;g.leader=g.turn;g.passes=0;g.lastMessage='Контракт '+g.bid+' '+(g.boy?'Бой':g.trump)+'. Начинается розыгрыш.';}
+  else if(g.passes>=4&&g.bidder<0){g.phase='redeal';g.lastMessage='Все спасовали. Нужна пересдача.';}
+  else g.turn=(seat+1)%4;
+ } else if(g.phase==='play'&&action.type==='play'){
+  const c=action.card;if(!c||!g.hands[seat].some(x=>cardKey(x)===cardKey(c)))throw Error('Этой карты нет в твоей руке.');
+  const legal=legalCards(g,seat);if(!legal.some(x=>cardKey(x)===cardKey(c)))throw Error('Нельзя ходить этой картой по правилам.');
+  const i=g.hands[seat].findIndex(x=>cardKey(x)===cardKey(c));const card=g.hands[seat].splice(i,1)[0];
+  g.trick.push({seat,card});g.lastMessage='Игрок '+(seat+1)+' положил '+card.r+card.s;
+  if(g.trick.length===4){
+   let winner=g.trick[0];for(const p of g.trick.slice(1))if(beats(p,winner,g))winner=p;
+   const t=team(winner.seat),v=g.trick.reduce((n,p)=>n+cardPoints(p.card,g),0)+(g.trickNo===7?10:0);
+   g.points[t]+=v;g.tricks[t]++;g.trickNo++;g.trick=[];g.turn=winner.seat;g.leader=winner.seat;g.lastMessage='Взятку забрал игрок '+(winner.seat+1)+'. Очки: '+v;
+   if(g.trickNo===8){
+    const raw=g.points.slice(),sai=[Math.floor(raw[0]/10),Math.floor(raw[1]/10)],tails=[raw[0]%10,raw[1]%10];
+    let rem=16-sai[0]-sai[1];while(rem-->0){const k=tails[0]===tails[1]?(raw[0]>=raw[1]?0:1):(tails[0]>tails[1]?0:1);sai[k]++;tails[k]=-1;}
+    const made=g.tricks[g.bidTeam]>(g.tricks[1-g.bidTeam]);
+    const multiplier=g.contra===2?4:g.contra===1?2:1;
+    const delta=made?[sai[g.bidTeam]*multiplier,sai[1-g.bidTeam]*multiplier]:[0,0];
+    if(!made)delta[1-g.bidTeam]=16*multiplier;
+    g.scores=[g.scores[0]+delta[0],g.scores[1]+delta[1]];
+    g.result={raw,sai,tricks:g.tricks.slice(),contractMade:made,delta,scores:g.scores.slice()};
+    g.phase='roundEnd';g.lastMessage='Раздача завершена. Саи '+sai.join(' : ')+'.';
+   }
+  } else g.turn=(seat+1)%4;
+ } else throw Error('Действие недоступно в этой фазе.');
+ g.revision++;return g;
+}
+module.exports={SUITS,RANKS,makeGame,publicState,act,legalCards,cardPoints};
