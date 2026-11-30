@@ -238,3 +238,17 @@ test('opposing bot can immediately counter a bot-declared contract and bots can 
   assert.ok(handler.includes('recontraStrength>=12'));
   assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra)'));
 });
+
+
+test('all three bots are considered for a local contract and response depends on contract team', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  const start = html.indexOf('function startBazaar()');
+  const end = html.indexOf('function begin(', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes('const candidates=[1,2,3]'));
+  assert.ok(handler.includes('seat%2!==contract.team'));
+  assert.ok(handler.includes('if(contract.team===0)'));
+  assert.ok(handler.includes('recontra:true'));
+  assert.ok(handler.includes('startPlay(trump,boy,contract.team,false,false)'));
+});
