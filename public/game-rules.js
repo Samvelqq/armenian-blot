@@ -137,6 +137,44 @@ function getPartnerRaise(hand, game, context) {
 }
 
 /**
+ * Heuristic estimate for bot contract decisions. This is strategy, not a
+ * change to scoring or bidding rules: trumps and high cards matter most,
+ * with side-suit strength and announced combinations adding support.
+ */
+function evaluateContractHand(hand, contract) {
+  if (!Array.isArray(hand) || hand.length !== 8 || !contract) return 0;
+  const combos = findCombinations(hand, contract);
+  if (contract.boy) {
+    const values = { A: 3.2, '10': 2.2, K: 1.1, Q: 0.7, J: 0.4 };
+    let score = hand.reduce((sum, card) => sum + (values[card.r] || 0), 0);
+    score += combos.reduce((sum, combo) => sum + (combo.kind === 'four' ? 1.5 : combo.value * 0.45), 0);
+    return Number(score.toFixed(2));
+  }
+  if (!SUITS.includes(contract.trump)) return 0;
+  const trumpValues = { J: 8, '9': 6, A: 4, '10': 3, K: 1.2, Q: 0.8 };
+  const trumpCards = hand.filter(card => card.s === contract.trump);
+  let score = trumpCards.reduce((sum, card) => sum + (trumpValues[card.r] || 0), 0);
+  score += Math.max(0, trumpCards.length - 2) * 1.25;
+  for (const card of hand) {
+    if (card.s === contract.trump) continue;
+    if (card.r === 'A') score += 2.4;
+    else if (card.r === '10' && hand.some(other => other.s === card.s && other.r === 'A')) score += 1.2;
+    else if (card.r === 'K' && hand.some(other => other.s === card.s && other.r === 'Q')) score += 0.55;
+  }
+  score += combos.reduce((sum, combo) => sum + combo.value * (combo.kind === 'blot' ? 0.8 : 0.55), 0);
+  return Number(score.toFixed(2));
+}
+
+function chooseBotContract(hand) {
+  if (!Array.isArray(hand) || hand.length !== 8) return null;
+  const choices = SUITS.map(trump => ({ trump, boy: false }))
+    .concat([{ trump: null, boy: true }])
+    .map(contract => ({ ...contract, strength: evaluateContractHand(hand, contract) }));
+  choices.sort((a, b) => b.strength - a.strength);
+  return choices[0];
+}
+
+/**
  * Contra may be declared by either player on the opposing team,
  * but only while the bazaar is still open.
  */
@@ -160,6 +198,6 @@ function canDeclareRecontra(context) {
     playerTeam === contractTeam;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, canDeclareContra, canDeclareRecontra };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
