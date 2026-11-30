@@ -167,6 +167,10 @@ function getPartnerRaise() {
  * A bid is a numeric level attached to either a trump suit or Boy (no trump).
  * Suit identity does not let a player overcall an equal numeric level.
  */
+function bidTargetPoints(level) {
+  return Number.isInteger(level) && level >= 1 ? level * 10 : null;
+}
+
 function isValidBid(bid) {
   return !!bid && Number.isInteger(bid.level) && bid.level >= 1 &&
     ((bid.boy === true && (bid.trump === null || bid.trump === undefined)) ||
@@ -245,6 +249,6 @@ function canDeclareRecontra(context) {
     playerTeam === contractTeam;
 }
 
-const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, isValidBid, canOutbid, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
+const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, bidTargetPoints, isValidBid, canOutbid, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
