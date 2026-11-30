@@ -1,1 +1,53 @@
-
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armenian Blot — Главный администратор</title>
+<style>
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#17243a;padding:20px;text-align:center}
+main{max-width:900px;margin:20px auto;padding:15px}
+section{background:#1c2b43;padding:18px;margin:15px 0;border-radius:12px}
+h2{color:#e8bd68}
+button{background:#d5a94d;border:0;padding:12px 18px;border-radius:8px;cursor:pointer}
+input{padding:10px;border-radius:6px;border:0;max-width:100%}
+</style>
+</head>
+<body>
+<header>
+<h1>ARMENIAN BLOT</h1>
+<p>Главная панель администратора</p>
+</header>
+<main>
+<section>
+<h2>Управление игрой</h2>
+<p>Главный администратор Armenian Blot</p>
+</section>
+<section>
+<h2>Дизайн игры</h2>
+<label>Цвет стола:</label><br><br>
+<input type="color" id="tableColor" value="#176b45">
+<button onclick="saveColor()">Сохранить цвет</button>
+</section>
+<section>
+<h2>Игровые режимы</h2>
+<p>Настройка правил, ставок, Терца, 50, 100 и Блота.</p>
+</section>
+<section>
+<h2>Онлайн-комнаты</h2>
+<p>Управление комнатами и игроками.</p>
+</section>
+<section>
+<h2>Звуки и музыка</h2>
+<p>Настройки звуков игры.</p>
+</section>
+</main>
+<script>
+function saveColor(){
+localStorage.setItem('blotTableColor',document.getElementById('tableColor').value);
+alert('Цвет сохранён');
+}
+</script>
+</body>
+</html>
