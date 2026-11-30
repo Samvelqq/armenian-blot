@@ -262,3 +262,22 @@ test('the bazaar winner leads the first trick after a counter or pass', () => {
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0)'));
   assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0)'));
 });
+
+
+test('partner raises Boy nine by one level for each ace in their hand', () => {
+  const hand = [card('♠','A'), card('♥','A'), card('♦','A'), card('♣','K')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
+    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
+  }), 12);
+});
+
+test('Boy nine partner raise is unavailable without aces or for the opposing team', () => {
+  const hand = [card('♠','K'), card('♥','Q')];
+  assert.equal(Rules.getPartnerRaise(hand, { trump: null, boy: true }, {
+    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 0, playerTeam: 0
+  }), null);
+  const aces = [card('♠','A')];
+  assert.equal(Rules.getPartnerRaise(aces, { trump: null, boy: true }, {
+    currentBid: 9, openingTrumpRank: null, lastBidderTeam: 1, playerTeam: 0
+  }), null);
+});
