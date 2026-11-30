@@ -164,3 +164,23 @@ test('combinations are revealed to every player when a player begins playing',()
  assert.equal(view.announcements[0].seat,bidder);
  assert.ok(view.announcements[0].combos.some(x=>x.kind==='terz'));
 });
+
+
+test('round scoring awards ordinary declarations only to the team with the strongest combo and always counts blot',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ g.announcements=[
+  {seat:0,combos:[{kind:'terz',label:'Терц',suit:'♥',top:'9',value:2},{kind:'blot',label:'Блот-Реблот',suit:'♠',value:2}]},
+  {seat:1,combos:[{kind:'fifty',label:'50',suit:'♦',top:'J',value:5}]}
+ ];
+ while(g.phase==='play'){
+  const seat=g.turn,card=Engine.legalCards(g,seat)[0];
+  Engine.act(g,seat,{type:'play',card});
+ }
+ assert.deepEqual(g.result.bonuses,[2,5]);
+ assert.equal(g.result.winningCombo,1);
+ assert.equal(g.result.delta[0]+g.result.delta[1],
+  (g.result.contractMade ? (g.contra>0 ? g.bid*([1,2,4][g.contra]||1)+16 : g.bid+16) : g.bid+16)+7);
+});
