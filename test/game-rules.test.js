@@ -252,3 +252,13 @@ test('all three bots are considered for a local contract and response depends on
   assert.ok(handler.includes('recontra:true'));
   assert.ok(handler.includes('startPlay(trump,boy,contract.team,false,false)'));
 });
+
+
+test('the bazaar winner leads the first trick after a counter or pass', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  assert.ok(html.includes('team:starter.seat%2,declarer:starter.seat'));
+  assert.ok(html.includes('team:0,declarer:0'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,true,c.declarer??0)'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,true,false,c.declarer??0)'));
+  assert.ok(html.includes('startPlay(c.trump,c.boy,c.team,contraWasDeclared,false,c.declarer??0)'));
+});
