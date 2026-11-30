@@ -224,3 +224,17 @@ test('starting the card play clears all pending bazaar response state', () => {
   assert.ok(handler.startsWith('function startPlay('));
   assert.ok(handler.includes('window.pendingContract=null;window.pendingContra=false;'));
 });
+
+
+test('opposing bot can immediately counter a bot-declared contract and bots can recontra', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  const start = html.indexOf('function startBazaar()');
+  const end = html.indexOf('function begin(', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes('const opposingBot=2'));
+  assert.ok(handler.includes('counterStrength>=10.5'));
+  assert.ok(handler.includes('window.pendingContra=true'));
+  assert.ok(handler.includes('recontraStrength>=12'));
+  assert.ok(handler.includes('startPlay(trump,boy,contract.team,true,recontra)'));
+});
