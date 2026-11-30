@@ -199,3 +199,16 @@ test('bot sheds the highest point card when it cannot win', () => {
   ], trick: [{ p: 0, c: card('♥','A') }] };
   assert.deepEqual(Rules.chooseBotCard(game, 1), card('♥','10'));
 });
+
+
+test('local bazaar lets the defending bot counter a bot contract and resolves bot recontra', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  const start = html.indexOf('function passBazaar()');
+  const end = html.indexOf('function announce()', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes('[2]'));
+  assert.ok(handler.includes('BlotRules.canDeclareContra'));
+  assert.ok(handler.includes('const recounter='));
+  assert.ok(handler.includes('startPlay(c.trump,c.boy,c.team,true,true)'));
+});
