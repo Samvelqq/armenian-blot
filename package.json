@@ -1,8 +1,8 @@
 {
   "name": "armenian-blot-online",
-  "version": "0.19.0",
+  "version": "0.21.0",
   "private": true,
-  "description": "Armenian Blot with local bot table, online lobby and admin music upload",
+  "description": "Armenian Blot with PostgreSQL accounts, persistent wallets, match history and S3 music storage",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -19,7 +19,9 @@
     "cors": "^2.8.5",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
-    "multer": "^1.4.5-lts.2"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "@aws-sdk/client-s3": "^3.1181.0"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.1"

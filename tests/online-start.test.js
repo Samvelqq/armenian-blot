@@ -52,16 +52,26 @@ test('four separate online clients can start a deal and receive eight cards', { 
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
   const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-music-'));
+  const childEnv = {
+    ...process.env,
+    PORT: String(port),
+    JWT_SECRET: 'online-integration-test-secret-which-is-long-enough-123456',
+    ADMIN_PASSWORD: 'integration-test-admin-password',
+    AB_DATA_DIR: dataDir,
+    AB_MUSIC_DIR: musicDir
+  };
+  // Keep this four-client socket test isolated from the PostgreSQL integration database.
+  delete childEnv.DATABASE_URL;
+  delete childEnv.DATABASE_SSL;
+  delete childEnv.S3_BUCKET;
+  delete childEnv.S3_REGION;
+  delete childEnv.S3_ENDPOINT;
+  delete childEnv.S3_ACCESS_KEY_ID;
+  delete childEnv.S3_SECRET_ACCESS_KEY;
+  delete childEnv.S3_FORCE_PATH_STYLE;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      JWT_SECRET: 'online-integration-test-secret-which-is-long-enough-123456',
-      ADMIN_PASSWORD: 'integration-test-admin-password',
-      AB_DATA_DIR: dataDir,
-      AB_MUSIC_DIR: musicDir
-    },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe']
   });
   const clients = [];
@@ -71,6 +81,72 @@ test('four separate online clients can start a deal and receive eight cards', { 
   try {
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
+    assert.equal(health.musicStorage, 'local');
+    assert.equal(health.musicStorageDurable, false);
+    assert.equal(health.publicLaunchReady, false, 'A local test server must never report public-launch readiness.');
+
+    // Exercise the complete authenticated admin music API, not only the storage module.
+    const rejectedAdminLogin = await fetch(baseUrl + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong-admin-password' })
+    });
+    assert.equal(rejectedAdminLogin.status, 401, 'Wrong admin password must be rejected.');
+
+    const adminLoginResponse = await fetch(baseUrl + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'integration-test-admin-password' })
+    });
+    const adminLogin = await adminLoginResponse.json();
+    assert.equal(adminLoginResponse.ok, true, adminLogin.error || 'Admin login failed');
+    const adminHeaders = { Authorization: 'Bearer ' + adminLogin.token };
+
+    const musicBytes = Buffer.from('ID3 Armenian Blot admin music upload smoke test');
+    const musicForm = new FormData();
+    musicForm.append('track', new Blob([musicBytes], { type: 'audio/mpeg' }), 'admin-theme.mp3');
+    const uploadResponse = await fetch(baseUrl + '/api/admin/music', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: musicForm
+    });
+    const uploadResult = await uploadResponse.json();
+    assert.equal(uploadResponse.status, 201, uploadResult.error || 'Admin music upload failed');
+    const uploadedTrack = uploadResult.track;
+    assert.ok(uploadedTrack && uploadedTrack.name);
+
+    const listedMusicResponse = await fetch(baseUrl + '/api/admin/music', { headers: adminHeaders });
+    const listedMusic = await listedMusicResponse.json();
+    assert.equal(listedMusicResponse.ok, true);
+    assert.ok(listedMusic.tracks.some(track => track.name === uploadedTrack.name));
+
+    const playbackResponse = await fetch(baseUrl + uploadedTrack.url);
+    assert.equal(playbackResponse.status, 200);
+    assert.equal(playbackResponse.headers.get('content-type'), 'audio/mpeg');
+    assert.deepEqual(Buffer.from(await playbackResponse.arrayBuffer()), musicBytes);
+
+    const rangeResponse = await fetch(baseUrl + uploadedTrack.url, { headers: { Range: 'bytes=0-2' } });
+    assert.equal(rangeResponse.status, 206);
+    assert.equal(rangeResponse.headers.get('content-range'), 'bytes 0-2/' + musicBytes.length);
+    assert.deepEqual(Buffer.from(await rangeResponse.arrayBuffer()), musicBytes.subarray(0, 3));
+
+    const selectedConfigResponse = await fetch(baseUrl + '/api/admin/config', {
+      method: 'PUT',
+      headers: { ...adminHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ musicTrack: uploadedTrack.name, targetScore: 151 })
+    });
+    const selectedConfig = await selectedConfigResponse.json();
+    assert.equal(selectedConfigResponse.ok, true, selectedConfig.error || 'Saving admin music selection failed');
+    assert.equal(selectedConfig.config.musicTrack, uploadedTrack.name);
+
+    const deleteMusicResponse = await fetch(baseUrl + '/api/admin/music/' + encodeURIComponent(uploadedTrack.name), {
+      method: 'DELETE',
+      headers: adminHeaders
+    });
+    assert.equal(deleteMusicResponse.ok, true);
+    const clearedConfigResponse = await fetch(baseUrl + '/api/admin/config', { headers: adminHeaders });
+    const clearedConfig = await clearedConfigResponse.json();
+    assert.equal(clearedConfig.config.musicTrack, '');
 
     for (let i = 0; i < 4; i++) {
       const username = 'smoke' + process.pid + '_' + i;
