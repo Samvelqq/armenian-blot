@@ -246,9 +246,11 @@ async function setAdminConfig(config) {
 async function startMatch({ matchId, usernames, room }) {
   const uniqueNames = [...new Set(usernames)];
   if (uniqueNames.length !== 4) throw new Error('Для ставки нужны четыре разных аккаунта.');
+  const alreadyCharged = room.matchCharged === true && room.matchId === matchId;
   room.matchId = matchId;
   room.matchCharged = true;
   room.settled = false;
+  if (alreadyCharged) { await saveRoom(room); return; }
 
   if (pool) {
     const client = await pool.connect();
