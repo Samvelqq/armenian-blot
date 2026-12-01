@@ -106,20 +106,27 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
   sockets.push(socket);
   await event(socket, 'connect');
-  const ready = await event(socket, 'lobby:ready');
+  const replacedError = event(socket, 'app:error');
+  const replacedDisconnect = event(socket, 'disconnect');
+  const activeSocket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+  sockets.push(activeSocket);
+  await event(activeSocket, 'connect');
+  assert.match(await replacedError, /вход с другого устройства/i);
+  await replacedDisconnect;
+  const ready = await event(activeSocket, 'lobby:ready');
   assert.equal(ready.chips, 2500);
 
-  const roomCreated = event(socket, 'room:created');
-  socket.emit('room:create');
+  const roomCreated = event(activeSocket, 'room:created');
+  activeSocket.emit('room:create');
   const room = await roomCreated;
-  const closeError = event(socket, 'app:error');
+  const closeError = event(activeSocket, 'app:error');
   const closed = await fetch(base + '/api/admin/rooms/' + room.code, { method: 'DELETE', headers });
   assert.equal(closed.status, 200);
   assert.match(await closeError, /закрыта главным администратором/i);
   const afterClose = await (await fetch(base + '/api/admin/overview', { headers })).json();
   assert.equal(afterClose.roomCount, 0);
 
-  const disconnected = event(socket, 'disconnect');
+  const disconnected = event(activeSocket, 'disconnect');
   const banned = await fetch(base + '/api/admin/users/adminManaged/ban', {
     method: 'PUT', headers, body: JSON.stringify({ banned: true })
   });
