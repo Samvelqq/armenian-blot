@@ -26,7 +26,7 @@ const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
-const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', tableTheme: 'green', cardStyle: 'classic', buttonStyle: 'classic', buttonColor: 'gold', animationsEnabled: true, targetScore: 101, botSpeed: 550, botLevel: 'smart', botNames: ['Арам', 'Миша', 'Карен'], musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
+const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', tableTheme: 'green', cardStyle: 'classic', buttonStyle: 'classic', buttonColor: 'gold', animationsEnabled: true, targetScore: 101, botSpeed: 550, botLevel: 'smart', botNames: ['Арам', 'Миша', 'Карен'], announcement: '', musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
 const SYSTEM_KEY = '__armenian_blot_system__';
 const readUsers = () => {
@@ -526,12 +526,13 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     botLevel: ['easy','smart'].includes(input.botLevel) ? input.botLevel : DEFAULT_ADMIN_CONFIG.botLevel,
     botNames: Array.isArray(input.botNames) && input.botNames.length === 3
       ? input.botNames.map((name, i) => {
-          const value = typeof name === 'string' ? name.trim().replace(/[^\\p{L}\\p{N}_ -]/gu, '').slice(0, 20) : '';
+          const value = typeof name === 'string' ? name.trim().replace(/[^\p{L}\p{N}_ -]/gu, '').slice(0, 20) : '';
           return value || DEFAULT_ADMIN_CONFIG.botNames[i];
         })
-      : DEFAULT_ADMIN_CONFIG.botNames.slice()
+      : DEFAULT_ADMIN_CONFIG.botNames.slice(),
+    announcement: typeof input.announcement === 'string' ? input.announcement.trim().replace(/[<>]/g, '').slice(0, 240) : ''
   };
-  try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); res.json({ ok: true, config }); }
+  try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); io.emit('game-config:update', { announcement: config.announcement, tableColor: config.tableColor, accentColor: config.accentColor }); res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
 });
 app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
