@@ -87,7 +87,7 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   });
   assert.equal(uploaded.status, 201);
   const uploadedTrack = (await uploaded.json()).track;
-  assert.match(uploadedTrack.name, /\\.mp3$/);
+  assert.match(uploadedTrack.name, /\.mp3$/);
   assert.equal(uploadedTrack.size, 13);
 
   const disguisedUpload = new FormData();
@@ -104,7 +104,7 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   assert.equal(trackList.status, 200);
   const listedTracks = (await trackList.json()).tracks;
   assert.ok(listedTracks.some(track => track.name === uploadedTrack.name));
-  assert.ok(!listedTracks.some(track => /payload\\.html$/i.test(track.name)));
+  assert.ok(!listedTracks.some(track => /payload\.html$/i.test(track.name)));
 
   fs.mkdirSync(path.join(dir, 'music'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'music', 'approved.mp3'), 'test audio fixture');
