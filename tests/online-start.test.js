@@ -47,7 +47,7 @@ async function waitForHealth(url, child) {
   throw new Error('Server did not become healthy in 20 seconds.');
 }
 
-test('four separate online clients can start a deal and receive eight cards', { timeout: 45000 }, async () => {
+test('quick matchmaking automatically starts a deal for four separate online clients', { timeout: 45000 }, async () => {
   const port = await freePort();
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
@@ -87,34 +87,15 @@ test('four separate online clients can start a deal and receive eight cards', { 
       await event(socket, 'connect');
     }
 
-    const createdPromise = event(clients[0], 'room:created');
-    clients[0].emit('room:create');
-    const room = await createdPromise;
-    assert.equal(room.players.length, 1);
-
-    const fullRoomPromise = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Room did not reach four connected players.')), 10000);
-      const onUpdate = update => {
-        if (update.code === room.code && update.players.length === 4 && update.players.every(p => p.connected)) {
-          clearTimeout(timer);
-          clients[0].off('room:update', onUpdate);
-          resolve(update);
-        }
-      };
-      clients[0].on('room:update', onUpdate);
-    });
-
-    for (let i = 1; i < 4; i++) {
-      const joinedPromise = event(clients[i], 'room:joined');
-      clients[i].emit('room:join', room.code);
-      await joinedPromise;
-    }
-
-    const fullRoom = await fullRoomPromise;
-    assert.equal(fullRoom.players.length, 4);
-
+    // Quick matchmaking must put all four users into one waiting table and auto-start on player four.
+    const joinedPromises = clients.map(client => event(client, 'room:joined'));
     const stateEvents = clients.map(client => event(client, 'game:state'));
-    clients[0].emit('game:start');
+    for (const client of clients) client.emit('matchmaking:join');
+    const joinedRooms = await Promise.all(joinedPromises);
+    const room = joinedRooms[0];
+    assert.ok(joinedRooms.every(joined => joined.code === room.code), 'All four quick-match clients must join the same room.');
+    assert.equal(room.matchmaking, true);
+
     const gameStates = await Promise.all(stateEvents);
 
     assert.equal(gameStates.length, 4);
