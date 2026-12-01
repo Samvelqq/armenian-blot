@@ -26,7 +26,7 @@ const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
-const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true, musicTrack: '' };
+const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
 const SYSTEM_KEY = '__armenian_blot_system__';
 const readUsers = () => {
@@ -61,7 +61,7 @@ refundInterruptedMatches();
 function makeRoomGame(room) {
   let config = DEFAULT_ADMIN_CONFIG;
   try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
-  return BlotOnline.makeGame({ ...room, targetScore: config.targetScore });
+  return BlotOnline.makeGame({ ...room, targetScore: config.targetScore, rules: { terz: config.terz, fifty: config.fifty, hundred: config.hundred, fourKind: config.fourKind, blot: config.blot, capotEnabled: config.capotEnabled, contraEnabled: config.contraEnabled, recontraEnabled: config.recontraEnabled, specialRaiseEnabled: config.specialRaiseEnabled } });
 }
 const app = express();
 app.disable('x-powered-by');
@@ -508,7 +508,16 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
     musicEnabled: input.musicEnabled !== false,
     soundEnabled: input.soundEnabled !== false,
-    musicTrack: typeof input.musicTrack === 'string' && input.musicTrack.length <= 120 && path.basename(input.musicTrack) === input.musicTrack && (!input.musicTrack || (fs.existsSync(path.join(MUSIC_DIR, input.musicTrack)) && fs.statSync(path.join(MUSIC_DIR, input.musicTrack)).isFile())) ? input.musicTrack : ''
+    musicTrack: typeof input.musicTrack === 'string' && input.musicTrack.length <= 120 && path.basename(input.musicTrack) === input.musicTrack && (!input.musicTrack || (fs.existsSync(path.join(MUSIC_DIR, input.musicTrack)) && fs.statSync(path.join(MUSIC_DIR, input.musicTrack)).isFile())) ? input.musicTrack : '',
+    terz: input.terz !== false,
+    fifty: input.fifty !== false,
+    hundred: input.hundred !== false,
+    fourKind: input.fourKind !== false,
+    blot: input.blot !== false,
+    capotEnabled: input.capotEnabled !== false,
+    contraEnabled: input.contraEnabled !== false,
+    recontraEnabled: input.recontraEnabled !== false,
+    specialRaiseEnabled: input.specialRaiseEnabled !== false
   };
   try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
