@@ -800,11 +800,20 @@ io.on('connection', socket => {
   });
 
   socket.on('room:join', rawCode => {
-    if (getActiveTournamentForUser(socket.user.username)) return socket.emit('app:error', 'Ты участвуешь в турнире. Обычные комнаты будут доступны после завершения.');
-    removeTournamentRegistration(socket.user.username);
+    const username = socket.user.username;
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-    leaveRoom(socket);
     const room = rooms.get(code);
+    const activeTournament = getActiveTournamentForUser(username);
+    if (activeTournament) {
+      const isOwnTournamentRoom = room && room.tournamentId === activeTournament.id &&
+        room.players.some(player => player.username === username);
+      if (!isOwnTournamentRoom) {
+        return socket.emit('app:error', 'Ты участвуешь в турнире. Обычные комнаты будут доступны после завершения.');
+      }
+    } else {
+      removeTournamentRegistration(username);
+    }
+    leaveRoom(socket);
     if (!room) return socket.emit('app:error', 'Комната не найдена. Проверь код.');
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player && room.game) return socket.emit('app:error', 'Эта раздача уже началась. Подключиться можно к следующей партии.');
