@@ -45,7 +45,7 @@ async function init(options) {
       connectionTimeoutMillis: 10000
     });
     await pool.query('SELECT 1');
-    await pool.query(\`
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS ab_users (
         username_key TEXT PRIMARY KEY,
         username TEXT NOT NULL,
@@ -77,7 +77,7 @@ async function init(options) {
         outcome TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-    \`);
+    `);
 
     // One-time, non-destructive migration of accounts created by the earlier JSON version.
     const legacyUsers = readJson(usersFile, {});
@@ -87,15 +87,15 @@ async function init(options) {
         ? Number(user.balance) : STARTING_BALANCE;
       const usernameKey = key || userKey(user.username);
       const inserted = await pool.query(
-        \`INSERT INTO ab_users (username_key, username, password_hash, balance, created_at)
+        `INSERT INTO ab_users (username_key, username, password_hash, balance, created_at)
          VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, NOW()))
-         ON CONFLICT (username_key) DO NOTHING RETURNING username_key\`,
+         ON CONFLICT (username_key) DO NOTHING RETURNING username_key`,
         [usernameKey, user.username, user.passwordHash, balance, user.createdAt || null]
       );
       if (inserted.rowCount) {
         await pool.query(
-          \`INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
-           VALUES ($1, $2, 'legacy_migration', 'legacy-account') ON CONFLICT DO NOTHING\`,
+          `INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
+           VALUES ($1, $2, 'legacy_migration', 'legacy-account') ON CONFLICT DO NOTHING`,
           [usernameKey, balance]
         );
       }
@@ -104,8 +104,8 @@ async function init(options) {
     const legacyConfig = readJson(adminConfigFile, null);
     if (legacyConfig) {
       await pool.query(
-        \`INSERT INTO ab_settings (setting_key, setting_value)
-         VALUES ('admin_config', $1::jsonb) ON CONFLICT (setting_key) DO NOTHING\`,
+        `INSERT INTO ab_settings (setting_key, setting_value)
+         VALUES ('admin_config', $1::jsonb) ON CONFLICT (setting_key) DO NOTHING`,
         [JSON.stringify(legacyConfig)]
       );
     }
@@ -131,13 +131,13 @@ async function createUser(username, passwordHash) {
     try {
       await client.query('BEGIN');
       const result = await client.query(
-        \`INSERT INTO ab_users (username_key, username, password_hash, balance)
-         VALUES ($1, $2, $3, $4) RETURNING username, password_hash, balance\`,
+        `INSERT INTO ab_users (username_key, username, password_hash, balance)
+         VALUES ($1, $2, $3, $4) RETURNING username, password_hash, balance`,
         [key, username, passwordHash, STARTING_BALANCE]
       );
       await client.query(
-        \`INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
-         VALUES ($1, $2, 'signup_grant', 'initial-balance')\`,
+        `INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
+         VALUES ($1, $2, 'signup_grant', 'initial-balance')`,
         [key, STARTING_BALANCE]
       );
       await client.query('COMMIT');
@@ -202,8 +202,8 @@ async function saveRoom(room, client = null) {
   if (pool) {
     const db = client || pool;
     await db.query(
-      \`INSERT INTO ab_rooms (code, state, updated_at) VALUES ($1, $2::jsonb, NOW())
-       ON CONFLICT (code) DO UPDATE SET state = EXCLUDED.state, updated_at = NOW()\`,
+      `INSERT INTO ab_rooms (code, state, updated_at) VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (code) DO UPDATE SET state = EXCLUDED.state, updated_at = NOW()`,
       [room.code, JSON.stringify(room)]
     );
     return;
@@ -232,10 +232,10 @@ async function getAdminConfig(fallback) {
 async function setAdminConfig(config) {
   if (pool) {
     await pool.query(
-      \`INSERT INTO ab_settings (setting_key, setting_value, updated_at)
+      `INSERT INTO ab_settings (setting_key, setting_value, updated_at)
        VALUES ('admin_config', $1::jsonb, NOW())
        ON CONFLICT (setting_key) DO UPDATE
-       SET setting_value = EXCLUDED.setting_value, updated_at = NOW()\`,
+       SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`,
       [JSON.stringify(config)]
     );
     return;
@@ -264,8 +264,8 @@ async function startMatch({ matchId, usernames, room }) {
       if (result.rowCount !== 4) throw new Error('Не удалось проверить все четыре игровых аккаунта.');
       for (const row of result.rows) {
         const existing = await client.query(
-          \`SELECT 1 FROM ab_wallet_ledger
-           WHERE username_key = $1 AND reason = 'match_entry' AND reference_id = $2\`,
+          `SELECT 1 FROM ab_wallet_ledger
+           WHERE username_key = $1 AND reason = 'match_entry' AND reference_id = $2`,
           [row.username_key, matchId]
         );
         if (existing.rowCount) continue;
@@ -276,8 +276,8 @@ async function startMatch({ matchId, usernames, room }) {
         }
         await client.query('UPDATE ab_users SET balance = balance - $2 WHERE username_key = $1', [row.username_key, MATCH_ENTRY_FEE]);
         await client.query(
-          \`INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
-           VALUES ($1, $2, 'match_entry', $3)\`,
+          `INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
+           VALUES ($1, $2, 'match_entry', $3)`,
           [row.username_key, -MATCH_ENTRY_FEE, matchId]
         );
       }
@@ -313,8 +313,8 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
     try {
       await client.query('BEGIN');
       const inserted = await client.query(
-        \`INSERT INTO ab_match_settlements (match_id, outcome)
-         VALUES ($1, $2) ON CONFLICT (match_id) DO NOTHING RETURNING match_id\`,
+        `INSERT INTO ab_match_settlements (match_id, outcome)
+         VALUES ($1, $2) ON CONFLICT (match_id) DO NOTHING RETURNING match_id`,
         [matchId, outcome]
       );
       if (inserted.rowCount) {
@@ -324,8 +324,8 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
           if (!found.rowCount) throw new Error('Не удалось начислить приз: аккаунт игрока не найден.');
           await client.query('UPDATE ab_users SET balance = balance + $2 WHERE username_key = $1', [key, payout.amount]);
           await client.query(
-            \`INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
-             VALUES ($1, $2, 'match_payout', $3) ON CONFLICT DO NOTHING\`,
+            `INSERT INTO ab_wallet_ledger (username_key, amount, reason, reference_id)
+             VALUES ($1, $2, 'match_payout', $3) ON CONFLICT DO NOTHING`,
             [key, payout.amount, matchId]
           );
         }
