@@ -276,3 +276,10 @@ test('audio upload allowlist requires both a supported extension and matching au
   assert.equal(isAllowedAudioFile(null), false);
   assert.equal(isAllowedAudioFile({ originalname: 'song.mp3', mimetype: 'audio/mpeg; charset=binary' }), true);
 });
+
+
+test('admin music upload control lists the supported formats and file size limit', () => {
+  const html = fs.readFileSync(require.resolve('../admin/index.html'), 'utf8');
+  assert.match(html, /accept="[^"]*\\.mp3[^"]*\\.wav[^"]*\\.ogg[^"]*\\.webm[^"]*\\.m4a[^"]*\\.aac[^"]*\\.flac/);
+  assert.match(html, /Максимальный размер — 25 МБ/);
+});
