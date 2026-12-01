@@ -13,6 +13,8 @@ const multer = require('multer');
 const crypto = require('crypto');
 const BlotOnline = require('./online-engine');
 const Storage = require('./storage');
+const MusicStorage = require('./music-storage');
+const { pipeline } = require('node:stream');
 
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -43,7 +45,6 @@ if (allowedOrigin) app.use(cors({ origin: allowedOrigin.split(',').map(x => x.tr
 app.use(express.json({ limit: '16kb' }));
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads/music', express.static(MUSIC_DIR, { fallthrough: false, maxAge: '1h' })); 
 app.use('/admin', express.static(path.join(__dirname, 'admin')));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: allowedOrigin ? allowedOrigin.split(',').map(x => x.trim()) : false, credentials: true } });
@@ -131,7 +132,7 @@ app.post('/api/login', authLimiter, async (req, res) => {
   res.json({ token: issueToken(user.username), username: user.username, balance: user.balance });
 });
 app.get('/api/health', (_req, res) => {
-  const musicStorageDurable = process.env.AB_MUSIC_STORAGE_DURABLE === 'true';
+  const musicStorageDurable = MusicStorage.isDurable();
   const productionChecksApproved = process.env.PUBLIC_LAUNCH_APPROVED === 'true';
   const launchBlockers = [];
   if (!Storage.isDurable()) launchBlockers.push('PostgreSQL database is not configured.');
@@ -143,22 +144,15 @@ app.get('/api/health', (_req, res) => {
     version: '0.20',
     storage: Storage.backend(),
     durableStorage: Storage.isDurable(),
+    musicStorage: MusicStorage.backend(),
     musicStorageDurable,
     publicLaunchReady: Storage.isDurable() && musicStorageDurable && productionChecksApproved,
     launchBlockers
   });
 });
 
-const musicStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, MUSIC_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safe = path.basename(file.originalname, ext).normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'track';
-    cb(null, Date.now() + '-' + safe + ext);
-  }
-});
 const musicUpload = multer({
-  storage: musicStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     const allowed = new Set(['audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/ogg','audio/webm','audio/mp4','audio/aac','audio/flac']);
@@ -183,19 +177,39 @@ app.post('/api/admin/login', authLimiter, (req, res) => {
   const token = jwt.sign({ sub: 'main-admin', role: 'admin' }, JWT_SECRET, { expiresIn: '12h' });
   res.json({ token });
 });
-app.get('/api/admin/music', requireAdmin, (_req, res) => {
-  const tracks = fs.readdirSync(MUSIC_DIR, { withFileTypes: true })
-    .filter(x => x.isFile())
-    .map(x => ({ name: x.name, url: '/uploads/music/' + encodeURIComponent(x.name), size: fs.statSync(path.join(MUSIC_DIR, x.name)).size }))
-    .sort((a,b) => a.name.localeCompare(b.name));
-  res.json({ tracks });
+app.get('/api/admin/music', requireAdmin, async (_req, res) => {
+  try { res.json({ tracks: await MusicStorage.list() }); }
+  catch (error) { console.error('Music listing failed:', error); res.status(502).json({ error: 'Не удалось получить список музыки из хранилища.' }); }
 });
-app.post('/api/admin/music', requireAdmin, (req, res, next) => {
-  musicUpload.single('track')(req, res, err => {
-    if (err) return res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: err.message || 'Не удалось загрузить файл.' });
+app.post('/api/admin/music', requireAdmin, (req, res) => {
+  musicUpload.single('track')(req, res, async error => {
+    if (error) return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.message || 'Не удалось загрузить файл.' });
     if (!req.file) return res.status(400).json({ error: 'Выберите музыкальный файл.' });
-    res.status(201).json({ track: { name: req.file.filename, url: '/uploads/music/' + encodeURIComponent(req.file.filename), size: req.file.size } });
+    try {
+      const track = await MusicStorage.upload(req.file);
+      res.status(201).json({ track });
+    } catch (uploadError) {
+      console.error('Music upload failed:', uploadError);
+      res.status(502).json({ error: uploadError.message || 'Не удалось сохранить музыкальный файл.' });
+    }
   });
+});
+app.get('/uploads/music/:name', async (req, res) => {
+  try {
+    const file = await MusicStorage.open(req.params.name);
+    if (!file) return res.status(404).send('Файл не найден.');
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (file.size > 0) res.setHeader('Content-Length', String(file.size));
+    pipeline(file.body, res, streamError => {
+      if (streamError) console.error('Music stream failed:', streamError.message);
+    });
+  } catch (error) {
+    console.error('Music playback request failed:', error);
+    if (!res.headersSent) res.status(502).send('Не удалось получить музыкальный файл.');
+    else res.destroy(error);
+  }
 });
 app.get('/api/game-config', async (_req, res) => {
   try { res.set('Cache-Control', 'no-store').json({ config: await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG) }); }
@@ -208,6 +222,8 @@ app.get('/api/admin/config', requireAdmin, async (_req, res) => {
 app.put('/api/admin/config', requireAdmin, async (req, res) => {
   const input = req.body || {};
   const hex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  const selectedTrack = typeof input.musicTrack === 'string' && input.musicTrack.length <= 180 &&
+    input.musicTrack && await MusicStorage.exists(input.musicTrack) ? input.musicTrack : '';
   const config = {
     tableColor: hex(input.tableColor) ? input.tableColor : DEFAULT_ADMIN_CONFIG.tableColor,
     accentColor: hex(input.accentColor) ? input.accentColor : DEFAULT_ADMIN_CONFIG.accentColor,
@@ -215,7 +231,7 @@ app.put('/api/admin/config', requireAdmin, async (req, res) => {
     botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
     musicEnabled: input.musicEnabled !== false,
     soundEnabled: input.soundEnabled !== false,
-    musicTrack: typeof input.musicTrack === 'string' && input.musicTrack.length <= 120 && path.basename(input.musicTrack) === input.musicTrack && (!input.musicTrack || (fs.existsSync(path.join(MUSIC_DIR, input.musicTrack)) && fs.statSync(path.join(MUSIC_DIR, input.musicTrack)).isFile())) ? input.musicTrack : ''
+    musicTrack: selectedTrack
   };
   try { await Storage.setAdminConfig(config); adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...config }; res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
@@ -223,9 +239,13 @@ app.put('/api/admin/config', requireAdmin, async (req, res) => {
 app.delete('/api/admin/music/:name', requireAdmin, async (req, res) => {
   const name = path.basename(req.params.name);
   if (name !== req.params.name) return res.status(400).json({ error: 'Неверное имя файла.' });
-  const target = path.join(MUSIC_DIR, name);
-  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return res.status(404).json({ error: 'Файл не найден.' });
-  fs.unlinkSync(target);
+  try {
+    const removed = await MusicStorage.remove(name);
+    if (!removed) return res.status(404).json({ error: 'Файл не найден.' });
+  } catch (error) {
+    console.error('Music deletion failed:', error);
+    return res.status(502).json({ error: 'Не удалось удалить музыкальный файл из хранилища.' });
+  }
   try { if (adminConfig.musicTrack === name) { adminConfig = { ...adminConfig, musicTrack: '' }; await Storage.setAdminConfig(adminConfig); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
   res.json({ ok: true });
 });
@@ -368,6 +388,7 @@ io.on('connection', async socket => {
 
 async function startServer() {
   await Storage.init({ usersFile: USERS_FILE, roomsFile: ROOMS_FILE, resultsFile: RESULTS_FILE, adminConfigFile: ADMIN_CONFIG_FILE });
+  await MusicStorage.init({ musicDir: MUSIC_DIR });
   adminConfig = await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG);
   const restoredRooms = await Storage.loadRooms();
   for (const room of restoredRooms) {
@@ -378,6 +399,7 @@ async function startServer() {
   server.listen(PORT, () => {
     console.log(`Armenian Blot Online listening on :${PORT}`);
     console.log(`Storage backend: ${Storage.backend()}; durable: ${Storage.isDurable()}`);
+    console.log(`Music storage backend: ${MusicStorage.backend()}; durable: ${MusicStorage.isDurable()}`);
   });
 }
 startServer().catch(error => {
