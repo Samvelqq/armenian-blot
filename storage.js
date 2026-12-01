@@ -41,7 +41,9 @@ async function init(options) {
     const { Pool } = require('pg');
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+      ssl: process.env.DATABASE_SSL === 'false' ? false : {
+        rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false'
+      },
       max: Number(process.env.PG_POOL_MAX || 5),
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 10000
