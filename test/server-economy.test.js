@@ -484,7 +484,7 @@ test('reconnected player keeps the same seat after the expired disconnect timer 
     const ready = waitFor(socket, 'lobby:ready');
     await waitFor(socket, 'connect');
     await ready;
-    return { username, token: account.token, socket };
+    return { username: account.username, token: account.token, socket };
   }
 
   const host = await createPlayer('graceHost_' + Date.now());
