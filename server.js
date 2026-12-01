@@ -25,6 +25,7 @@ const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const MUSIC_DIR = process.env.AB_MUSIC_DIR || path.join(__dirname, 'uploads', 'music');
 const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
+const RESULTS_FILE = path.join(DATA_DIR, 'match-results.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
@@ -244,7 +245,8 @@ io.on('connection', async socket => {
   socketsByUser.set(socket.user.username, socket.id);
   try {
     const balance = await Storage.getBalance(socket.user.username);
-    socket.emit('lobby:ready', { username: socket.user.username, balance, rooms: [...rooms.values()].map(publicRoom) });
+    const results = await Storage.listRecentResults(socket.user.username, 10);
+    socket.emit('lobby:ready', { username: socket.user.username, balance, results, rooms: [...rooms.values()].map(publicRoom) });
   } catch (_error) {
     socket.disconnect(true);
     return;
@@ -365,7 +367,7 @@ io.on('connection', async socket => {
 });
 
 async function startServer() {
-  await Storage.init({ usersFile: USERS_FILE, roomsFile: ROOMS_FILE, adminConfigFile: ADMIN_CONFIG_FILE });
+  await Storage.init({ usersFile: USERS_FILE, roomsFile: ROOMS_FILE, resultsFile: RESULTS_FILE, adminConfigFile: ADMIN_CONFIG_FILE });
   adminConfig = await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG);
   const restoredRooms = await Storage.loadRooms();
   for (const room of restoredRooms) {
