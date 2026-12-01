@@ -72,8 +72,16 @@ async function broadcastWallets(room) {
   await Promise.all(room.players.map(async player => {
     const sid = socketsByUser.get(player.username);
     if (!sid) return;
-    try { io.to(sid).emit('wallet:update', { balance: await Storage.getBalance(player.username) }); }
-    catch (error) { console.error('Wallet refresh failed:', error.message); }
+    try {
+      const [balance, results] = await Promise.all([
+        Storage.getBalance(player.username),
+        Storage.listRecentResults(player.username, 10)
+      ]);
+      io.to(sid).emit('wallet:update', { balance });
+      io.to(sid).emit('history:update', { results });
+    } catch (error) {
+      console.error('Account state refresh failed:', error.message);
+    }
   }));
 }
 function getRoomForSocket(socket) {
