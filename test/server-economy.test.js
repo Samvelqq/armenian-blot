@@ -173,7 +173,7 @@ test('quick match charges each player once, reconnect is free, and winners recei
   for (const p of seatPlayers) {
     const me = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } });
     const data = await me.json();
-    assert.equal(data.chips, p === seatPlayers.find((_, seat) => seat % 2 === winningTeam) || p === seatPlayers.find((_, seat) => seat % 2 === winningTeam + 2) ? 1050 : 900,
+    assert.equal(data.chips, seatPlayers.indexOf(p) % 2 === winningTeam ? 1050 : 900,
       'Only the two winners receive 150 chips; every player paid the 100-chip entry once');
   }
 
