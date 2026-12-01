@@ -218,6 +218,27 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   const allInitialStates = await Promise.all(initialGameStates);
   const firstRoomCode = initialRooms[0].code;
   const secondRoomCode = initialRooms.find(room => room.code !== firstRoomCode).code;
+
+  // A tournament player must be able to reconnect to their own active semifinal room.
+  const recoveringPlayer = players[0];
+  recoveringPlayer.socket.disconnect();
+  const replacementSocket = io(base, {
+    auth: { token: recoveringPlayer.token },
+    transports: ['websocket']
+  });
+  sockets.push(replacementSocket);
+  const reconnected = event(replacementSocket, 'connect');
+  const readyAgain = event(replacementSocket, 'lobby:ready');
+  await Promise.all([reconnected, readyAgain]);
+  const restoredRoomPromise = event(replacementSocket, 'room:joined');
+  const restoredGamePromise = event(replacementSocket, 'game:state');
+  replacementSocket.emit('room:join', firstRoomCode);
+  const [restoredRoom, restoredGame] = await Promise.all([restoredRoomPromise, restoredGamePromise]);
+  assert.equal(restoredRoom.code, firstRoomCode);
+  assert.equal(restoredGame.phase, 'bazaar');
+  assert.equal(restoredGame.hand.length, 8);
+  recoveringPlayer.socket = replacementSocket;
+
   assert.ok(initialRooms.slice(0, 4).every(room => room.code === firstRoomCode));
   assert.ok(initialRooms.slice(4, 8).every(room => room.code === secondRoomCode));
   assert.notEqual(firstRoomCode, secondRoomCode);
