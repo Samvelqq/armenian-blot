@@ -836,7 +836,7 @@ io.on('connection', socket => {
     if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
     const player = room.players.find(p => p.username === socket.user.username);
     if (!player) return socket.emit('app:error', 'Ты не занимаешь место за этим столом.');
-    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); settleMatch(room); finishTournamentMatch(room); broadcastGame(room); }
+    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); settleMatch(room); broadcastGame(room); finishTournamentMatch(room); }
     catch (e) { socket.emit('app:error', e.message || 'Недопустимый ход.'); }
   });
   socket.on('game:next', () => {
