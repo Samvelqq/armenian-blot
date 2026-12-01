@@ -135,6 +135,9 @@ function removeTournamentRegistration(username) {
   }
   if (changed) broadcastTournaments();
 }
+function getActiveTournamentForUser(username) {
+  return [...tournaments.values()].find(t => t.status === 'in_progress' && t.participants.includes(username)) || null;
+}
 function createTournamentRoom(tournament, participants, roundIndex, matchIndex) {
   if (!tournament || participants.length !== 4) return false;
   const connectedPlayers = participants.map(username => {
@@ -279,6 +282,7 @@ function finishTournamentMatch(room) {
       const sid = socketsByUser.get(username);
       if (sid) io.to(sid).emit('tournament:result', result);
     }
+    closeTournamentRooms(tournament.id, 'Турнир завершён. Ты можешь вернуться в главное меню.');
     while (tournaments.size > 30) tournaments.delete(tournaments.keys().next().value);
   }
   broadcastTournaments();
@@ -416,6 +420,22 @@ function refundMatch(room, status = 'refunded_abandoned', reason = 'Партия
   io.to(room.code).emit('match:refund', { amountPerPlayer: fee, reason: ledger.refundReason });
   return true;
 }
+function closeTournamentRooms(tournamentId, notice) {
+  for (const [code, room] of [...rooms.entries()]) {
+    if (room.tournamentId !== tournamentId) continue;
+    if (notice) io.to(code).emit('app:error', notice);
+    for (const player of room.players) {
+      const sid = socketsByUser.get(player.username);
+      const client = sid && io.sockets.sockets.get(sid);
+      if (client && client.data.roomCode === code) {
+        client.leave(code);
+        client.data.roomCode = null;
+      }
+    }
+    rooms.delete(code);
+  }
+  io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+}
 function cancelTournamentRoom(room, reason) {
   if (!room || !room.tournamentId) return;
   const tournament = tournaments.get(room.tournamentId);
@@ -423,7 +443,12 @@ function cancelTournamentRoom(room, reason) {
   tournament.status = 'cancelled';
   tournament.cancelReason = String(reason || 'Турнирный матч отменён.').slice(0, 160);
   tournament.finishedAt = new Date().toISOString();
-  io.to(room.code).emit('tournament:cancelled', publicTournament(tournament));
+  const result = publicTournament(tournament);
+  for (const username of tournament.participants) {
+    const sid = socketsByUser.get(username);
+    if (sid) io.to(sid).emit('tournament:cancelled', result);
+  }
+  closeTournamentRooms(tournament.id, tournament.cancelReason);
   broadcastTournaments();
 }
 function broadcastGame(room) {
@@ -758,6 +783,7 @@ io.on('connection', socket => {
   });
 
   socket.on('room:create', () => {
+    if (getActiveTournamentForUser(socket.user.username)) return socket.emit('app:error', 'Ты участвуешь в турнире. Заверши его, прежде чем создавать обычную комнату.');
     removeTournamentRegistration(socket.user.username);
     leaveRoom(socket);
     let code;
@@ -770,6 +796,7 @@ io.on('connection', socket => {
   });
 
   socket.on('room:join', rawCode => {
+    if (getActiveTournamentForUser(socket.user.username)) return socket.emit('app:error', 'Ты участвуешь в турнире. Обычные комнаты будут доступны после завершения.');
     removeTournamentRegistration(socket.user.username);
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
     leaveRoom(socket);
@@ -819,6 +846,7 @@ io.on('connection', socket => {
     room.game = makeRoomGame(room); room.dealer = room.game.dealer; broadcastGame(room);
   });
   socket.on('matchmaking:join', () => {
+    if (getActiveTournamentForUser(socket.user.username)) return socket.emit('app:error', 'Ты участвуешь в турнире. Быстрый поиск будет доступен после завершения.');
     removeTournamentRegistration(socket.user.username);
     leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
