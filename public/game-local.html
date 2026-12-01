@@ -135,7 +135,7 @@ let gameSettings={...DEFAULT_SETTINGS};
 try{const saved=JSON.parse(localStorage.getItem('armenianBlotSettings')||'null');if(saved&&typeof saved==='object')gameSettings={...DEFAULT_SETTINGS,...saved};}catch(e){}
 target=Number(gameSettings.target)||101;turnDuration=Math.max(5,Math.min(60,Number(gameSettings.turnDuration)||20));
 // Звуковой движок: короткие синтезированные эффекты, без внешних файлов и загрузок.
-let soundEnabled=true, audioCtx=null;
+let soundEnabled=true, audioCtx=null, adminSoundEnabled=true, adminMusicEnabled=true, adminMusicUrl='', adminConfigLoaded=false;
 let backgroundAudio=null, currentMusicUrl=null, currentMusicName='', musicPlaylists={folk:[],modern:[]};
 try{soundEnabled=localStorage.getItem('armenianBlotSound')!=='off'}catch(e){}
 function audio(){
@@ -145,7 +145,7 @@ function audio(){
 function tone(freq,duration=.09,type='sine',volume=.045,when=0){
  const a=audio();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+duration+.02);
 }
-function playSound(kind){if(!soundEnabled)return;switch(kind){
+function playSound(kind){if(!soundEnabled||!adminSoundEnabled)return;switch(kind){
  case 'card':tone(520,.055,'triangle',.035);tone(330,.045,'triangle',.018,.035);break;
  case 'deal':[440,554,659,784].forEach((f,i)=>tone(f,.11,'sine',.025,i*.07));break;
  case 'bid':tone(660,.1,'sine',.04);tone(880,.13,'sine',.035,.09);break;
@@ -155,7 +155,34 @@ function playSound(kind){if(!soundEnabled)return;switch(kind){
  case 'lose':[392,330,262].forEach((f,i)=>tone(f,.22,'triangle',.035,i*.15));break;
  case 'pass':tone(260,.09,'sine',.025);break;
  }}
-function refreshSoundButton(){const b=$('soundToggle');if(b){b.textContent=soundEnabled?'🔊 Звук':'🔇 Без звука';b.setAttribute('aria-pressed',String(soundEnabled));}}
+function refreshSoundButton(){const b=$('soundToggle');if(b){b.textContent=!adminSoundEnabled?'🔇 Звук отключён администратором':(soundEnabled?'🔊 Звук':'🔇 Без звука');b.disabled=!adminSoundEnabled;b.setAttribute('aria-pressed',String(soundEnabled&&adminSoundEnabled));}}
+async function loadAdminConfig(){
+ try{
+  const response=await fetch('/api/game-config',{cache:'no-store'});
+  if(!response.ok)throw new Error('Не удалось загрузить настройки сервера');
+  const data=await response.json(),config=data.config||{};
+  if(config.tableColor&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
+   document.documentElement.style.setProperty('--felt',config.tableColor);
+   document.documentElement.style.setProperty('--felt2',config.tableColor);
+   const table=$('table');if(table)table.style.backgroundImage=`radial-gradient(ellipse at 50% 48%,${config.tableColor} 0%,${config.tableColor} 78%)`;
+  }
+  if(config.accentColor&&/^#[0-9a-f]{6}$/i.test(config.accentColor))document.documentElement.style.setProperty('--gold',config.accentColor);
+  if([51,101,151].includes(Number(config.targetScore))){gameSettings.target=Number(config.targetScore);target=gameSettings.target;}
+  if([250,550,900].includes(Number(config.botSpeed)))delay=Number(config.botSpeed);
+  adminSoundEnabled=config.soundEnabled!==false;
+  adminMusicEnabled=config.musicEnabled!==false;
+  adminMusicUrl=typeof config.musicTrack==='string'&&config.musicTrack?'/uploads/music/'+encodeURIComponent(config.musicTrack):'';
+  if(!adminMusicEnabled&&backgroundAudio){backgroundAudio.pause();backgroundAudio.currentTime=0;}
+  if(!adminSoundEnabled)soundEnabled=false;
+  refreshSoundButton();
+ }catch(_error){/* Server settings are optional in an offline preview; local defaults remain active. */}
+ finally{adminConfigLoaded=true;}
+}
+function startAdminMusic(){
+ if(!adminMusicEnabled||!adminMusicUrl||!backgroundAudio)return;
+ backgroundAudio.src=adminMusicUrl;backgroundAudio.loop=true;backgroundAudio.volume=Number(gameSettings.musicVolume)||0.18;
+ backgroundAudio.play().catch(()=>{});
+}
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeDeck(){return shuffle(SUITS.flatMap(s=>RANKS.map(r=>({s,r}))))}
@@ -430,6 +457,7 @@ function openSettings(){
  $('closeSettings').onclick=hideDialog;
 }
 function openMusicSettings(){
+ if(!adminMusicEnabled){setStatus('Музыка отключена главным администратором');return;}
  showDialog(`<h2>Армянская музыка</h2><p>Два плейлиста: народный инструментальный и современный армянский инструментальный. Выбери MP3/WAV на устройстве для воспроизведения. Файл останется на этом устройстве; внешние треки отмечены ссылками на источник.</p>
  <label style="display:block;text-align:left;margin:8px 0">Плейлист <select id="musicGroup"><option value="folk">Народная инструментальная</option><option value="modern">Современная инструментальная</option></select></label>
  <input id="musicFile" type="file" accept="audio/*" style="width:100%;margin:8px 0;color:#fff">
@@ -500,7 +528,7 @@ function auctionStep(){
    passes=0;setStatus(NAMES[p]+' объявил '+bid+' '+(noTrump?'Бой':trump));
   }else{passes++;setStatus(NAMES[p]+' оценил карты и пас');playSound('pass');}
   auctionTurn=(p+1)%4;auctionStep();
- },950+Math.random()*550);
+ },delay+Math.random()*Math.max(80,delay*.4));
 }
 
 function humanPass(){if(phase!=='auction'||auctionTurn!==0)return;stopTurnTimer();passes++;auctionTurn=(auctionTurn+1)%4;setStatus('Ты — пас');playSound('pass');auctionStep()}
@@ -534,7 +562,7 @@ function beginPlay(){
  startPlayAfterDecision();
 }
 function startPlayAfterDecision(){phase='play';stopClock();hideDialog();turn=(dealer+1)%4;leader=turn;trick=[];trickNo=0;points=[0,0];tricks=[0,0];for(let p=1;p<4;p++)announceForPlayer(p);setStatus(`Контракт ${bid} ${noTrump?'Бой':trump}${contra===1?' · Контра':contra===2?' · Реконтра':''}. Розыгрыш`);render();playStep()}
-function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},900+Math.random()*700)}
+function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},delay+Math.random()*Math.max(100,delay*.5))}
 function chooseBotCard(p,opts){
  if(!opts.length)return null;
  if(gameSettings.botLevel==='easy')return opts[Math.floor(Math.random()*opts.length)];
@@ -582,8 +610,8 @@ function finishRound(){
  };
 }
 $('settingsBtn').onclick=openSettings;$('adminBtn').onclick=openAdminGate;
-$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('armenianBlotSound',soundEnabled?'on':'off')}catch(e){}refreshSoundButton();if(soundEnabled){audio();playSound('bid')}};refreshSoundButton();applyAdminDesign();
+$('soundToggle').onclick=()=>{if(!adminSoundEnabled){setStatus('Звук отключён главным администратором');return;}soundEnabled=!soundEnabled;try{localStorage.setItem('armenianBlotSound',soundEnabled?'on':'off')}catch(e){}refreshSoundButton();if(soundEnabled){audio();playSound('bid')}};refreshSoundButton();applyAdminDesign();
 $('newMatch').onclick=()=>{showDialog(`<h2>Начать новую игру?</h2><p>Текущий счёт будет сброшен.</p><button class="btn" id="yes">Начать</button><button class="btn secondary" id="no">Отмена</button>`);$('yes').onclick=()=>{hideDialog();newMatch()};$('no').onclick=hideDialog};
-newDeal();
-document.addEventListener('pointerdown',()=>{if(soundEnabled){audio();playSound('deal')}},{once:true,passive:true});
+loadAdminConfig().finally(()=>newDeal());
+document.addEventListener('pointerdown',async()=>{if(!adminConfigLoaded)await loadAdminConfig();if(soundEnabled&&adminSoundEnabled){audio();playSound('deal')}if(adminMusicEnabled&&adminMusicUrl)startAdminMusic();},{once:true,passive:true});
 </script></body></html>
