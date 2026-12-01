@@ -115,6 +115,11 @@ test('four separate online clients can start a deal and receive eight cards', { 
     assert.equal(playbackResponse.headers.get('content-type'), 'audio/mpeg');
     assert.deepEqual(Buffer.from(await playbackResponse.arrayBuffer()), musicBytes);
 
+    const rangeResponse = await fetch(baseUrl + uploadedTrack.url, { headers: { Range: 'bytes=0-2' } });
+    assert.equal(rangeResponse.status, 206);
+    assert.equal(rangeResponse.headers.get('content-range'), 'bytes 0-2/' + musicBytes.length);
+    assert.deepEqual(Buffer.from(await rangeResponse.arrayBuffer()), musicBytes.subarray(0, 3));
+
     const selectedConfigResponse = await fetch(baseUrl + '/api/admin/config', {
       method: 'PUT',
       headers: { ...adminHeaders, 'Content-Type': 'application/json' },
