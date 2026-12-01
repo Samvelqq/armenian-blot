@@ -23,18 +23,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      minio:
-        image: minio/minio:latest
-        env:
-          MINIO_ROOT_USER: minioadmin
-          MINIO_ROOT_PASSWORD: minioadmin
-        ports:
-          - 9000:9000
-        options: >-
-          --health-cmd "curl -f http://localhost:9000/minio/health/live || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
     env:
       DATABASE_URL: postgresql://blot:test_password@localhost:5432/armenian_blot_test
       DATABASE_SSL: 'false'
@@ -49,5 +37,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Start S3-compatible RustFS test storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name rustfs -p 9000:9000 \
+            -e RUSTFS_ACCESS_KEY=minioadmin \
+            -e RUSTFS_SECRET_KEY=minioadmin \
+            -e RUSTFS_ADDRESS=0.0.0.0:9000 \
+            -e RUSTFS_CONSOLE_ENABLE=false \
+            -e RUSTFS_UNSAFE_BYPASS_DISK_CHECK=true \
+            rustfs/rustfs:latest /data
+          for attempt in $(seq 1 40); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:9000/health >/dev/null; then
+              echo "RustFS S3 API is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs rustfs
+          exit 1
       - run: npm install
       - run: npm test
