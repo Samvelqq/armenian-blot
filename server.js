@@ -332,6 +332,7 @@ io.on('connection', socket => {
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
     if (room.players.length !== 4 || room.players.some(p => !p.connected)) return socket.emit('app:error', 'Для начала нужны 4 игрока онлайн.');
     if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
+    if (!chargeMatchEntry(room)) return;
     room.game = makeRoomGame(room);
     room.dealer = room.game.dealer;
     broadcastGame(room);
