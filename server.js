@@ -12,6 +12,7 @@ const cors = require('cors');
 const multer = require('multer');
 const crypto = require('crypto');
 const atomicWriteJson = require('./lib/atomic-json');
+const isAllowedAudioFile = require('./lib/audio-upload');
 const BlotOnline = require('./online-engine');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -575,8 +576,9 @@ const musicUpload = multer({
   storage: musicStorage,
   limits: { fileSize: 25 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
-    const allowed = new Set(['audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/ogg','audio/webm','audio/mp4','audio/aac','audio/flac']);
-    if (!allowed.has(file.mimetype)) return cb(new Error('Разрешены аудиофайлы MP3, WAV, OGG, M4A, AAC и FLAC.'));
+    if (!isAllowedAudioFile(file)) {
+      return cb(new Error('Разрешены только аудиофайлы MP3, WAV, OGG, WEBM, M4A, AAC и FLAC с соответствующим типом содержимого.'));
+    }
     cb(null, true);
   }
 });

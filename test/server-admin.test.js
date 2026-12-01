@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { io } = require('socket.io-client');
+const isAllowedAudioFile = require('../lib/audio-upload');
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -76,6 +77,34 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   assert.equal(adminLogin.status, 200);
   const admin = await adminLogin.json();
   const headers = { authorization: 'Bearer ' + admin.token, 'content-type': 'application/json' };
+
+  const validUpload = new FormData();
+  validUpload.append('track', new Blob(['audio fixture'], { type: 'audio/mpeg' }), 'approved-upload.mp3');
+  const uploaded = await fetch(base + '/api/admin/music', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + admin.token },
+    body: validUpload
+  });
+  assert.equal(uploaded.status, 201);
+  const uploadedTrack = (await uploaded.json()).track;
+  assert.match(uploadedTrack.name, /\\.mp3$/);
+  assert.equal(uploadedTrack.size, 13);
+
+  const disguisedUpload = new FormData();
+  disguisedUpload.append('track', new Blob(['not audio'], { type: 'audio/mpeg' }), 'payload.html');
+  const rejectedUpload = await fetch(base + '/api/admin/music', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + admin.token },
+    body: disguisedUpload
+  });
+  assert.equal(rejectedUpload.status, 400);
+  assert.match((await rejectedUpload.json()).error, /аудиофайлы/i);
+
+  const trackList = await fetch(base + '/api/admin/music', { headers: { authorization: 'Bearer ' + admin.token } });
+  assert.equal(trackList.status, 200);
+  const listedTracks = (await trackList.json()).tracks;
+  assert.ok(listedTracks.some(track => track.name === uploadedTrack.name));
+  assert.ok(!listedTracks.some(track => /payload\\.html$/i.test(track.name)));
 
   fs.mkdirSync(path.join(dir, 'music'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'music', 'approved.mp3'), 'test audio fixture');
@@ -212,4 +241,38 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   const finalOverview = await (await fetch(base + '/api/admin/overview', { headers })).json();
   assert.equal(finalOverview.recentActions.length, 3);
   assert.deepEqual(finalOverview.recentActions.map(x => x.type), ['player_unbanned', 'player_banned', 'wallet_adjustment']);
+});
+
+
+test('audio upload allowlist requires both a supported extension and matching audio MIME type', () => {
+  const valid = [
+    ['song.mp3', 'audio/mpeg'],
+    ['song.WAV', 'audio/x-wav'],
+    ['song.ogg', 'audio/ogg'],
+    ['song.webm', 'audio/webm'],
+    ['song.m4a', 'audio/mp4'],
+    ['song.aac', 'audio/aac'],
+    ['song.flac', 'audio/flac']
+  ];
+  for (const [originalname, mimetype] of valid) {
+    assert.equal(isAllowedAudioFile({ originalname, mimetype }), true, originalname + ' should be accepted');
+  }
+
+  const invalid = [
+    ['payload.html', 'audio/mpeg'],
+    ['payload.svg', 'audio/ogg'],
+    ['song.mp3', 'text/html'],
+    ['song.wav', 'application/octet-stream'],
+    ['song.exe', 'audio/mpeg'],
+    ['song', 'audio/mpeg'],
+    ['', 'audio/mpeg'],
+    ['song.mp3', '']
+  ];
+  for (const [originalname, mimetype] of invalid) {
+    assert.equal(isAllowedAudioFile({ originalname, mimetype }), false,
+      originalname + ' with ' + mimetype + ' must be rejected');
+  }
+
+  assert.equal(isAllowedAudioFile(null), false);
+  assert.equal(isAllowedAudioFile({ originalname: 'song.mp3', mimetype: 'audio/mpeg; charset=binary' }), true);
 });
