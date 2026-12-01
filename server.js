@@ -209,7 +209,7 @@ app.put('/api/admin/config', requireAdmin, async (req, res) => {
   try { await Storage.setAdminConfig(config); adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...config }; res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
 });
-app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
+app.delete('/api/admin/music/:name', requireAdmin, async (req, res) => {
   const name = path.basename(req.params.name);
   if (name !== req.params.name) return res.status(400).json({ error: 'Неверное имя файла.' });
   const target = path.join(MUSIC_DIR, name);
@@ -281,8 +281,7 @@ io.on('connection', async socket => {
     if (!room) return socket.emit('app:error', 'Сначала войди в комнату.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
     if (room.players.length !== 4 || room.players.some(p => !p.connected)) return socket.emit('app:error', 'Для начала нужны 4 игрока онлайн.');
-    if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
-    if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
+    if (room.game) return socket.emit('app:error', 'Матч уже начат. Следующую раздачу запускает кнопка «Следующая раздача».');
     const previous = JSON.parse(JSON.stringify(room));
     room.game = makeRoomGame(room);
     room.dealer = room.game.dealer;
