@@ -104,13 +104,17 @@ test('a complete eight-trick round ends with all cards played',()=>{
  assert.equal(g.result.sai[0]+g.result.sai[1],16);
 });
 
-test('server and online lobby scripts parse without syntax errors',()=>{
+test('server, music storage and both frontends parse without syntax errors',()=>{
  assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(require.resolve('../server.js'),'utf8')));
- const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
- const start=html.lastIndexOf('<script>');
- const end=html.indexOf('</script>',start+8);
- assert.ok(start>=0&&end>start);
- assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
+ assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(require.resolve('../storage.js'),'utf8')));
+ assert.doesNotThrow(()=>new vm.Script(fs.readFileSync(require.resolve('../music-storage.js'),'utf8')));
+ for (const relativePath of ['../public/index.html','../admin/index.html']) {
+  const html=fs.readFileSync(require.resolve(relativePath),'utf8');
+  const start=html.lastIndexOf('<script>');
+  const end=html.indexOf('</script>',start+8);
+  assert.ok(start>=0&&end>start,'Inline script exists in '+relativePath);
+  assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)),relativePath);
+ }
 });
 
 
