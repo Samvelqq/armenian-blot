@@ -196,11 +196,18 @@ app.post('/api/admin/music', requireAdmin, (req, res) => {
 });
 app.get('/uploads/music/:name', async (req, res) => {
   try {
-    const file = await MusicStorage.open(req.params.name);
+    const file = await MusicStorage.open(req.params.name, req.headers.range || '');
     if (!file) return res.status(404).send('Файл не найден.');
+    if (file.invalidRange) {
+      res.setHeader('Content-Range', 'bytes */' + file.totalSize);
+      return res.status(416).end();
+    }
+    res.status(file.statusCode || 200);
     res.setHeader('Content-Type', file.contentType);
     res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (file.contentRange) res.setHeader('Content-Range', file.contentRange);
     if (file.size > 0) res.setHeader('Content-Length', String(file.size));
     pipeline(file.body, res, streamError => {
       if (streamError) console.error('Music stream failed:', streamError.message);
