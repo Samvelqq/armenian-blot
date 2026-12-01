@@ -60,9 +60,27 @@ function refundInterruptedMatches() {
 }
 refundInterruptedMatches();
 function makeRoomGame(room) {
-  let config = DEFAULT_ADMIN_CONFIG;
-  try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
-  return BlotOnline.makeGame({ ...room, targetScore: config.targetScore, rules: { terz: config.terz, fifty: config.fifty, hundred: config.hundred, fourKind: config.fourKind, blot: config.blot, capotEnabled: config.capotEnabled, contraEnabled: config.contraEnabled, recontraEnabled: config.recontraEnabled, specialRaiseEnabled: config.specialRaiseEnabled } });
+  // Freeze the admin configuration at match creation. Every later deal in this match
+  // must use the same rules and target; admin changes apply to the next match only.
+  if (!room.matchConfig) {
+    let config = DEFAULT_ADMIN_CONFIG;
+    try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
+    room.matchConfig = {
+      targetScore: config.targetScore,
+      rules: {
+        terz: config.terz,
+        fifty: config.fifty,
+        hundred: config.hundred,
+        fourKind: config.fourKind,
+        blot: config.blot,
+        capotEnabled: config.capotEnabled,
+        contraEnabled: config.contraEnabled,
+        recontraEnabled: config.recontraEnabled,
+        specialRaiseEnabled: config.specialRaiseEnabled
+      }
+    };
+  }
+  return BlotOnline.makeGame({ ...room, targetScore: room.matchConfig.targetScore, rules: { ...room.matchConfig.rules } });
 }
 const app = express();
 app.disable('x-powered-by');
