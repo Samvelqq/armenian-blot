@@ -448,6 +448,14 @@ io.use((socket, next) => {
 });
 
 io.on('connection', socket => {
+  const previousId = socketsByUser.get(socket.user.username);
+  if (previousId && previousId !== socket.id) {
+    const previous = io.sockets.sockets.get(previousId);
+    if (previous) {
+      previous.emit('app:error', 'В аккаунт выполнен вход с другого устройства. Эта сессия закрыта.');
+      previous.disconnect(true);
+    }
+  }
   socketsByUser.set(socket.user.username, socket.id);
   socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom), chips: (() => { const { user } = getUserRecord(socket.user.username); return user.chips; })() });
 
