@@ -86,6 +86,13 @@ test('four separate online clients can start a deal and receive eight cards', { 
     assert.equal(health.publicLaunchReady, false, 'A local test server must never report public-launch readiness.');
 
     // Exercise the complete authenticated admin music API, not only the storage module.
+    const rejectedAdminLogin = await fetch(baseUrl + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong-admin-password' })
+    });
+    assert.equal(rejectedAdminLogin.status, 401, 'Wrong admin password must be rejected.');
+
     const adminLoginResponse = await fetch(baseUrl + '/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
