@@ -91,7 +91,9 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
       soundEnabled: false,
       musicTrack: 'approved.mp3',
       terz: false, fifty: false, hundred: true, fourKind: false, blot: false,
-      capotEnabled: false, contraEnabled: false, recontraEnabled: false, specialRaiseEnabled: false
+      capotEnabled: false, contraEnabled: false, recontraEnabled: false, specialRaiseEnabled: false,
+      tableTheme: 'burgundy', cardStyle: 'round', buttonStyle: 'square', buttonColor: 'blue', animationsEnabled: false,
+      botLevel: 'easy', botNames: ['Артур', 'Гор', 'Тигран']
     })
   });
   assert.equal(configUpdate.status, 200);
@@ -112,6 +114,13 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   assert.equal(savedConfig.contraEnabled, false);
   assert.equal(savedConfig.recontraEnabled, false);
   assert.equal(savedConfig.specialRaiseEnabled, false);
+  assert.equal(savedConfig.tableTheme, 'burgundy');
+  assert.equal(savedConfig.cardStyle, 'round');
+  assert.equal(savedConfig.buttonStyle, 'square');
+  assert.equal(savedConfig.buttonColor, 'blue');
+  assert.equal(savedConfig.animationsEnabled, false);
+  assert.equal(savedConfig.botLevel, 'easy');
+  assert.deepEqual(savedConfig.botNames, ['Артур', 'Гор', 'Тигран']);
   const publicConfig = await fetch(base + '/api/game-config', { headers: { 'cache-control': 'no-cache' } });
   assert.equal(publicConfig.status, 200);
   assert.deepEqual((await publicConfig.json()).config, savedConfig);
