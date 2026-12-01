@@ -48,6 +48,51 @@ test('dealer opens the bazaar and the winning bidder leads the first trick',()=>
  assert.equal(g.phase,'play');
  assert.equal(g.turn,bidder);
 });
+test('online card ranking follows the canonical Armenian Blot order in non-trump suits',()=>{
+ const g={
+  hands:[[],[],[{s:'♠',r:'7'},{s:'♦',r:'A'}],[]],
+  trick:[
+   {seat:0,card:{s:'♥',r:'K'}},
+   {seat:1,card:{s:'♥',r:'10'}}
+  ],
+  boy:false,
+  trump:'♠'
+ };
+ const legal=Engine.legalCards(g,2);
+ assert.deepEqual(legal,[{s:'♠',r:'7'}],
+  '10 beats K in a non-trump suit, so the active player must trump when partner is not winning');
+});
+
+test('online play allows partner to follow trump without overtrumping a winning partner',()=>{
+ const g={
+  hands:[[],[],[{s:'♠',r:'8'},{s:'♠',r:'9'}],[]],
+  trick:[{seat:0,card:{s:'♠',r:'J'}}],
+  boy:false,
+  trump:'♠'
+ };
+ assert.deepEqual(Engine.legalCards(g,2),g.hands[2],
+  'When partner already wins the trump trick, following suit is enough');
+});
+
+test('online play requires the cheapest sufficient overtrump when an opponent is winning',()=>{
+ const g={
+  hands:[[],[],[{s:'♠',r:'9'},{s:'♠',r:'J'}],[]],
+  trick:[{seat:1,card:{s:'♠',r:'A'}}],
+  boy:false,
+  trump:'♠'
+ };
+ assert.deepEqual(Engine.legalCards(g,2),[{s:'♠',r:'9'}],
+  '9 is the lowest trump that beats A; higher J must be conserved');
+});
+
+test('local game uses the same canonical rule functions as the online engine',()=>{
+ const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
+ assert.match(html,/<script src="\/game-rules\.js"><\/script>/);
+ assert.match(html,/return BlotRules\.rankValue\(c,\{boy:noTrump,trump\}\)/);
+ assert.match(html,/return BlotRules\.beats\(a,b,\{boy:noTrump,trump\},leadSuit\)/);
+ assert.match(html,/return BlotRules\.legalCards\(\{hands,trick,boy:noTrump,trump\},p\)/);
+});
+
 test('invalid card play is rejected and a valid card is removed from its owner hand',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const bidder=g.turn;
