@@ -101,18 +101,22 @@ async function leaveRoom(socket) {
   if (p) {
     p.reconnectUntil = Date.now() + 90000;
     setTimeout(async () => {
-      const current = rooms.get(room.code);
-      if (!current) return;
-      const stale = current.players.find(x => x.username === p.username);
-      if (stale && !stale.connected && stale.reconnectUntil <= Date.now()) {
-        current.players = current.players.filter(x => x.username !== p.username);
-        if (!current.players.length) {
-          rooms.delete(room.code);
-          await Storage.deleteRoom(room.code);
-        } else {
-          await Storage.saveRoom(current);
-          io.to(room.code).emit('room:update', publicRoom(current));
+      try {
+        const current = rooms.get(room.code);
+        if (!current) return;
+        const stale = current.players.find(x => x.username === p.username);
+        if (stale && !stale.connected && stale.reconnectUntil <= Date.now()) {
+          current.players = current.players.filter(x => x.username !== p.username);
+          if (!current.players.length) {
+            rooms.delete(room.code);
+            await Storage.deleteRoom(room.code);
+          } else {
+            await Storage.saveRoom(current);
+            io.to(room.code).emit('room:update', publicRoom(current));
+          }
         }
+      } catch (error) {
+        console.error('Disconnected-seat cleanup failed:', error);
       }
     }, 90100).unref();
   }
@@ -135,9 +139,14 @@ app.post('/api/register', authLimiter, async (req, res) => {
 app.post('/api/login', authLimiter, async (req, res) => {
   const username = cleanName(req.body.username);
   const password = req.body.password;
-  const user = await Storage.findUser(username);
-  if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
-  res.json({ token: issueToken(user.username), username: user.username, balance: user.balance });
+  try {
+    const user = await Storage.findUser(username);
+    if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
+    res.json({ token: issueToken(user.username), username: user.username, balance: user.balance });
+  } catch (error) {
+    console.error('Account login failed:', error);
+    res.status(503).json({ error: 'Вход временно недоступен. Повтори попытку позже.' });
+  }
 });
 app.get('/api/health', (_req, res) => {
   const musicStorageDurable = MusicStorage.isDurable();
@@ -235,21 +244,27 @@ app.get('/api/admin/config', requireAdmin, async (_req, res) => {
   catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки.' }); }
 });
 app.put('/api/admin/config', requireAdmin, async (req, res) => {
-  const input = req.body || {};
-  const hex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
-  const selectedTrack = typeof input.musicTrack === 'string' && input.musicTrack.length <= 180 &&
-    input.musicTrack && await MusicStorage.exists(input.musicTrack) ? input.musicTrack : '';
-  const config = {
-    tableColor: hex(input.tableColor) ? input.tableColor : DEFAULT_ADMIN_CONFIG.tableColor,
-    accentColor: hex(input.accentColor) ? input.accentColor : DEFAULT_ADMIN_CONFIG.accentColor,
-    targetScore: [51, 101, 151].includes(Number(input.targetScore)) ? Number(input.targetScore) : DEFAULT_ADMIN_CONFIG.targetScore,
-    botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
-    musicEnabled: input.musicEnabled !== false,
-    soundEnabled: input.soundEnabled !== false,
-    musicTrack: selectedTrack
-  };
-  try { await Storage.setAdminConfig(config); adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...config }; res.json({ ok: true, config }); }
-  catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
+  try {
+    const input = req.body || {};
+    const hex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+    const selectedTrack = typeof input.musicTrack === 'string' && input.musicTrack.length <= 180 &&
+      input.musicTrack && await MusicStorage.exists(input.musicTrack) ? input.musicTrack : '';
+    const config = {
+      tableColor: hex(input.tableColor) ? input.tableColor : DEFAULT_ADMIN_CONFIG.tableColor,
+      accentColor: hex(input.accentColor) ? input.accentColor : DEFAULT_ADMIN_CONFIG.accentColor,
+      targetScore: [51, 101, 151].includes(Number(input.targetScore)) ? Number(input.targetScore) : DEFAULT_ADMIN_CONFIG.targetScore,
+      botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
+      musicEnabled: input.musicEnabled !== false,
+      soundEnabled: input.soundEnabled !== false,
+      musicTrack: selectedTrack
+    };
+    await Storage.setAdminConfig(config);
+    adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...config };
+    res.json({ ok: true, config });
+  } catch (error) {
+    console.error('Admin settings update failed:', error);
+    res.status(502).json({ error: 'Не удалось сохранить настройки или проверить музыкальное хранилище.' });
+  }
 });
 app.delete('/api/admin/music/:name', requireAdmin, async (req, res) => {
   const name = path.basename(req.params.name);
@@ -278,6 +293,14 @@ io.use((socket, next) => {
 
 io.on('connection', async socket => {
   socketsByUser.set(socket.user.username, socket.id);
+  const safeOn = (eventName, handler) => {
+    socket.on(eventName, (...args) => {
+      Promise.resolve().then(() => handler(...args)).catch(error => {
+        console.error(`Socket event ${eventName} failed:`, error);
+        if (socket.connected) socket.emit('app:error', 'Временная ошибка сервера. Повтори действие.');
+      });
+    });
+  };
   try {
     const balance = await Storage.getBalance(socket.user.username);
     const results = await Storage.listRecentResults(socket.user.username, 10);
@@ -287,7 +310,7 @@ io.on('connection', async socket => {
     return;
   }
 
-  socket.on('room:create', async () => {
+  safeOn('room:create', async () => {
     await leaveRoom(socket);
     let code;
     do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
@@ -299,7 +322,7 @@ io.on('connection', async socket => {
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 
-  socket.on('room:join', async rawCode => {
+  safeOn('room:join', async rawCode => {
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
     await leaveRoom(socket);
     const room = rooms.get(code);
@@ -322,8 +345,8 @@ io.on('connection', async socket => {
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 
-  socket.on('room:leave', async () => { await leaveRoom(socket); io.emit('lobby:rooms', [...rooms.values()].map(publicRoom)); });
-  socket.on('game:start', async () => {
+  safeOn('room:leave', async () => { await leaveRoom(socket); io.emit('lobby:rooms', [...rooms.values()].map(publicRoom)); });
+  safeOn('game:start', async () => {
     const room = getRoomForSocket(socket);
     if (!room) return socket.emit('app:error', 'Сначала войди в комнату.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
@@ -343,7 +366,7 @@ io.on('connection', async socket => {
       socket.emit('app:error', error.message || 'Не удалось начать матч и списать фишки.');
     }
   });
-  socket.on('game:action', async action => {
+  safeOn('game:action', async action => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
     const player = room.players.find(p => p.username === socket.user.username);
@@ -376,7 +399,7 @@ io.on('connection', async socket => {
       socket.emit('app:error', e.message || 'Недопустимый ход или ошибка сохранения.');
     }
   });
-  socket.on('game:next', async () => {
+  safeOn('game:next', async () => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
@@ -384,7 +407,7 @@ io.on('connection', async socket => {
     try { await Storage.saveRoom(room); broadcastGame(room); }
     catch (error) { socket.emit('app:error', error.message || 'Не удалось сохранить следующую раздачу.'); }
   });
-  socket.on('matchmaking:join', async () => {
+  safeOn('matchmaking:join', async () => {
     await leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
     let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
@@ -398,7 +421,7 @@ io.on('connection', async socket => {
     socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
-  socket.on('disconnect', async () => { await leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
+  safeOn('disconnect', async () => { await leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
 });
 
 async function startServer() {
