@@ -194,4 +194,23 @@ test('quick match charges each player once, reconnect is free, and winners recei
   assert.equal((await gameFinal).phase, 'finished');
   const walletAfter = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
   assert.deepEqual(walletAfter, walletBefore, 'A second reconnect must not repeat the winner payout');
+
+  // A manually created room must use the same 100-chip fee and charge only once.
+  const createdRoom = waitFor(seatPlayers[0].socket, 'room:created');
+  seatPlayers[0].socket.emit('room:create');
+  const manualRoom = await createdRoom;
+  const manualJoins = seatPlayers.slice(1).map(p => waitFor(p.socket, 'room:joined'));
+  for (const p of seatPlayers.slice(1)) p.socket.emit('room:join', manualRoom.code);
+  await Promise.all(manualJoins);
+  const manualStates = seatPlayers.map(p => waitFor(p.socket, 'game:state', 15000));
+  seatPlayers[0].socket.emit('game:start');
+  const startedManual = await Promise.all(manualStates);
+  assert.ok(startedManual.every(g => g.phase === 'bazaar' && g.hand.length === 8));
+
+  const duplicateStartError = waitFor(seatPlayers[0].socket, 'app:error');
+  seatPlayers[0].socket.emit('game:start');
+  assert.match(await duplicateStartError, /Раздача уже идёт/);
+  const walletAfterManual = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
+  assert.deepEqual(walletAfterManual, walletBefore.map(chips => chips - 100),
+    'A manual room also charges 100 once; an extra start request must not charge again');
 });
