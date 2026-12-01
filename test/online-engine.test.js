@@ -129,9 +129,9 @@ test('special partner raise to 9 requires the announced trump nine and explicit 
  assert.equal(g.trump,'♠');
 });
 
-test('special raise to Boy 10 requires the original trump nine and opponent Boy 9',()=>{
+test('special raise after opponent Boy 9 becomes 10 in the original trump, not Boy 10',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
- const bidder=g.turn,partner=(bidder+2)%4,opponent=(bidder+1)%4;
+ const bidder=g.turn,partner=(bidder+2)%4;
  g.hands[partner][0]={s:'♠',r:'9'};
  Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
  Engine.act(g,g.turn,{type:'pass'});
@@ -143,8 +143,10 @@ test('special raise to Boy 10 requires the original trump nine and opponent Boy 
  assert.equal(Engine.canSpecialRaise(g,partner),true);
  Engine.act(g,partner,{type:'specialRaise'});
  assert.equal(g.bid,10);
- assert.equal(g.boy,true);
+ assert.equal(g.boy,false);
+ assert.equal(g.trump,'♠');
  assert.equal(g.bidder,partner);
+ assert.match(g.lastMessage,/10 ♠/);
 });
 
 
