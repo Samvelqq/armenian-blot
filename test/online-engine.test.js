@@ -113,6 +113,12 @@ test('server and online lobby scripts parse without syntax errors',()=>{
  assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
 });
 
+test('post-login lobby contains the requested navigation sections and wallet display',()=>{
+ const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+ for(const id of ['walletBalance','chooseTables','quick','openShop','openTournaments','tableSelection','shopPanel','tournamentsPanel'])
+  assert.match(html,new RegExp('id="' + id + '"'));
+});
+
 
 test('special partner raise to 9 requires the announced trump nine and explicit action',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
