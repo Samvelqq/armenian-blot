@@ -208,6 +208,10 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   const startedTournament = startedList.find(item => item.participants.length === 8 && item.status === 'in_progress');
   assert.equal(startedTournament.rounds[0].matches.length, 2);
   assert.equal(startedTournament.rounds[1].matches.length, 0);
+  const blockedSearch = event(players[0].socket, 'app:error');
+  players[0].socket.emit('matchmaking:join');
+  assert.match(await blockedSearch, /участвуешь в турнире/i,
+    'Players must not leave the bracket for a normal quick match between rounds');
 
   const initialRooms = await Promise.all(roomJoinPromises);
   const allInitialStates = await Promise.all(initialGameStates);
@@ -282,4 +286,10 @@ test('eight-player tournament runs two semifinals and a final, announces champio
     const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + player.token } })).json();
     assert.equal(wallet.chips, 1000, 'Tournament rounds and final must not change wallet balances');
   }
+
+  const normalQueueJoin = event(players[0].socket, 'room:joined');
+  players[0].socket.emit('matchmaking:join');
+  const normalRoom = await normalQueueJoin;
+  assert.equal(normalRoom.matchmaking, true,
+    'After tournament completion, players must be released back to normal matchmaking');
 });
