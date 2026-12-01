@@ -124,6 +124,15 @@ async function init(options) {
 function isDurable() { return durable; }
 function backend() { return durable ? 'postgres' : 'local-json'; }
 
+async function close() {
+  if (pool) {
+    const activePool = pool;
+    pool = null;
+    await activePool.end();
+  }
+  durable = false;
+}
+
 async function createUser(username, passwordHash) {
   const key = userKey(username);
   if (pool) {
@@ -359,6 +368,7 @@ module.exports = {
   init,
   isDurable,
   backend,
+  close,
   createUser,
   findUser,
   getBalance,
