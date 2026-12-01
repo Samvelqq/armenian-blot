@@ -6,20 +6,15 @@ const team = seat => seat % 2;
 const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 function makeDeck(){return shuffle(SUITS.flatMap(s=>RANKS.map(r=>({s,r}))));}
 function cardKey(c){return c.s+c.r;}
-function rankValue(c,g){return (!g.boy&&c.s===g.trump?['7','8','Q','K','10','A','9','J']:RANKS).indexOf(c.r);}
-function cardPoints(c,g){if(g.boy)return ({A:19,'10':10,K:4,Q:3,J:2})[c.r]||0;if(c.s===g.trump)return ({J:20,'9':14,A:11,'10':10,K:4,Q:3})[c.r]||0;return ({A:11,'10':10,K:4,Q:3,J:2})[c.r]||0;}
-function beats(a,b,g){const lead=g.trick[0].card.s;const cat=x=>!g.boy&&x.card.s===g.trump?2:x.card.s===lead?1:0;const ac=cat(a),bc=cat(b);return ac!==bc?ac>bc:ac!==0&&rankValue(a.card,g)>rankValue(b.card,g);}
+function rankValue(c,g){return GameRules.rankValue(c,g);}
+function cardPoints(c,g){return GameRules.cardPoints(c,g);}
+function beats(a,b,g){
+ const lead=g.trick[0].card.s;
+ return GameRules.beats({p:a.seat,c:a.card},{p:b.seat,c:b.card},g,lead);
+}
 function legalCards(g,seat){
- const h=g.hands[seat];if(!g.trick.length)return h.slice();
- const lead=g.trick[0].card.s,follow=h.filter(c=>c.s===lead);
- let top=g.trick[0];for(const p of g.trick.slice(1))if(beats(p,top,g))top=p;
- const partner=team(top.seat)===team(seat);
- if(!g.boy&&lead===g.trump&&follow.length){const higher=follow.filter(c=>rankValue(c,g)>rankValue(top.card,g));return higher.length?higher:follow;}
- if(follow.length)return follow;
- if(g.boy)return h.slice();
- const tr=h.filter(c=>c.s===g.trump);if(!tr.length||partner)return h.slice();
- if(top.card.s===g.trump){const higher=tr.filter(c=>rankValue(c,g)>rankValue(top.card,g));return higher.length?higher:tr;}
- return tr;
+ const rulesGame={hands:g.hands,trick:g.trick.map(play=>({p:play.seat,c:play.card})),boy:g.boy,trump:g.trump};
+ return GameRules.legalCards(rulesGame,seat);
 }
 function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
