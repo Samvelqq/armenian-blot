@@ -736,7 +736,7 @@ io.on('connection', socket => {
     const existing = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.includes(username));
     if (existing) return socket.emit('tournament:state', publicTournament(existing));
     removeTournamentRegistration(username);
-    let tournament = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.length < 4);
+    let tournament = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.length < 8);
     if (!tournament) {
       const id = crypto.randomUUID();
       tournament = { id, title: 'Мини-турнир #' + (++tournamentSequence), status: 'registration', participants: [], createdAt: new Date().toISOString(), champions: [], runnerUp: [] };
