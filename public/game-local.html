@@ -173,14 +173,16 @@ async function loadAdminConfig(){
   adminMusicEnabled=config.musicEnabled!==false;
   adminMusicUrl=typeof config.musicTrack==='string'&&config.musicTrack?'/uploads/music/'+encodeURIComponent(config.musicTrack):'';
   if(!adminMusicEnabled&&backgroundAudio){backgroundAudio.pause();backgroundAudio.currentTime=0;}
-  if(!adminSoundEnabled)soundEnabled=false;
   refreshSoundButton();
  }catch(_error){/* Server settings are optional in an offline preview; local defaults remain active. */}
  finally{adminConfigLoaded=true;}
 }
 function startAdminMusic(){
- if(!adminMusicEnabled||!adminMusicUrl||!backgroundAudio)return;
- backgroundAudio.src=adminMusicUrl;backgroundAudio.loop=true;backgroundAudio.volume=Number(gameSettings.musicVolume)||0.18;
+ if(!adminMusicEnabled||!adminMusicUrl)return;
+ backgroundAudio=backgroundAudio||new Audio();
+ if(backgroundAudio.src!==new URL(adminMusicUrl,location.href).href)backgroundAudio.src=adminMusicUrl;
+ backgroundAudio.loop=true;
+ backgroundAudio.volume=Math.max(0,Math.min(1,Number(gameSettings.musicVolume)||0.18));
  backgroundAudio.play().catch(()=>{});
 }
 
