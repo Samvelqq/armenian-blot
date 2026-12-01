@@ -129,14 +129,24 @@ app.post('/api/login', authLimiter, async (req, res) => {
   if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
   res.json({ token: issueToken(user.username), username: user.username, balance: user.balance });
 });
-app.get('/api/health', (_req, res) => res.json({
-  ok: true,
-  service: 'Armenian Blot Online',
-  version: '0.20',
-  storage: Storage.backend(),
-  durableStorage: Storage.isDurable(),
-  publicLaunchReady: Storage.isDurable()
-}));
+app.get('/api/health', (_req, res) => {
+  const musicStorageDurable = process.env.AB_MUSIC_STORAGE_DURABLE === 'true';
+  const productionChecksApproved = process.env.PUBLIC_LAUNCH_APPROVED === 'true';
+  const launchBlockers = [];
+  if (!Storage.isDurable()) launchBlockers.push('PostgreSQL database is not configured.');
+  if (!musicStorageDurable) launchBlockers.push('Music uploads are not confirmed on persistent storage.');
+  if (!productionChecksApproved) launchBlockers.push('Production security, recovery and multi-device checks are not approved.');
+  res.set('Cache-Control', 'no-store').json({
+    ok: true,
+    service: 'Armenian Blot Online',
+    version: '0.20',
+    storage: Storage.backend(),
+    durableStorage: Storage.isDurable(),
+    musicStorageDurable,
+    publicLaunchReady: Storage.isDurable() && musicStorageDurable && productionChecksApproved,
+    launchBlockers
+  });
+});
 
 const musicStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, MUSIC_DIR),
