@@ -93,7 +93,7 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
       terz: false, fifty: false, hundred: true, fourKind: false, blot: false,
       capotEnabled: false, contraEnabled: false, recontraEnabled: false, specialRaiseEnabled: false,
       tableTheme: 'burgundy', cardStyle: 'round', buttonStyle: 'square', buttonColor: 'blue', animationsEnabled: false,
-      botLevel: 'easy', botNames: ['Артур', 'Гор', 'Тигран']
+      botLevel: 'easy', botNames: ['Артур', 'Гор', 'Тигран'], announcement: 'Сегодня турнир в 20:00'
     })
   });
   assert.equal(configUpdate.status, 200);
@@ -121,6 +121,7 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   assert.equal(savedConfig.animationsEnabled, false);
   assert.equal(savedConfig.botLevel, 'easy');
   assert.deepEqual(savedConfig.botNames, ['Артур', 'Гор', 'Тигран']);
+  assert.equal(savedConfig.announcement, 'Сегодня турнир в 20:00');
   const publicConfig = await fetch(base + '/api/game-config', { headers: { 'cache-control': 'no-cache' } });
   assert.equal(publicConfig.status, 200);
   assert.deepEqual((await publicConfig.json()).config, savedConfig);
@@ -166,6 +167,14 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   await replacedDisconnect;
   const ready = await activeReady;
   assert.equal(ready.chips, 2500);
+
+  const announcementUpdate = event(activeSocket, 'game-config:update');
+  const changedAnnouncement = { ...savedConfig, announcement: 'Новое объявление игрокам' };
+  const publish = await fetch(base + '/api/admin/config', {
+    method: 'PUT', headers, body: JSON.stringify(changedAnnouncement)
+  });
+  assert.equal(publish.status, 200);
+  assert.equal((await announcementUpdate).announcement, 'Новое объявление игрокам');
 
   const roomCreated = event(activeSocket, 'room:created');
   activeSocket.emit('room:create');
