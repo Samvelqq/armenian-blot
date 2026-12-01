@@ -77,6 +77,36 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   const admin = await adminLogin.json();
   const headers = { authorization: 'Bearer ' + admin.token, 'content-type': 'application/json' };
 
+  fs.mkdirSync(path.join(dir, 'music'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'music', 'approved.mp3'), 'test audio fixture');
+  const configUpdate = await fetch(base + '/api/admin/config', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      tableColor: '#123456',
+      accentColor: '#abcdef',
+      targetScore: 151,
+      botSpeed: 250,
+      musicEnabled: false,
+      soundEnabled: false,
+      musicTrack: 'approved.mp3'
+    })
+  });
+  assert.equal(configUpdate.status, 200);
+  const savedConfig = (await configUpdate.json()).config;
+  assert.equal(savedConfig.tableColor, '#123456');
+  assert.equal(savedConfig.accentColor, '#abcdef');
+  assert.equal(savedConfig.targetScore, 151);
+  assert.equal(savedConfig.botSpeed, 250);
+  assert.equal(savedConfig.musicEnabled, false);
+  assert.equal(savedConfig.soundEnabled, false);
+  assert.equal(savedConfig.musicTrack, 'approved.mp3');
+  const publicConfig = await fetch(base + '/api/game-config', { headers: { 'cache-control': 'no-cache' } });
+  assert.equal(publicConfig.status, 200);
+  assert.deepEqual((await publicConfig.json()).config, savedConfig);
+  const unauthorizedConfig = await fetch(base + '/api/admin/config', { method: 'GET' });
+  assert.equal(unauthorizedConfig.status, 401);
+
   const accountResponse = await fetch(base + '/api/register', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ username: 'adminManaged', password: 'strong-pass-123' })
