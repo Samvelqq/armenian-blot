@@ -20,10 +20,31 @@ function makeGame(room){
  const dealer=room.dealer??-1, nextDealer=(dealer+1)%4, deck=makeDeck(),hands=[[],[],[],[]];
  for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(deck.pop());
  for(const h of hands)h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.indexOf(a.r)-RANKS.indexOf(b.r));
- return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,capotDeclaredTeam:-1,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,announcements:[],announcedSeats:[],points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ const inputRules=room.rules||{};
+ const rules={
+  terz:inputRules.terz!==false,
+  fifty:inputRules.fifty!==false,
+  hundred:inputRules.hundred!==false,
+  fourKind:inputRules.fourKind!==false,
+  blot:inputRules.blot!==false,
+  capotEnabled:inputRules.capotEnabled!==false,
+  contraEnabled:inputRules.contraEnabled!==false,
+  recontraEnabled:inputRules.recontraEnabled!==false,
+  specialRaiseEnabled:inputRules.specialRaiseEnabled!==false
+ };
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,capotDeclaredTeam:-1,rules,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,announcements:[],announcedSeats:[],points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+}
+function comboEnabled(combo,rules){
+ if(!rules)return true;
+ if(combo.kind==='terz')return rules.terz!==false;
+ if(combo.kind==='fifty')return rules.fifty!==false;
+ if(combo.kind==='hundred')return rules.hundred!==false;
+ if(combo.kind==='four')return rules.fourKind!==false;
+ if(combo.kind==='blot')return rules.blot!==false;
+ return true;
 }
 function canSpecialRaise(g,seat){
- if(g.phase!=='bazaar'||seat!==g.turn||!g.openingBid||!g.openingBid.trump)return false;
+ if(g.rules?.specialRaiseEnabled===false||g.phase!=='bazaar'||seat!==g.turn||!g.openingBid||!g.openingBid.trump)return false;
  const holdsNine=g.hands[seat].some(c=>c.s===g.openingBid.trump&&c.r==='9');
  if(!holdsNine)return false;
  const partnerTeam=g.openingBid.seat%2;
@@ -32,7 +53,7 @@ function canSpecialRaise(g,seat){
  return g.bid===9&&g.boy&&g.bidder%2!==partnerTeam;
 }
 function publicState(g,seat,players){
- return {announcements:g.announcements||[],canSpecialRaise:canSpecialRaise(g,seat),canBidCapot:g.phase==='bazaar'&&g.turn===seat,canDeclareCapot:(g.phase==='bazaar'||(g.phase==='play'&&g.trickNo===0))&&g.bidTeam>=0&&team(seat)===g.bidTeam,capotDeclaredTeam:Number.isInteger(g.capotDeclaredTeam)?g.capotDeclaredTeam:-1,phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
+ return {announcements:g.announcements||[],rules:g.rules||{},canSpecialRaise:canSpecialRaise(g,seat),canBidCapot:g.rules?.capotEnabled!==false&&g.phase==='bazaar'&&g.turn===seat,canDeclareCapot:g.rules?.capotEnabled!==false&&(g.phase==='bazaar'||(g.phase==='play'&&g.trickNo===0))&&g.bidTeam>=0&&team(seat)===g.bidTeam,canContra:g.rules?.contraEnabled!==false&&g.bidder>=0&&team(seat)!==g.bidTeam&&g.contra===0,canRecontra:g.rules?.recontraEnabled!==false&&g.contra===1&&team(seat)===g.bidTeam,capotDeclaredTeam:Number.isInteger(g.capotDeclaredTeam)?g.capotDeclaredTeam:-1,phase:g.phase,dealer:g.dealer,turn:g.turn,bid:g.bid,bidder:g.bidder,bidTeam:g.bidTeam,trump:g.trump,boy:g.boy,passes:g.passes,contra:g.contra,trick:g.trick.map(x=>({seat:x.seat,card:x.card})),trickNo:g.trickNo,leader:g.leader,points:g.points,tricks:g.tricks,scores:g.scores,target:g.target,lastMessage:g.lastMessage,revision:g.revision,hand:g.hands[seat],counts:g.hands.map(h=>h.length),players};
 }
 function calculateComboBonuses(g){
  const ordinary=[[],[]],blot=[0,0],best=[null,null],bestPlayer=[-1,-1];
@@ -62,6 +83,7 @@ function act(g,seat,action){
  if(!responseAction&&seat!==g.turn)throw Error('Сейчас ход другого игрока.');
  if(g.phase==='bazaar'){
   if(action.type==='capotDeclare'){
+   if(g.rules?.capotEnabled===false)throw Error('КАПУТ отключён главным администратором.');
    if(g.bidTeam<0||team(seat)!==g.bidTeam)throw Error('КАПУТ может объявить только команда, выигравшая базар.');
    g.capotDeclaredTeam=g.capotDeclaredTeam===g.bidTeam?-1:g.bidTeam;
    g.lastMessage=g.capotDeclaredTeam===g.bidTeam?'КАПУТ объявлен: команда обязуется взять все 8 взяток.':'Объявление КАПУТ снято.';
@@ -74,6 +96,7 @@ function act(g,seat,action){
    if(!g.openingBid)g.openingBid={seat,level,trump:boy?'':trump,boy};
    g.bid=level;g.bidder=seat;g.bidTeam=team(seat);g.boy=boy;g.trump=boy?'':trump;g.passes=0;g.lastMessage=seat+' объявил '+level+' '+(boy?'Бой':trump);
   } else if(action.type==='capotBid'){
+   if(g.rules?.capotEnabled===false)throw Error('КАПУТ отключён главным администратором.');
    const level=Number(action.level),suit=action.trump;
    if(!Number.isInteger(level)||level<25||level>40||level<=g.bid)throw Error('КАПУТ начинается с 25 и должен быть выше текущей заявки.');
    if(!SUITS.includes(suit))throw Error('Для КАПУТ выбери козырную масть.');
@@ -87,9 +110,11 @@ function act(g,seat,action){
    if(g.bid===10){g.boy=false;g.trump=g.openingBid.trump;}
    g.passes=0;g.lastMessage='Игрок '+(seat+1)+' специально повысил заявку до '+nextLevel+(g.boy?' Бой':' '+g.trump);
   } else if(action.type==='contra'){
+   if(g.rules?.contraEnabled===false)throw Error('Контра отключена главным администратором.');
    if(g.bidder<0||team(seat)===g.bidTeam||g.contra!==0)throw Error('Контра сейчас недоступна.');
    g.contra=1;g.lastMessage='КОНТРА';
   } else if(action.type==='recontra'){
+   if(g.rules?.recontraEnabled===false)throw Error('Реконтра отключена главным администратором.');
    if(g.contra!==1||team(seat)!==g.bidTeam)throw Error('Реконтра сейчас недоступна.');
    g.contra=2;g.lastMessage='РЕКОНТРА';
   } else throw Error('Неизвестное действие базара.');
@@ -97,6 +122,7 @@ function act(g,seat,action){
   else if(g.passes>=4&&g.bidder<0){g.phase='redeal';g.lastMessage='Все спасовали. Нужна пересдача.';}
   else if (!responseAction) g.turn=(seat+1)%4;
  } else if(g.phase==='play'&&action.type==='capotDeclare'){
+  if(g.rules?.capotEnabled===false)throw Error('КАПУТ отключён главным администратором.');
   if(g.trickNo!==0||g.bidTeam<0||team(seat)!==g.bidTeam)throw Error('КАПУТ можно объявить только своей команде до завершения первой взятки.');
   g.capotDeclaredTeam=g.capotDeclaredTeam===g.bidTeam?-1:g.bidTeam;
   g.lastMessage=g.capotDeclaredTeam===g.bidTeam?'КАПУТ объявлен: команда обязуется взять все 8 взяток.':'Объявление КАПУТ снято.';
@@ -104,7 +130,7 @@ function act(g,seat,action){
   const c=action.card;if(!c||!g.hands[seat].some(x=>cardKey(x)===cardKey(c)))throw Error('Этой карты нет в твоей руке.');
   const legal=legalCards(g,seat);if(!legal.some(x=>cardKey(x)===cardKey(c)))throw Error('Нельзя ходить этой картой по правилам.');
   if(!g.announcedSeats.includes(seat)){
-   const combos=GameRules.findCombinations(g.hands[seat],g).map(x=>({kind:x.kind,label:x.label,suit:x.suit||'',rank:x.rank||'',top:x.top||'',value:x.value}));
+   const combos=GameRules.findCombinations(g.hands[seat],g).filter(x=>comboEnabled(x,g.rules)).map(x=>({kind:x.kind,label:x.label,suit:x.suit||'',rank:x.rank||'',top:x.top||'',value:x.value}));
    g.announcedSeats.push(seat);
    if(combos.length)g.announcements.push({seat,combos});
   }
