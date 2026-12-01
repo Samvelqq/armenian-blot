@@ -63,6 +63,12 @@ test('four separate online clients can start a deal and receive eight cards', { 
   // Keep this four-client socket test isolated from the PostgreSQL integration database.
   delete childEnv.DATABASE_URL;
   delete childEnv.DATABASE_SSL;
+  delete childEnv.S3_BUCKET;
+  delete childEnv.S3_REGION;
+  delete childEnv.S3_ENDPOINT;
+  delete childEnv.S3_ACCESS_KEY_ID;
+  delete childEnv.S3_SECRET_ACCESS_KEY;
+  delete childEnv.S3_FORCE_PATH_STYLE;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
     env: childEnv,
