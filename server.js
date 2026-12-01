@@ -96,6 +96,7 @@ function chargeMatchEntry(room) {
       }
     }
     room.players = room.players.filter(p => !poorNames.has(p.username));
+    if (!room.players.some(p => p.username === room.host)) room.host = room.players[0]?.username || '';
     io.to(room.code).emit('room:update', publicRoom(room));
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
     return false;
