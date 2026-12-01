@@ -244,6 +244,30 @@ test('admin dashboard JavaScript parses and includes live moderation controls',(
   assert.match(html,new RegExp('id="' + id + '"'));
 });
 
+test('online client applies server-selected table and accent colors',()=>{
+ const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+ assert.match(html,/fetch\('\/api\/game-config'/);
+ assert.match(html,/--gameTable/);
+ assert.match(html,/--gameGlow/);
+ assert.match(html,/--accent/);
+ assert.match(html,/loadOnlineGameConfig\(\)/);
+});
+
+test('local game loads shared rules and applies admin target, bot speed and audio settings',()=>{
+ const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
+ assert.match(html,/<script src="\/game-rules\.js"><\/script>/);
+ assert.match(html,/fetch\('\/api\/game-config'/);
+ assert.match(html,/gameSettings\.target=Number\(config\.targetScore\)/);
+ assert.match(html,/delay=Number\(config\.botSpeed\)/);
+ assert.match(html,/adminSoundEnabled=config\.soundEnabled!==false/);
+ assert.match(html,/adminMusicEnabled=config\.musicEnabled!==false/);
+ assert.match(html,/backgroundAudio=backgroundAudio\|\|new Audio\(\)/);
+ const start=html.lastIndexOf('<script>');
+ const end=html.indexOf('</script>',start+8);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
+});
+
 
 test('special partner raise to 9 requires the announced trump nine and explicit action',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
