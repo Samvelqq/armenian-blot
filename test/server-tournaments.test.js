@@ -306,3 +306,85 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   assert.equal(overview.rooms.length, 1,
     'Completed semifinal and final rooms must be removed; only the new normal queue room should remain');
 });
+
+test('admin cancellation of an eight-player tournament closes both semifinals and refunds no chips', async t => {
+  const port = await freePort();
+  const base = 'http://127.0.0.1:' + port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-tournament-cancel-'));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'tournament-cancel-test-secret-long-enough',
+      ADMIN_PASSWORD: 'secure-tournament-cancel-password',
+      AB_DATA_DIR: dir,
+      AB_MUSIC_DIR: path.join(dir, 'music')
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const sockets = [];
+  t.after(async () => {
+    sockets.forEach(socket => socket.disconnect());
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await waitHealth(base, child);
+
+  const players = [];
+  for (let i = 0; i < 8; i++) {
+    const response = await fetch(base + '/api/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'cancelCup' + i + '_' + Date.now(), password: 'strong-pass-123' })
+    });
+    assert.equal(response.status, 200);
+    const account = await response.json();
+    const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+    sockets.push(socket);
+    const ready = event(socket, 'lobby:ready');
+    await event(socket, 'connect');
+    await ready;
+    players.push({ username: account.username, token: account.token, socket });
+  }
+
+  for (let i = 0; i < 7; i++) {
+    const registered = event(players[i].socket, 'tournament:state');
+    players[i].socket.emit('tournament:join');
+    assert.equal((await registered).participants.length, i + 1);
+  }
+  const joins = players.map(player => event(player.socket, 'room:joined', 20000));
+  const started = eventWhere(players[7].socket, 'tournaments:update',
+    list => list.some(item => item.status === 'in_progress' && item.participants.length === 8));
+  const last = event(players[7].socket, 'tournament:state');
+  players[7].socket.emit('tournament:join');
+  await last;
+  await started;
+  const joinedRooms = await Promise.all(joins);
+  const roomCodes = [...new Set(joinedRooms.map(room => room.code))];
+  assert.equal(roomCodes.length, 2, 'The bracket must create exactly two semifinal rooms');
+
+  const login = await fetch(base + '/api/admin/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'secure-tournament-cancel-password' })
+  });
+  assert.equal(login.status, 200);
+  const admin = await login.json();
+  const headers = { authorization: 'Bearer ' + admin.token };
+  const cancelNotices = players.map(player => event(player.socket, 'tournament:cancelled'));
+  const closed = await fetch(base + '/api/admin/rooms/' + roomCodes[0], { method: 'DELETE', headers });
+  assert.equal(closed.status, 200);
+  const cancellations = await Promise.all(cancelNotices);
+  assert.ok(cancellations.every(result => result.status === 'cancelled'));
+  const overview = await (await fetch(base + '/api/admin/overview', { headers })).json();
+  assert.equal(overview.roomCount, 0, 'Both semifinal rooms must be removed after bracket cancellation');
+
+  for (const player of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + player.token } })).json();
+    assert.equal(wallet.chips, 1000, 'A free tournament cancellation must not touch the match wallet');
+  }
+});
