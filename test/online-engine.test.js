@@ -331,7 +331,7 @@ test('admin panel exposes server-configured card, button, animation and bot cont
  const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
  for(const id of ['tableTheme','cardStyle','buttonStyle','buttonColor','animationsEnabled','botLevel','botName1','botName2','botName3','saveBots'])
   assert.match(html,new RegExp('id="' + id + '"'));
- assert.match(html,/botNames:\$\('botName1'\)\.value/);
+ assert.match(html,/botNames:\[\$\('botName1'\)\.value/);
 });
 
 test('online lobby renders safe server announcements and refreshes on admin update',()=>{
