@@ -217,7 +217,7 @@ async function upload(file) {
 
 function parseByteRange(header, totalSize) {
   if (!header) return null;
-  const match = /^bytes=(\\d*)-(\\d*)$/.exec(String(header).trim());
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());
   if (!match || totalSize <= 0) return { invalid: true, totalSize };
   let start;
   let end;
