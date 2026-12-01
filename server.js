@@ -56,7 +56,7 @@ function issueToken(username) {
   return jwt.sign({ sub: username }, JWT_SECRET, { expiresIn: '7d' });
 }
 function publicRoom(room) {
-  return { code: room.code, host: room.host, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+  return { code: room.code, host: room.host, matchmaking: !!room.matchmaking, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
 }
 function broadcastGame(room) {
   if (!room.game) return;
@@ -275,15 +275,20 @@ io.on('connection', socket => {
   socket.on('matchmaking:join', () => {
     leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
-    let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
+    let room = [...rooms.values()].find(r => r.matchmaking && !r.game && r.players.length < 4);
     if (!room) {
       let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-      room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [] }; rooms.set(code, room);
+      room = { code, host: socket.user.username, matchmaking: true, dealer: -1, scores: [0,0], game: null, players: [] }; rooms.set(code, room);
     }
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player) { const used = new Set(room.players.map(p => p.seat)); player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true }; room.players.push(player); }
     player.connected = true; socket.join(room.code); socket.data.roomCode = room.code;
-    socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
+    socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room));
+    if (!room.game && room.players.length === 4 && room.players.every(p => p.connected)) {
+      room.game = makeRoomGame(room);
+      room.dealer = room.game.dealer;
+      broadcastGame(room);
+    } else if (room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
   socket.on('disconnect', () => { leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
