@@ -141,7 +141,7 @@ app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store').json({
     ok: true,
     service: 'Armenian Blot Online',
-    version: '0.20',
+    version: '0.21',
     storage: Storage.backend(),
     durableStorage: Storage.isDurable(),
     musicStorage: MusicStorage.backend(),
