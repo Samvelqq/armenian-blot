@@ -405,6 +405,7 @@ app.get('/api/me', (req, res) => {
     const users = readUsers();
     const user = users[String(payload.sub || '').toLocaleLowerCase()];
     if (!user) return res.status(401).json({ error: 'Аккаунт не найден.' });
+    if (user.banned) return res.status(403).json({ error: 'Этот аккаунт заблокирован главным администратором.' });
     if (!Number.isSafeInteger(user.chips) || user.chips < 0) { user.chips = 1000; writeUsers(users); }
     res.set('Cache-Control', 'no-store').json({ username: user.username, chips: user.chips });
   } catch (_e) { res.status(401).json({ error: 'Требуется повторный вход.' }); }
