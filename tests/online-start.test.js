@@ -52,6 +52,7 @@ test('quick matchmaking automatically starts a deal for four separate online cli
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
   const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-music-'));
+  fs.writeFileSync(path.join(dataDir, 'admin-config.json'), JSON.stringify({ targetScore: 151, contraEnabled: true }));
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
     env: {
@@ -185,8 +186,9 @@ test('quick matchmaking automatically starts a deal for four separate online cli
     assert.deepEqual(states[0].counts, [0, 0, 0, 0]);
     assert.ok(states[0].scores.some(score => score > 0), 'The completed round must update the score.');
 
-    // The host can start the next deal and the accumulated score is preserved.
+    // Admin changes during an active match must only affect the next match, not its later deals.
     const previousScores = states[0].scores.slice();
+    fs.writeFileSync(path.join(dataDir, 'admin-config.json'), JSON.stringify({ targetScore: 51, contraEnabled: false }));
     const nextDealPending = clientBySeat.map(client => event(client, 'game:state'));
     const hostClientIndex = clientIndexByUsername.get(room.host);
     assert.notEqual(hostClientIndex, undefined, 'Room host must map to an authenticated client');
@@ -195,6 +197,10 @@ test('quick matchmaking automatically starts a deal for four separate online cli
     assert.equal(states[0].phase, 'bazaar');
     assert.deepEqual(states[0].scores, previousScores);
     assert.deepEqual(states[0].counts, [8, 8, 8, 8]);
+    for (const state of states) {
+      assert.equal(state.target, 151, 'A target-score edit must not change an active match between deals');
+      assert.equal(state.rules.contraEnabled, true, 'An admin rule edit must only apply to the next match');
+    }
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
     throw error;
