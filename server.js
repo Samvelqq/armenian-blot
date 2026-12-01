@@ -11,6 +11,7 @@ const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const multer = require('multer');
 const crypto = require('crypto');
+const atomicWriteJson = require('./lib/atomic-json');
 const BlotOnline = require('./online-engine');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -26,9 +27,9 @@ const MUSIC_DIR = process.env.AB_MUSIC_DIR || path.join(__dirname, 'uploads', 'm
 const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
+if (!fs.existsSync(USERS_FILE)) atomicWriteJson(USERS_FILE, {});
 const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', tableTheme: 'green', cardStyle: 'classic', buttonStyle: 'classic', buttonColor: 'gold', animationsEnabled: true, targetScore: 101, botSpeed: 550, botLevel: 'smart', botNames: ['Арам', 'Миша', 'Карен'], announcement: '', musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
-if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
+if (!fs.existsSync(ADMIN_CONFIG_FILE)) atomicWriteJson(ADMIN_CONFIG_FILE, DEFAULT_ADMIN_CONFIG);
 const SYSTEM_KEY = '__armenian_blot_system__';
 const readUsers = () => {
   const users = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
@@ -37,11 +38,7 @@ const readUsers = () => {
   if (!Array.isArray(users[SYSTEM_KEY].adminActions)) users[SYSTEM_KEY].adminActions = [];
   return users;
 };
-const writeUsers = users => {
-  const tempFile = USERS_FILE + '.' + process.pid + '.tmp';
-  fs.writeFileSync(tempFile, JSON.stringify(users, null, 2), { mode: 0o600 });
-  fs.renameSync(tempFile, USERS_FILE);
-};
+const writeUsers = users => atomicWriteJson(USERS_FILE, users);
 function refundInterruptedMatches() {
   const users = readUsers();
   let changed = false;
@@ -741,7 +738,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
       : DEFAULT_ADMIN_CONFIG.botNames.slice(),
     announcement: typeof input.announcement === 'string' ? input.announcement.trim().replace(/[<>]/g, '').slice(0, 240) : ''
   };
-  try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); io.emit('game-config:update', { announcement: config.announcement, tableColor: config.tableColor, accentColor: config.accentColor }); res.json({ ok: true, config }); }
+  try { atomicWriteJson(ADMIN_CONFIG_FILE, config); io.emit('game-config:update', { announcement: config.announcement, tableColor: config.tableColor, accentColor: config.accentColor }); res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
 });
 app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
@@ -750,7 +747,7 @@ app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
   const target = path.join(MUSIC_DIR, name);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return res.status(404).json({ error: 'Файл не найден.' });
   fs.unlinkSync(target);
-  try { const config = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); if (config.musicTrack === name) { config.musicTrack = ''; fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
+  try { const config = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); if (config.musicTrack === name) { config.musicTrack = ''; atomicWriteJson(ADMIN_CONFIG_FILE, config); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
   res.json({ ok: true });
 });
 
