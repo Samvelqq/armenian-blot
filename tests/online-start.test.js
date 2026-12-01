@@ -81,6 +81,9 @@ test('four separate online clients can start a deal and receive eight cards', { 
   try {
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
+    assert.equal(health.musicStorage, 'local');
+    assert.equal(health.musicStorageDurable, false);
+    assert.equal(health.publicLaunchReady, false, 'A local test server must never report public-launch readiness.');
 
     // Exercise the complete authenticated admin music API, not only the storage module.
     const adminLoginResponse = await fetch(baseUrl + '/api/admin/login', {
