@@ -82,6 +82,57 @@ test('four separate online clients can start a deal and receive eight cards', { 
     const health = await waitForHealth(baseUrl, child);
     assert.equal(health.ok, true);
 
+    // Exercise the complete authenticated admin music API, not only the storage module.
+    const adminLoginResponse = await fetch(baseUrl + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'integration-test-admin-password' })
+    });
+    const adminLogin = await adminLoginResponse.json();
+    assert.equal(adminLoginResponse.ok, true, adminLogin.error || 'Admin login failed');
+    const adminHeaders = { Authorization: 'Bearer ' + adminLogin.token };
+
+    const musicBytes = Buffer.from('ID3 Armenian Blot admin music upload smoke test');
+    const musicForm = new FormData();
+    musicForm.append('track', new Blob([musicBytes], { type: 'audio/mpeg' }), 'admin-theme.mp3');
+    const uploadResponse = await fetch(baseUrl + '/api/admin/music', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: musicForm
+    });
+    const uploadResult = await uploadResponse.json();
+    assert.equal(uploadResponse.status, 201, uploadResult.error || 'Admin music upload failed');
+    const uploadedTrack = uploadResult.track;
+    assert.ok(uploadedTrack && uploadedTrack.name);
+
+    const listedMusicResponse = await fetch(baseUrl + '/api/admin/music', { headers: adminHeaders });
+    const listedMusic = await listedMusicResponse.json();
+    assert.equal(listedMusicResponse.ok, true);
+    assert.ok(listedMusic.tracks.some(track => track.name === uploadedTrack.name));
+
+    const playbackResponse = await fetch(baseUrl + uploadedTrack.url);
+    assert.equal(playbackResponse.status, 200);
+    assert.equal(playbackResponse.headers.get('content-type'), 'audio/mpeg');
+    assert.deepEqual(Buffer.from(await playbackResponse.arrayBuffer()), musicBytes);
+
+    const selectedConfigResponse = await fetch(baseUrl + '/api/admin/config', {
+      method: 'PUT',
+      headers: { ...adminHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ musicTrack: uploadedTrack.name, targetScore: 151 })
+    });
+    const selectedConfig = await selectedConfigResponse.json();
+    assert.equal(selectedConfigResponse.ok, true, selectedConfig.error || 'Saving admin music selection failed');
+    assert.equal(selectedConfig.config.musicTrack, uploadedTrack.name);
+
+    const deleteMusicResponse = await fetch(baseUrl + '/api/admin/music/' + encodeURIComponent(uploadedTrack.name), {
+      method: 'DELETE',
+      headers: adminHeaders
+    });
+    assert.equal(deleteMusicResponse.ok, true);
+    const clearedConfigResponse = await fetch(baseUrl + '/api/admin/config', { headers: adminHeaders });
+    const clearedConfig = await clearedConfigResponse.json();
+    assert.equal(clearedConfig.config.musicTrack, '');
+
     for (let i = 0; i < 4; i++) {
       const username = 'smoke' + process.pid + '_' + i;
       const response = await fetch(baseUrl + '/api/register', {
