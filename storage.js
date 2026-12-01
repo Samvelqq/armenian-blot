@@ -365,19 +365,6 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
         [matchId, outcome]
       );
       if (inserted.rowCount) {
-        await client.query(
-          `INSERT INTO ab_match_results (match_id, room_code, players, final_scores, round_result, outcome)
-           VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6)
-           ON CONFLICT (match_id) DO NOTHING`,
-          [
-            matchId,
-            room.code,
-            JSON.stringify(room.players.map(player => ({ username: player.username, seat: player.seat }))),
-            JSON.stringify(room.game && room.game.scores || [0, 0]),
-            JSON.stringify(room.game && room.game.result || {}),
-            outcome
-          ]
-        );
         for (const payout of payouts) {
           const key = userKey(payout.username);
           const found = await client.query('SELECT username_key FROM ab_users WHERE username_key = $1 FOR UPDATE', [key]);
@@ -390,6 +377,20 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
           );
         }
       }
+      // Keep a permanent result even when a settlement from an earlier deployment already exists.
+      await client.query(
+        `INSERT INTO ab_match_results (match_id, room_code, players, final_scores, round_result, outcome)
+         VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6)
+         ON CONFLICT (match_id) DO NOTHING`,
+        [
+          matchId,
+          room.code,
+          JSON.stringify(room.players.map(player => ({ username: player.username, seat: player.seat }))),
+          JSON.stringify(room.game && room.game.scores || [0, 0]),
+          JSON.stringify(room.game && room.game.result || {}),
+          outcome
+        ]
+      );
       await saveRoom(room, client);
       await client.query('COMMIT');
     } catch (error) {
