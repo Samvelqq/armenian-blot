@@ -192,6 +192,7 @@ test('quick match charges each player once, reconnect is free, and winners recei
   finalReconnect.emit('room:join', code);
   await joinedFinal;
   assert.equal((await gameFinal).phase, 'finished');
+  reconnectPlayer.socket = finalReconnect;
   const walletAfter = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
   assert.deepEqual(walletAfter, walletBefore, 'A second reconnect must not repeat the winner payout');
 
