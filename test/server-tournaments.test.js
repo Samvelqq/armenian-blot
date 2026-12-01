@@ -150,6 +150,7 @@ test('eight-player tournament runs two semifinals and a final, announces champio
       ...process.env,
       PORT: String(port),
       JWT_SECRET: 'tournament-test-secret-long-enough-for-integration',
+      ADMIN_PASSWORD: 'secure-tournament-admin-password',
       AB_DATA_DIR: dir,
       AB_MUSIC_DIR: path.join(dir, 'music')
     },
@@ -292,4 +293,16 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   const normalRoom = await normalQueueJoin;
   assert.equal(normalRoom.matchmaking, true,
     'After tournament completion, players must be released back to normal matchmaking');
+
+  const adminLogin = await fetch(base + '/api/admin/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'secure-tournament-admin-password' })
+  });
+  assert.equal(adminLogin.status, 200);
+  const admin = await adminLogin.json();
+  const overview = await (await fetch(base + '/api/admin/overview', {
+    headers: { authorization: 'Bearer ' + admin.token }
+  })).json();
+  assert.equal(overview.rooms.length, 1,
+    'Completed semifinal and final rooms must be removed; only the new normal queue room should remain');
 });
