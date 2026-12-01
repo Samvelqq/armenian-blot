@@ -52,16 +52,20 @@ test('four separate online clients can start a deal and receive eight cards', { 
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
   const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-music-'));
+  const childEnv = {
+    ...process.env,
+    PORT: String(port),
+    JWT_SECRET: 'online-integration-test-secret-which-is-long-enough-123456',
+    ADMIN_PASSWORD: 'integration-test-admin-password',
+    AB_DATA_DIR: dataDir,
+    AB_MUSIC_DIR: musicDir
+  };
+  // Keep this four-client socket test isolated from the PostgreSQL integration database.
+  delete childEnv.DATABASE_URL;
+  delete childEnv.DATABASE_SSL;
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      JWT_SECRET: 'online-integration-test-secret-which-is-long-enough-123456',
-      ADMIN_PASSWORD: 'integration-test-admin-password',
-      AB_DATA_DIR: dataDir,
-      AB_MUSIC_DIR: musicDir
-    },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe']
   });
   const clients = [];
