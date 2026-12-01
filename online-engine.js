@@ -78,7 +78,7 @@ function act(g,seat,action){
    const nextLevel=g.bid===8?9:10;
    if(nextLevel<=g.bid)throw Error('Специальное повышение должно быть выше текущей заявки.');
    g.bid=nextLevel;g.bidder=seat;g.bidTeam=team(seat);
-   if(g.bid===10)g.boy=true;
+   if(g.bid===10){g.boy=false;g.trump=g.openingBid.trump;}
    g.passes=0;g.lastMessage='Игрок '+(seat+1)+' специально повысил заявку до '+nextLevel+(g.boy?' Бой':' '+g.trump);
   } else if(action.type==='contra'){
    if(g.bidder<0||team(seat)===g.bidTeam||g.contra!==0)throw Error('Контра сейчас недоступна.');
