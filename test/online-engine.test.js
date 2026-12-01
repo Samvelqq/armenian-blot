@@ -119,6 +119,16 @@ test('post-login lobby contains the requested navigation sections and wallet dis
   assert.match(html,new RegExp('id="' + id + '"'));
 });
 
+test('admin dashboard JavaScript parses and includes live moderation controls',()=>{
+ const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
+ const start=html.lastIndexOf('<script>');
+ const end=html.indexOf('</script>',start+8);
+ assert.ok(start>=0&&end>start,'admin dashboard must contain an inline script');
+ assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
+ for(const id of ['refreshOverview','adminRooms','adminPlayers','adminActions','playerCount','onlineCount','roomCount'])
+  assert.match(html,new RegExp('id="' + id + '"'));
+});
+
 
 test('special partner raise to 9 requires the announced trump nine and explicit action',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
