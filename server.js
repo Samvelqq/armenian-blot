@@ -10,7 +10,9 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const multer = require('multer');
+const crypto = require('crypto');
 const BlotOnline = require('./online-engine');
+const Storage = require('./storage');
 
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -22,17 +24,15 @@ const DATA_DIR = process.env.AB_DATA_DIR || path.join(__dirname, 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const MUSIC_DIR = process.env.AB_MUSIC_DIR || path.join(__dirname, 'uploads', 'music');
 const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
+const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
 const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true, musicTrack: '' };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
-const readUsers = () => JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-const writeUsers = users => fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+let adminConfig = { ...DEFAULT_ADMIN_CONFIG };
 function makeRoomGame(room) {
-  let config = DEFAULT_ADMIN_CONFIG;
-  try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
-  return BlotOnline.makeGame({ ...room, targetScore: config.targetScore });
+  return BlotOnline.makeGame({ ...room, targetScore: adminConfig.targetScore });
 }
 const app = express();
 app.disable('x-powered-by');
@@ -66,29 +66,43 @@ function broadcastGame(room) {
   }
   io.to(room.code).emit('room:update', publicRoom(room));
 }
+async function broadcastWallets(room) {
+  await Promise.all(room.players.map(async player => {
+    const sid = socketsByUser.get(player.username);
+    if (!sid) return;
+    try { io.to(sid).emit('wallet:update', { balance: await Storage.getBalance(player.username) }); }
+    catch (error) { console.error('Wallet refresh failed:', error.message); }
+  }));
+}
 function getRoomForSocket(socket) {
   const code = socket.data.roomCode;
   return code ? rooms.get(code) : null;
 }
-function leaveRoom(socket) {
+async function leaveRoom(socket) {
   const room = getRoomForSocket(socket);
   if (!room) return;
   const p = room.players.find(x => x.username === socket.user.username);
   if (p) p.connected = false;
   socket.leave(room.code);
   socket.data.roomCode = null;
+  await Storage.saveRoom(room);
   io.to(room.code).emit('room:update', publicRoom(room));
   // Keep the seat for 90 seconds to allow a reconnect. The timeout is cancelled on rejoin.
   if (p) {
     p.reconnectUntil = Date.now() + 90000;
-    setTimeout(() => {
+    setTimeout(async () => {
       const current = rooms.get(room.code);
       if (!current) return;
       const stale = current.players.find(x => x.username === p.username);
       if (stale && !stale.connected && stale.reconnectUntil <= Date.now()) {
         current.players = current.players.filter(x => x.username !== p.username);
-        if (!current.players.length) rooms.delete(room.code);
-        else io.to(room.code).emit('room:update', publicRoom(current));
+        if (!current.players.length) {
+          rooms.delete(room.code);
+          await Storage.deleteRoom(room.code);
+        } else {
+          await Storage.saveRoom(current);
+          io.to(room.code).emit('room:update', publicRoom(current));
+        }
       }
     }, 90100).unref();
   }
@@ -99,22 +113,30 @@ app.post('/api/register', authLimiter, async (req, res) => {
   const password = req.body.password;
   if (username.length < 3 || username.length > 20) return res.status(400).json({ error: 'Имя должно содержать 3–20 символов.' });
   if (typeof password !== 'string' || password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Пароль должен содержать 8–72 символа.' });
-  const users = readUsers();
-  const key = username.toLocaleLowerCase();
-  if (users[key]) return res.status(409).json({ error: 'Это имя уже занято.' });
-  users[key] = { username, passwordHash: await bcrypt.hash(password, 12), createdAt: new Date().toISOString() };
-  writeUsers(users);
-  res.json({ token: issueToken(username), username });
+  try {
+    const user = await Storage.createUser(username, await bcrypt.hash(password, 12));
+    res.json({ token: issueToken(username), username, balance: user.balance });
+  } catch (error) {
+    if (error.code === 'USER_EXISTS') return res.status(409).json({ error: 'Это имя уже занято.' });
+    console.error('Account registration failed:', error);
+    res.status(500).json({ error: 'Не удалось создать аккаунт. Попробуй ещё раз.' });
+  }
 });
 app.post('/api/login', authLimiter, async (req, res) => {
   const username = cleanName(req.body.username);
   const password = req.body.password;
-  const users = readUsers();
-  const user = users[username.toLocaleLowerCase()];
+  const user = await Storage.findUser(username);
   if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
-  res.json({ token: issueToken(user.username), username: user.username });
+  res.json({ token: issueToken(user.username), username: user.username, balance: user.balance });
 });
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Armenian Blot Online', version: '0.19' }));
+app.get('/api/health', (_req, res) => res.json({
+  ok: true,
+  service: 'Armenian Blot Online',
+  version: '0.20',
+  storage: Storage.backend(),
+  durableStorage: Storage.isDurable(),
+  publicLaunchReady: Storage.isDurable()
+}));
 
 const musicStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, MUSIC_DIR),
@@ -164,17 +186,15 @@ app.post('/api/admin/music', requireAdmin, (req, res, next) => {
     res.status(201).json({ track: { name: req.file.filename, url: '/uploads/music/' + encodeURIComponent(req.file.filename), size: req.file.size } });
   });
 });
-app.get('/api/game-config', (_req, res) => {
-  try { const saved = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); res.set('Cache-Control', 'no-store').json({ config: { ...DEFAULT_ADMIN_CONFIG, ...saved } }); }
+app.get('/api/game-config', async (_req, res) => {
+  try { res.set('Cache-Control', 'no-store').json({ config: await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG) }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки игры.' }); }
 });
-app.get('/api/admin/config', requireAdmin, (_req, res) => {
-  try {
-    const saved = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8'));
-    res.json({ config: { ...DEFAULT_ADMIN_CONFIG, ...saved } });
-  } catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки.' }); }
+app.get('/api/admin/config', requireAdmin, async (_req, res) => {
+  try { res.json({ config: await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG) }); }
+  catch (_e) { res.status(500).json({ error: 'Не удалось прочитать настройки.' }); }
 });
-app.put('/api/admin/config', requireAdmin, (req, res) => {
+app.put('/api/admin/config', requireAdmin, async (req, res) => {
   const input = req.body || {};
   const hex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
   const config = {
@@ -186,7 +206,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     soundEnabled: input.soundEnabled !== false,
     musicTrack: typeof input.musicTrack === 'string' && input.musicTrack.length <= 120 && path.basename(input.musicTrack) === input.musicTrack && (!input.musicTrack || (fs.existsSync(path.join(MUSIC_DIR, input.musicTrack)) && fs.statSync(path.join(MUSIC_DIR, input.musicTrack)).isFile())) ? input.musicTrack : ''
   };
-  try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); res.json({ ok: true, config }); }
+  try { await Storage.setAdminConfig(config); adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...config }; res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
 });
 app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
@@ -195,7 +215,7 @@ app.delete('/api/admin/music/:name', requireAdmin, (req, res) => {
   const target = path.join(MUSIC_DIR, name);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return res.status(404).json({ error: 'Файл не найден.' });
   fs.unlinkSync(target);
-  try { const config = JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')); if (config.musicTrack === name) { config.musicTrack = ''; fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
+  try { if (adminConfig.musicTrack === name) { adminConfig = { ...adminConfig, musicTrack: '' }; await Storage.setAdminConfig(adminConfig); } } catch (_e) { /* Не блокируем удаление файла из-за ошибки настроек. */ }
   res.json({ ok: true });
 });
 
@@ -210,24 +230,31 @@ io.use((socket, next) => {
   } catch (_e) { next(new Error('Сессия истекла. Войдите снова.')); }
 });
 
-io.on('connection', socket => {
+io.on('connection', async socket => {
   socketsByUser.set(socket.user.username, socket.id);
-  socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom) });
+  try {
+    const balance = await Storage.getBalance(socket.user.username);
+    socket.emit('lobby:ready', { username: socket.user.username, balance, rooms: [...rooms.values()].map(publicRoom) });
+  } catch (_error) {
+    socket.disconnect(true);
+    return;
+  }
 
-  socket.on('room:create', () => {
-    leaveRoom(socket);
+  socket.on('room:create', async () => {
+    await leaveRoom(socket);
     let code;
     do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-    const room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [{ username: socket.user.username, seat: 0, connected: true }] };
+    const room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [{ username: socket.user.username, seat: 0, connected: true }] };
     rooms.set(code, room);
+    await Storage.saveRoom(room);
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:created', publicRoom(room));
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 
-  socket.on('room:join', rawCode => {
+  socket.on('room:join', async rawCode => {
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-    leaveRoom(socket);
+    await leaveRoom(socket);
     const room = rooms.get(code);
     if (!room) return socket.emit('app:error', 'Комната не найдена. Проверь код.');
     let player = room.players.find(p => p.username === socket.user.username);
@@ -240,6 +267,7 @@ io.on('connection', socket => {
       room.players.push(player);
     }
     player.connected = true; player.reconnectUntil = null;
+    await Storage.saveRoom(room);
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:joined', publicRoom(room));
     io.to(code).emit('room:update', publicRoom(room));
@@ -247,46 +275,101 @@ io.on('connection', socket => {
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 
-  socket.on('room:leave', () => { leaveRoom(socket); io.emit('lobby:rooms', [...rooms.values()].map(publicRoom)); });
-  socket.on('game:start', () => {
+  socket.on('room:leave', async () => { await leaveRoom(socket); io.emit('lobby:rooms', [...rooms.values()].map(publicRoom)); });
+  socket.on('game:start', async () => {
     const room = getRoomForSocket(socket);
     if (!room) return socket.emit('app:error', 'Сначала войди в комнату.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Начать раздачу может создатель комнаты.');
     if (room.players.length !== 4 || room.players.some(p => !p.connected)) return socket.emit('app:error', 'Для начала нужны 4 игрока онлайн.');
     if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
+    if (room.game && !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Раздача уже идёт.');
+    const previous = JSON.parse(JSON.stringify(room));
     room.game = makeRoomGame(room);
     room.dealer = room.game.dealer;
-    broadcastGame(room);
+    const matchId = crypto.randomUUID();
+    try {
+      await Storage.startMatch({ matchId, usernames: room.players.map(p => p.username), room });
+      broadcastGame(room);
+      await broadcastWallets(room);
+    } catch (error) {
+      Object.keys(room).forEach(key => delete room[key]);
+      Object.assign(room, previous);
+      socket.emit('app:error', error.message || 'Не удалось начать матч и списать фишки.');
+    }
   });
-  socket.on('game:action', action => {
+  socket.on('game:action', async action => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
     const player = room.players.find(p => p.username === socket.user.username);
     if (!player) return socket.emit('app:error', 'Ты не занимаешь место за этим столом.');
-    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); broadcastGame(room); }
-    catch (e) { socket.emit('app:error', e.message || 'Недопустимый ход.'); }
+    const previous = JSON.parse(JSON.stringify(room));
+    try {
+      BlotOnline.act(room.game, player.seat, action || {});
+      room.scores = room.game.scores.slice();
+      if (room.game.phase === 'finished' && !room.settled) {
+        const score0 = room.game.scores[0], score1 = room.game.scores[1];
+        let payouts, outcome;
+        if (score0 === score1) {
+          payouts = room.players.map(p => ({ username: p.username, amount: Storage.MATCH_ENTRY_FEE }));
+          outcome = 'draw-refund';
+        } else {
+          const winningTeam = score0 > score1 ? 0 : 1;
+          payouts = room.players.filter(p => p.seat % 2 === winningTeam).map(p => ({ username: p.username, amount: Storage.WINNER_PAYOUT }));
+          outcome = 'team-' + winningTeam;
+        }
+        await Storage.settleMatch({ matchId: room.matchId, payouts, outcome, room });
+        broadcastGame(room);
+        await broadcastWallets(room);
+      } else {
+        await Storage.saveRoom(room);
+        broadcastGame(room);
+      }
+    } catch (e) {
+      Object.keys(room).forEach(key => delete room[key]);
+      Object.assign(room, previous);
+      socket.emit('app:error', e.message || 'Недопустимый ход или ошибка сохранения.');
+    }
   });
-  socket.on('game:next', () => {
+  socket.on('game:next', async () => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
-    room.game = BlotOnline.makeGame(room); room.dealer = room.game.dealer; broadcastGame(room);
+    room.game = BlotOnline.makeGame(room); room.dealer = room.game.dealer;
+    try { await Storage.saveRoom(room); broadcastGame(room); }
+    catch (error) { socket.emit('app:error', error.message || 'Не удалось сохранить следующую раздачу.'); }
   });
-  socket.on('matchmaking:join', () => {
-    leaveRoom(socket);
+  socket.on('matchmaking:join', async () => {
+    await leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
     let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
     if (!room) {
       let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-      room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, players: [] }; rooms.set(code, room);
+      room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [] }; rooms.set(code, room);
     }
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player) { const used = new Set(room.players.map(p => p.seat)); player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true }; room.players.push(player); }
-    player.connected = true; socket.join(room.code); socket.data.roomCode = room.code;
+    player.connected = true; await Storage.saveRoom(room); socket.join(room.code); socket.data.roomCode = room.code;
     socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
-  socket.on('disconnect', () => { leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
+  socket.on('disconnect', async () => { await leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
 });
 
-server.listen(PORT, () => console.log(`Armenian Blot Online listening on :${PORT}`));
+async function startServer() {
+  await Storage.init({ usersFile: USERS_FILE, roomsFile: ROOMS_FILE, adminConfigFile: ADMIN_CONFIG_FILE });
+  adminConfig = await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG);
+  const restoredRooms = await Storage.loadRooms();
+  for (const room of restoredRooms) {
+    if (!room || typeof room.code !== 'string' || !Array.isArray(room.players)) continue;
+    for (const player of room.players) { player.connected = false; player.reconnectUntil = null; }
+    rooms.set(room.code, room);
+  }
+  server.listen(PORT, () => {
+    console.log(`Armenian Blot Online listening on :${PORT}`);
+    console.log(`Storage backend: ${Storage.backend()}; durable: ${Storage.isDurable()}`);
+  });
+}
+startServer().catch(error => {
+  console.error('Armenian Blot startup failed:', error);
+  process.exit(1);
+});
