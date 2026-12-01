@@ -197,6 +197,8 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
     body: JSON.stringify({ username: 'adminManaged', password: 'strong-pass-123' })
   });
   assert.equal(blockedLogin.status, 403);
+  const blockedWallet = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + account.token } });
+  assert.equal(blockedWallet.status, 403, 'Banned users must not keep access to their wallet endpoint with an old token');
 
   const unbanned = await fetch(base + '/api/admin/users/adminManaged/ban', {
     method: 'PUT', headers, body: JSON.stringify({ banned: false })
