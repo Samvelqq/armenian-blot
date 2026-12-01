@@ -27,11 +27,11 @@ function waitFor(emitter, event, timeout = 8000) {
     emitter.on(event, handler);
   });
 }
-function waitForRoomCount(socket, count, timeout = 8000) {
+function waitForRoomCount(socket, count, expectedHost, timeout = 8000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout waiting for room with ' + count + ' players')); }, timeout);
     const handler = room => {
-      if (room.players.length !== count) return;
+      if (room.players.length !== count || (expectedHost && room.host !== expectedHost)) return;
       cleanup();
       resolve(room);
     };
@@ -233,13 +233,14 @@ test('quick match charges each player once, reconnect is free, and winners recei
   storedUsers[seatPlayers[0].username.toLocaleLowerCase()].chips = 50;
   fs.writeFileSync(usersFile, JSON.stringify(storedUsers, null, 2));
   const poorError = waitFor(seatPlayers[0].socket, 'app:error');
+  const waitingRoomPromise = waitForRoomCount(seatPlayers[1].socket, 3, seatPlayers[1].username);
   for (const p of seatPlayers) {
     const joinedQueue = waitFor(p.socket, 'room:joined');
     p.socket.emit('matchmaking:join');
     await joinedQueue;
   }
   assert.match(await poorError, /Недостаточно фишек/);
-  const waitingRoom = await waitForRoomCount(seatPlayers[1].socket, 3);
+  const waitingRoom = await waitingRoomPromise;
   assert.equal(waitingRoom.host, seatPlayers[1].username,
     'The first funded player must become host after the underfunded creator is removed');
 
