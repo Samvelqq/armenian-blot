@@ -99,6 +99,7 @@ function publicTournament(tournament) {
     roomCode: tournament.roomCode || null,
     champions: (tournament.champions || []).slice(),
     runnerUp: (tournament.runnerUp || []).slice(),
+    cancelReason: tournament.cancelReason || '',
     score: tournament.score || null,
     createdAt: tournament.createdAt,
     finishedAt: tournament.finishedAt || null
@@ -287,6 +288,39 @@ function settleMatch(room) {
   for (const p of winners) emitWallet(p.username);
   io.to(room.code).emit('match:payout', { winningTeam, amountPerWinner: 150 });
 }
+function refundMatch(room, status = 'refunded_abandoned', reason = 'Партия отменена. Входные фишки возвращены.') {
+  if (!room || !room.entryFeeCharged || room.payoutSettled) return false;
+  const users = readUsers();
+  const ledger = users[SYSTEM_KEY].matches[room.matchId];
+  if (!ledger || ledger.status !== 'charged') {
+    room.payoutSettled = true;
+    return false;
+  }
+  const fee = Number.isSafeInteger(ledger.entryFee) ? ledger.entryFee : 100;
+  for (const username of ledger.players || []) {
+    const user = users[String(username).toLocaleLowerCase()];
+    if (user && Number.isSafeInteger(user.chips)) user.chips += fee;
+  }
+  ledger.status = status;
+  ledger.refundedAt = new Date().toISOString();
+  ledger.refundReason = String(reason).slice(0, 160);
+  writeUsers(users);
+  room.payoutSettled = true;
+  room.payout = 0;
+  for (const username of ledger.players || []) emitWallet(username);
+  io.to(room.code).emit('match:refund', { amountPerPlayer: fee, reason: ledger.refundReason });
+  return true;
+}
+function cancelTournamentRoom(room, reason) {
+  if (!room || !room.tournamentId) return;
+  const tournament = tournaments.get(room.tournamentId);
+  if (!tournament || tournament.status === 'completed' || tournament.status === 'cancelled') return;
+  tournament.status = 'cancelled';
+  tournament.cancelReason = String(reason || 'Турнирный матч отменён.').slice(0, 160);
+  tournament.finishedAt = new Date().toISOString();
+  io.to(room.code).emit('tournament:cancelled', publicTournament(tournament));
+  broadcastTournaments();
+}
 function broadcastGame(room) {
   if (!room.game) return;
   for (const p of room.players) {
@@ -314,10 +348,27 @@ function leaveRoom(socket) {
       const current = rooms.get(room.code);
       if (!current) return;
       const stale = current.players.find(x => x.username === p.username);
-      if (stale && !stale.connected && stale.reconnectUntil <= Date.now()) {
-        current.players = current.players.filter(x => x.username !== p.username);
-        if (!current.players.length) rooms.delete(room.code);
-        else io.to(room.code).emit('room:update', publicRoom(current));
+      if (stale && !stale.connected && stale.reconnectUntil && stale.reconnectUntil <= Date.now()) {
+        if (current.game && current.game.phase !== 'finished') {
+          refundMatch(current, 'refunded_abandoned', 'Игрок не вернулся в течение 90 секунд. Партия отменена, вход возвращён.');
+          cancelTournamentRoom(current, 'Игрок не вернулся в течение 90 секунд. Турнирный матч отменён.');
+          io.to(room.code).emit('app:error', 'Игрок не вернулся в течение 90 секунд. Партия закрыта.');
+          for (const member of current.players) {
+            const memberSid = socketsByUser.get(member.username);
+            const client = memberSid && io.sockets.sockets.get(memberSid);
+            if (client && client.data.roomCode === room.code) {
+              client.leave(room.code);
+              client.data.roomCode = null;
+            }
+          }
+          rooms.delete(room.code);
+        } else {
+          current.players = current.players.filter(x => x.username !== p.username);
+          if (!current.players.some(x => x.username === current.host)) current.host = current.players.find(x => x.connected)?.username || current.players[0]?.username || '';
+          if (!current.players.length) rooms.delete(room.code);
+          else io.to(room.code).emit('room:update', publicRoom(current));
+        }
+        io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
       }
     }, 90100).unref();
   }
@@ -462,6 +513,8 @@ app.delete('/api/admin/rooms/:code', requireAdmin, (req, res) => {
   const room = rooms.get(code);
   if (!room) return res.status(404).json({ error: 'Комната не найдена.' });
   io.to(code).emit('app:error', 'Комната закрыта главным администратором.');
+  refundMatch(room, 'refunded_admin', 'Главный администратор закрыл партию. Входные фишки возвращены.');
+  cancelTournamentRoom(room, 'Главный администратор закрыл турнирный матч.');
   for (const player of room.players) {
     const sid = socketsByUser.get(player.username);
     const client = sid && io.sockets.sockets.get(sid);
