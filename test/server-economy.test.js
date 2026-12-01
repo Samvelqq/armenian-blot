@@ -67,14 +67,17 @@ test('four quick-match players are charged once only when the table starts; reco
     assert.equal((await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + account.token } })).json()).chips, 1000);
     const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
     sockets.push(socket);
-    await waitFor(socket, 'connect');
-    await waitFor(socket, 'lobby:ready');
+    const connected = waitFor(socket, 'connect');
+    const ready = waitFor(socket, 'lobby:ready');
+    await connected;
+    await ready;
     players.push({ username, token: account.token, socket });
   }
 
   // First three players wait at the table: no entry fee is charged yet.
+  const waitingJoins = players.slice(0, 3).map(p => waitFor(p.socket, 'room:joined'));
   for (let i = 0; i < 3; i++) players[i].socket.emit('matchmaking:join');
-  await Promise.all(players.slice(0, 3).map(p => waitFor(p.socket, 'room:joined')));
+  await Promise.all(waitingJoins);
   for (const p of players.slice(0, 3)) {
     const me = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } });
     assert.equal((await me.json()).chips, 1000);
@@ -98,11 +101,14 @@ test('four quick-match players are charged once only when the table starts; reco
   original.socket.disconnect();
   const reconnected = io(base, { auth: { token: original.token }, transports: ['websocket'] });
   sockets.push(reconnected);
-  await waitFor(reconnected, 'connect');
-  await waitFor(reconnected, 'lobby:ready');
+  const connectedAgain = waitFor(reconnected, 'connect');
+  const readyAgain = waitFor(reconnected, 'lobby:ready');
+  await connectedAgain;
+  await readyAgain;
   const restored = waitFor(reconnected, 'game:state');
+  const joinedAgain = waitFor(reconnected, 'room:joined');
   reconnected.emit('room:join', code);
-  await waitFor(reconnected, 'room:joined');
+  await joinedAgain;
   const restoredState = await restored;
   assert.equal(restoredState.phase, 'bazaar');
   const afterReconnect = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + original.token } });
