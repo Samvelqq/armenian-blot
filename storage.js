@@ -11,6 +11,7 @@ let pool = null;
 let usersFile = null;
 let roomsFile = null;
 let adminConfigFile = null;
+let resultsFile = null;
 let roomCache = new Map();
 let durable = false;
 
@@ -34,6 +35,7 @@ async function init(options) {
   usersFile = options.usersFile;
   roomsFile = options.roomsFile;
   adminConfigFile = options.adminConfigFile;
+  resultsFile = options.resultsFile || path.join(path.dirname(roomsFile), 'match-results.json');
 
   if (process.env.DATABASE_URL) {
     const { Pool } = require('pg');
@@ -77,6 +79,15 @@ async function init(options) {
         outcome TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      CREATE TABLE IF NOT EXISTS ab_match_results (
+        match_id TEXT PRIMARY KEY REFERENCES ab_match_settlements(match_id),
+        room_code TEXT NOT NULL,
+        players JSONB NOT NULL,
+        final_scores JSONB NOT NULL,
+        round_result JSONB NOT NULL,
+        outcome TEXT NOT NULL,
+        settled_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     // One-time, non-destructive migration of accounts created by the earlier JSON version.
@@ -116,6 +127,7 @@ async function init(options) {
   fs.mkdirSync(path.dirname(usersFile), { recursive: true });
   if (!fs.existsSync(usersFile)) writeJsonAtomic(usersFile, {});
   if (!fs.existsSync(roomsFile)) writeJsonAtomic(roomsFile, {});
+  if (!fs.existsSync(resultsFile)) writeJsonAtomic(resultsFile, []);
   if (process.env.NODE_ENV === 'production') {
     console.error('WARNING: DATABASE_URL is missing. File storage is not durable on ephemeral hosts; public launch is not ready.');
   }
@@ -194,6 +206,32 @@ async function getBalance(username) {
   const user = await findUser(username);
   if (!user) throw new Error('Игровой аккаунт не найден.');
   return Number(user.balance);
+}
+
+async function listRecentResults(username, limit = 10) {
+  const safeLimit = Math.max(1, Math.min(50, Number.isInteger(Number(limit)) ? Number(limit) : 10));
+  if (pool) {
+    const result = await pool.query(
+      `SELECT match_id, room_code, players, final_scores, round_result, outcome, settled_at
+       FROM ab_match_results
+       WHERE players @> $1::jsonb
+       ORDER BY settled_at DESC LIMIT $2`,
+      [JSON.stringify([{ username }]), safeLimit]
+    );
+    return result.rows.map(row => ({
+      matchId: row.match_id,
+      roomCode: row.room_code,
+      players: row.players,
+      finalScores: row.final_scores,
+      roundResult: row.round_result,
+      outcome: row.outcome,
+      settledAt: row.settled_at
+    }));
+  }
+  return readJson(resultsFile, [])
+    .filter(result => Array.isArray(result.players) && result.players.some(player => player.username === username))
+    .sort((a, b) => new Date(b.settledAt).getTime() - new Date(a.settledAt).getTime())
+    .slice(0, safeLimit);
 }
 
 async function loadRooms() {
@@ -327,6 +365,19 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
         [matchId, outcome]
       );
       if (inserted.rowCount) {
+        await client.query(
+          `INSERT INTO ab_match_results (match_id, room_code, players, final_scores, round_result, outcome)
+           VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6)
+           ON CONFLICT (match_id) DO NOTHING`,
+          [
+            matchId,
+            room.code,
+            JSON.stringify(room.players.map(player => ({ username: player.username, seat: player.seat }))),
+            JSON.stringify(room.game && room.game.scores || [0, 0]),
+            JSON.stringify(room.game && room.game.result || {}),
+            outcome
+          ]
+        );
         for (const payout of payouts) {
           const key = userKey(payout.username);
           const found = await client.query('SELECT username_key FROM ab_users WHERE username_key = $1 FOR UPDATE', [key]);
@@ -357,6 +408,19 @@ async function settleMatch({ matchId, payouts, outcome, room }) {
     }
     room.settlementApplied = true;
     writeJsonAtomic(usersFile, users);
+    const results = readJson(resultsFile, []);
+    if (!results.some(result => result.matchId === matchId)) {
+      results.push({
+        matchId,
+        roomCode: room.code,
+        players: room.players.map(player => ({ username: player.username, seat: player.seat })),
+        finalScores: room.game && room.game.scores || [0, 0],
+        roundResult: room.game && room.game.result || {},
+        outcome,
+        settledAt: new Date().toISOString()
+      });
+      writeJsonAtomic(resultsFile, results);
+    }
   }
   await saveRoom(room);
 }
@@ -372,6 +436,7 @@ module.exports = {
   createUser,
   findUser,
   getBalance,
+  listRecentResults,
   loadRooms,
   saveRoom,
   deleteRoom,
