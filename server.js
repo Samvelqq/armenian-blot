@@ -735,7 +735,13 @@ io.on('connection', socket => {
     } else if (room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
-  socket.on('disconnect', () => { leaveRoom(socket); removeTournamentRegistration(socket.user.username); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
+  socket.on('disconnect', () => {
+    // A replaced/old socket must never mark the new active session as disconnected.
+    if (socketsByUser.get(socket.user.username) !== socket.id) return;
+    leaveRoom(socket);
+    removeTournamentRegistration(socket.user.username);
+    socketsByUser.delete(socket.user.username);
+  });
 });
 
 server.listen(PORT, () => console.log(`Armenian Blot Online listening on :${PORT}`));
