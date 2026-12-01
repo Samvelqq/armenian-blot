@@ -358,3 +358,167 @@ test('server restart refunds entry fees from unfinished matches exactly once', a
     assert.equal(me.chips, 1000, 'Restart recovery must not refund the same match a second time');
   }
 });
+
+test('administrator closing an active paid match refunds all entries exactly once', async t => {
+  const port = await freePort();
+  const base = 'http://127.0.0.1:' + port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-admin-refund-'));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'admin-refund-secret-that-is-long-enough-for-integration',
+      ADMIN_PASSWORD: 'secure-admin-refund-password',
+      AB_DATA_DIR: dir,
+      AB_MUSIC_DIR: path.join(dir, 'music')
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const sockets = [];
+  t.after(async () => {
+    sockets.forEach(socket => socket.disconnect());
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await waitHealth(base, child);
+
+  const players = [];
+  for (let i = 0; i < 4; i++) {
+    const username = 'close' + i + '_' + Date.now();
+    const response = await fetch(base + '/api/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'strong-pass-123' })
+    });
+    assert.equal(response.status, 200);
+    const account = await response.json();
+    const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+    sockets.push(socket);
+    const ready = waitFor(socket, 'lobby:ready');
+    await waitFor(socket, 'connect');
+    await ready;
+    players.push({ username, token: account.token, socket });
+  }
+
+  const created = waitFor(players[0].socket, 'room:created');
+  players[0].socket.emit('room:create');
+  const room = await created;
+  const joins = players.slice(1).map(p => waitFor(p.socket, 'room:joined'));
+  for (const p of players.slice(1)) p.socket.emit('room:join', room.code);
+  await Promise.all(joins);
+  const started = players.map(p => waitFor(p.socket, 'game:state'));
+  players[0].socket.emit('game:start');
+  const states = await Promise.all(started);
+  assert.ok(states.every(g => g.phase === 'bazaar'));
+  for (const p of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
+    assert.equal(wallet.chips, 900);
+  }
+
+  const login = await fetch(base + '/api/admin/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'secure-admin-refund-password' })
+  });
+  assert.equal(login.status, 200);
+  const admin = await login.json();
+  const headers = { authorization: 'Bearer ' + admin.token };
+  const closed = await fetch(base + '/api/admin/rooms/' + room.code, { method: 'DELETE', headers });
+  assert.equal(closed.status, 200);
+
+  for (const p of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
+    assert.equal(wallet.chips, 1000, 'Admin closure must refund the entry fee for an unfinished match');
+  }
+  const repeatedClose = await fetch(base + '/api/admin/rooms/' + room.code, { method: 'DELETE', headers });
+  assert.equal(repeatedClose.status, 404);
+  for (const p of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
+    assert.equal(wallet.chips, 1000, 'Closing a missing room must not refund the same match again');
+  }
+});
+
+test('reconnected player keeps the same seat after the expired disconnect timer fires', async t => {
+  const port = await freePort();
+  const base = 'http://127.0.0.1:' + port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-reconnect-grace-'));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'reconnect-grace-secret-long-enough-for-integration',
+      ADMIN_PASSWORD: 'secure-reconnect-admin-password',
+      AB_DATA_DIR: dir,
+      AB_MUSIC_DIR: path.join(dir, 'music'),
+      AB_RECONNECT_GRACE_MS: '100'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const sockets = [];
+  t.after(async () => {
+    sockets.forEach(socket => socket.disconnect());
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await waitHealth(base, child);
+
+  async function createPlayer(username) {
+    const response = await fetch(base + '/api/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'strong-pass-123' })
+    });
+    assert.equal(response.status, 200);
+    const account = await response.json();
+    const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+    sockets.push(socket);
+    const ready = waitFor(socket, 'lobby:ready');
+    await waitFor(socket, 'connect');
+    await ready;
+    return { username, token: account.token, socket };
+  }
+
+  const host = await createPlayer('graceHost_' + Date.now());
+  const returning = await createPlayer('graceReturn_' + Date.now());
+  const newcomer = await createPlayer('graceNew_' + Date.now());
+
+  const created = waitFor(host.socket, 'room:created');
+  host.socket.emit('room:create');
+  const room = await created;
+  const returningJoined = waitFor(returning.socket, 'room:joined');
+  returning.socket.emit('room:join', room.code);
+  await returningJoined;
+  const originalSeat = room.players.find(p => p.username === returning.username)?.seat ?? 1;
+
+  returning.socket.disconnect();
+  const reconnected = io(base, { auth: { token: returning.token }, transports: ['websocket'] });
+  sockets.push(reconnected);
+  const ready = waitFor(reconnected, 'lobby:ready');
+  await waitFor(reconnected, 'connect');
+  await ready;
+  const rejoined = waitFor(reconnected, 'room:joined');
+  reconnected.emit('room:join', room.code);
+  await rejoined;
+
+  // Wait beyond the old disconnect timer. It must not delete the reconnected seat.
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const newcomerJoined = waitFor(newcomer.socket, 'room:joined');
+  newcomer.socket.emit('room:join', room.code);
+  const updatedRoom = await newcomerJoined;
+  const returningSeat = updatedRoom.players.find(p => p.username === returning.username);
+  const newcomerSeat = updatedRoom.players.find(p => p.username === newcomer.username);
+  assert.ok(returningSeat, 'The returning player must still occupy their original seat');
+  assert.equal(returningSeat.seat, originalSeat);
+  assert.ok(newcomerSeat);
+  assert.notEqual(newcomerSeat.seat, originalSeat);
+  assert.equal(returningSeat.connected, true);
+});
