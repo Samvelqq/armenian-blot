@@ -58,6 +58,71 @@ function issueToken(username) {
 function publicRoom(room) {
   return { code: room.code, host: room.host, matchmaking: !!room.matchmaking, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
 }
+function getUserRecord(username) {
+  const users = readUsers();
+  const key = String(username).toLocaleLowerCase();
+  const user = users[key];
+  if (!user) throw new Error('Аккаунт игрока не найден: ' + username);
+  if (!Number.isSafeInteger(user.chips) || user.chips < 0) user.chips = 1000;
+  return { users, key, user };
+}
+function emitWallet(username) {
+  const sid = socketsByUser.get(username);
+  if (!sid) return;
+  const { user } = getUserRecord(username);
+  io.to(sid).emit('wallet:update', { chips: user.chips });
+}
+function chargeMatchEntry(room) {
+  if (room.entryFeeCharged) return true;
+  if (room.players.length !== 4 || room.players.some(p => !p.connected)) return false;
+  const users = readUsers();
+  const records = room.players.map(p => {
+    const key = p.username.toLocaleLowerCase();
+    const user = users[key];
+    if (!user) throw new Error('Аккаунт игрока не найден: ' + p.username);
+    if (!Number.isSafeInteger(user.chips) || user.chips < 0) user.chips = 1000;
+    return { username: p.username, user };
+  });
+  const poor = records.filter(x => x.user.chips < 100);
+  if (poor.length) {
+    for (const p of poor) {
+      const sid = socketsByUser.get(p.username);
+      if (sid) io.to(sid).emit('app:error', 'Недостаточно фишек. Для входа в партию нужно 100 фишек.');
+    }
+    return false;
+  }
+  for (const x of records) x.user.chips -= 100;
+  writeUsers(users);
+  room.entryFeeCharged = true;
+  room.entryFee = 100;
+  room.payoutSettled = false;
+  for (const x of records) emitWallet(x.username);
+  return true;
+}
+function settleMatch(room) {
+  if (!room.game || room.game.phase !== 'finished' || room.payoutSettled || !room.entryFeeCharged) return;
+  const scores = room.game.scores || [0, 0];
+  const winningTeam = scores[0] === scores[1] ? -1 : (scores[0] > scores[1] ? 0 : 1);
+  if (winningTeam < 0) {
+    room.payoutSettled = true;
+    room.payout = 0;
+    return;
+  }
+  const winners = room.players.filter(p => p.seat % 2 === winningTeam);
+  if (winners.length !== 2) throw new Error('Невозможно начислить выигрыш: команда победителей неполная.');
+  const users = readUsers();
+  for (const p of winners) {
+    const user = users[p.username.toLocaleLowerCase()];
+    if (!user) throw new Error('Аккаунт победителя не найден: ' + p.username);
+    if (!Number.isSafeInteger(user.chips) || user.chips < 0) user.chips = 1000;
+    user.chips += 150;
+  }
+  writeUsers(users);
+  room.payoutSettled = true;
+  room.payout = 300;
+  for (const p of winners) emitWallet(p.username);
+  io.to(room.code).emit('match:payout', { winningTeam, amountPerWinner: 150 });
+}
 function broadcastGame(room) {
   if (!room.game) return;
   for (const p of room.players) {
@@ -102,7 +167,7 @@ app.post('/api/register', authLimiter, async (req, res) => {
   const users = readUsers();
   const key = username.toLocaleLowerCase();
   if (users[key]) return res.status(409).json({ error: 'Это имя уже занято.' });
-  users[key] = { username, passwordHash: await bcrypt.hash(password, 12), createdAt: new Date().toISOString() };
+  users[key] = { username, passwordHash: await bcrypt.hash(password, 12), chips: 1000, createdAt: new Date().toISOString() };
   writeUsers(users);
   res.json({ token: issueToken(username), username });
 });
@@ -112,7 +177,20 @@ app.post('/api/login', authLimiter, async (req, res) => {
   const users = readUsers();
   const user = users[username.toLocaleLowerCase()];
   if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
+  if (!Number.isSafeInteger(user.chips) || user.chips < 0) { user.chips = 1000; writeUsers(users); }
   res.json({ token: issueToken(user.username), username: user.username });
+});
+app.get('/api/me', (req, res) => {
+  try {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const payload = jwt.verify(token, JWT_SECRET);
+    const users = readUsers();
+    const user = users[String(payload.sub || '').toLocaleLowerCase()];
+    if (!user) return res.status(401).json({ error: 'Аккаунт не найден.' });
+    if (!Number.isSafeInteger(user.chips) || user.chips < 0) { user.chips = 1000; writeUsers(users); }
+    res.set('Cache-Control', 'no-store').json({ username: user.username, chips: user.chips });
+  } catch (_e) { res.status(401).json({ error: 'Требуется повторный вход.' }); }
 });
 app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Armenian Blot Online', version: '0.19' }));
 
@@ -212,7 +290,7 @@ io.use((socket, next) => {
 
 io.on('connection', socket => {
   socketsByUser.set(socket.user.username, socket.id);
-  socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom) });
+  socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom), chips: (() => { const { user } = getUserRecord(socket.user.username); return user.chips; })() });
 
   socket.on('room:create', () => {
     leaveRoom(socket);
@@ -263,7 +341,7 @@ io.on('connection', socket => {
     if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
     const player = room.players.find(p => p.username === socket.user.username);
     if (!player) return socket.emit('app:error', 'Ты не занимаешь место за этим столом.');
-    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); broadcastGame(room); }
+    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); settleMatch(room); broadcastGame(room); }
     catch (e) { socket.emit('app:error', e.message || 'Недопустимый ход.'); }
   });
   socket.on('game:next', () => {
@@ -285,6 +363,7 @@ io.on('connection', socket => {
     player.connected = true; socket.join(room.code); socket.data.roomCode = room.code;
     socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room));
     if (!room.game && room.players.length === 4 && room.players.every(p => p.connected)) {
+      if (!chargeMatchEntry(room)) return;
       room.game = makeRoomGame(room);
       room.dealer = room.game.dealer;
       broadcastGame(room);
