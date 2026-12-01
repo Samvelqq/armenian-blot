@@ -110,10 +110,11 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   const replacedDisconnect = event(socket, 'disconnect');
   const activeSocket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
   sockets.push(activeSocket);
+  const activeReady = event(activeSocket, 'lobby:ready');
   await event(activeSocket, 'connect');
   assert.match(await replacedError, /вход с другого устройства/i);
   await replacedDisconnect;
-  const ready = await event(activeSocket, 'lobby:ready');
+  const ready = await activeReady;
   assert.equal(ready.chips, 2500);
 
   const roomCreated = event(activeSocket, 'room:created');
