@@ -104,6 +104,47 @@ test('invalid card play is rejected and a valid card is removed from its owner h
  assert.equal(g.trick.length,1);
 });
 
+test('administrator-disabled combinations are not announced by the online engine',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0],rules:{terz:false,fifty:false,hundred:false,fourKind:false,blot:false}});
+ const bidder=g.turn;
+ g.hands[bidder]=[
+  {s:'♠',r:'7'},{s:'♠',r:'8'},{s:'♠',r:'9'},{s:'♠',r:'K'},{s:'♠',r:'Q'},
+  {s:'♥',r:'7'},{s:'♦',r:'7'},{s:'♣',r:'7'}
+ ];
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ const card=Engine.legalCards(g,bidder)[0];
+ Engine.act(g,bidder,{type:'play',card});
+ assert.deepEqual(g.announcements,[]);
+});
+
+test('administrator can disable Capot, contra, recontra and special partner raises',()=>{
+ const capot=Engine.makeGame({dealer:-1,scores:[0,0],rules:{capotEnabled:false}});
+ assert.equal(Engine.publicState(capot,capot.turn,[]).canBidCapot,false);
+ assert.throws(()=>Engine.act(capot,capot.turn,{type:'capotBid',level:25,trump:'♠'}),/КАПУТ отключён/);
+
+ const contra=Engine.makeGame({dealer:-1,scores:[0,0],rules:{contraEnabled:false}});
+ const bidder=contra.turn;
+ Engine.act(contra,bidder,{type:'bid',level:8,trump:'♠'});
+ assert.equal(Engine.publicState(contra,(bidder+1)%4,[]).canContra,false);
+ assert.throws(()=>Engine.act(contra,(bidder+1)%4,{type:'contra'}),/Контра отключена/);
+
+ const recontra=Engine.makeGame({dealer:-1,scores:[0,0],rules:{recontraEnabled:false}});
+ const owner=recontra.turn;
+ Engine.act(recontra,owner,{type:'bid',level:8,trump:'♠'});
+ Engine.act(recontra,(owner+1)%4,{type:'contra'});
+ assert.equal(Engine.publicState(recontra,owner,[]).canRecontra,false);
+ assert.throws(()=>Engine.act(recontra,owner,{type:'recontra'}),/Реконтра отключена/);
+
+ const special=Engine.makeGame({dealer:-1,scores:[0,0],rules:{specialRaiseEnabled:false}});
+ const opening=special.turn,partner=(opening+2)%4;
+ special.hands[partner][0]={s:'♠',r:'9'};
+ Engine.act(special,opening,{type:'bid',level:8,trump:'♠'});
+ Engine.act(special,special.turn,{type:'pass'});
+ assert.equal(Engine.publicState(special,partner,[]).canSpecialRaise,false);
+ assert.throws(()=>Engine.act(special,partner,{type:'specialRaise'}),/Специальное повышение сейчас недоступно/);
+});
+
 test('Capot bid starts at 25, fixes the trump and marks the contract team',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const seat=g.turn;
