@@ -94,7 +94,7 @@ test('quick matchmaking automatically starts a deal for four separate online cli
     const stateEvents = clients.map(client => event(client, 'game:state'));
     for (const client of clients) client.emit('matchmaking:join');
     const joinedRooms = await Promise.all(joinedPromises);
-    const room = joinedRooms[0];
+    const room = joinedRooms.reduce((latest, joined) => joined.players.length > latest.players.length ? joined : latest);
     assert.ok(joinedRooms.every(joined => joined.code === room.code), 'All four quick-match clients must join the same room.');
     assert.equal(room.matchmaking, true);
 
