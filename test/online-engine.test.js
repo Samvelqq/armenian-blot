@@ -137,6 +137,43 @@ test('only the bidding team can declare or cancel Capot during the bazaar',()=>{
  assert.equal(g.capotDeclaredTeam,-1);
 });
 
+function makeFinalTrickState({cards,tricks,points,target=151}) {
+ const g=Engine.makeGame({dealer:-1,scores:[0,0],targetScore:target});
+ g.phase='play';g.bid=25;g.bidder=0;g.bidTeam=0;g.boy=true;g.trump='';
+ g.capotDeclaredTeam=0;g.trickNo=7;g.tricks=tricks.slice();g.points=points.slice();
+ g.turn=0;g.hands=cards.map(card=>[card]);g.trick=[];
+ for(let seat=0;seat<4;seat++)Engine.act(g,seat,{type:'play',card:g.hands[seat][0]});
+ return g;
+}
+
+test('declared Capot is successful only when the contract team takes all eight tricks',()=>{
+ const g=makeFinalTrickState({
+  cards:[{s:'♥',r:'A'},{s:'♥',r:'9'},{s:'♥',r:'8'},{s:'♥',r:'7'}],
+  tricks:[7,0],
+  points:[65,58]
+ });
+ assert.equal(g.phase,'roundEnd');
+ assert.equal(g.result.capot,true);
+ assert.equal(g.result.reverseCapot,false);
+ assert.equal(g.result.capotWasDeclared,true);
+ assert.equal(g.result.contractMade,true);
+ assert.equal(g.result.base,25);
+});
+
+test('declared Capot lost with zero tricks ends the match immediately',()=>{
+ const g=makeFinalTrickState({
+  cards:[{s:'♥',r:'7'},{s:'♥',r:'A'},{s:'♥',r:'9'},{s:'♥',r:'8'}],
+  tricks:[0,7],
+  points:[0,123]
+ });
+ assert.equal(g.result.capot,false);
+ assert.equal(g.result.reverseCapot,true);
+ assert.equal(g.result.capotWasDeclared,true);
+ assert.equal(g.result.contractMade,false);
+ assert.equal(g.phase,'finished','A failed Capot with no tricks is an immediate match loss');
+ assert.ok(g.scores[1]<g.target,'The immediate finish is triggered by reverse Capot, not the score target');
+});
+
 test('contra and recontra are accepted by the correct teams during bazaar',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const declarer=g.turn;Engine.act(g,declarer,{type:'bid',level:8,trump:'♠'});
