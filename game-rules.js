@@ -25,8 +25,11 @@ function legalCards(game, seat) {
   for (const play of game.trick.slice(1)) if (beats(play, current, game, leadSuit)) current = play;
   const partnerWinning = team(current.p) === team(seat);
   if (!game.boy && leadSuit === game.trump && follow.length) {
+    // When partner already wins the trick, following suit is enough.
+    if (partnerWinning) return follow;
     const higher = follow.filter(card => rankValue(card, game) > rankValue(current.c, game));
-    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) > rankValue(best, game) ? card : best)] : follow;
+    // If an overtrump is required, use the lowest card that still wins.
+    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) < rankValue(best, game) ? card : best)] : follow;
   }
   if (follow.length) return follow;
   if (game.boy) return hand.slice();
@@ -34,7 +37,7 @@ function legalCards(game, seat) {
   if (!trumps.length || partnerWinning) return hand.slice();
   if (current.c.s === game.trump) {
     const higher = trumps.filter(card => rankValue(card, game) > rankValue(current.c, game));
-    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) > rankValue(best, game) ? card : best)] : trumps;
+    return higher.length ? [higher.reduce((best, card) => rankValue(card, game) < rankValue(best, game) ? card : best)] : trumps;
   }
   return trumps;
 }
