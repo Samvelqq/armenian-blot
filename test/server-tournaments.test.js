@@ -27,6 +27,18 @@ function event(socket, name, timeout = 10000) {
     socket.on(name, handler);
   });
 }
+function eventWhere(socket, name, predicate, timeout = 15000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout waiting for matching ' + name)); }, timeout);
+    const handler = value => {
+      if (!predicate(value)) return;
+      cleanup();
+      resolve(value);
+    };
+    const cleanup = () => { clearTimeout(timer); socket.off(name, handler); };
+    socket.on(name, handler);
+  });
+}
 async function waitHealth(url, child) {
   for (let i = 0; i < 80; i++) {
     if (child.exitCode !== null) throw new Error('Server exited: ' + child.exitCode);
@@ -95,10 +107,14 @@ test('free four-player tournament auto-starts, completes, announces champions an
   const roomJoined = players.map(p => event(p.socket, 'room:joined', 15000));
   const gameStates = players.map(p => event(p.socket, 'game:state', 15000));
   const fourthState = event(players[3].socket, 'tournament:state');
+  const tournamentStarted = eventWhere(players[3].socket, 'tournaments:update',
+    list => list.some(item => item.status === 'in_progress' && item.participants.includes(players[3].username)));
   players[3].socket.emit('tournament:join');
-  const tournament = await fourthState;
-  assert.equal(tournament.status, 'in_progress');
-  assert.equal(tournament.participants.length, 4);
+  const registration = await fourthState;
+  assert.equal(registration.participants.length, 4);
+  const startedList = await tournamentStarted;
+  const tournament = startedList.find(item => item.participants.includes(players[3].username) && item.status === 'in_progress');
+  assert.ok(tournament, 'The fourth participant must trigger an in-progress tournament');
   const rooms = await Promise.all(roomJoined);
   const statesByPlayer = await Promise.all(gameStates);
   assert.ok(rooms.every(r => r.tournament === true && r.code === rooms[0].code));
