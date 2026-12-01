@@ -54,6 +54,14 @@ test('local storage keeps test accounts, room snapshots and wallet operations co
     assert.equal(await Storage.getBalance(players[3]), 900);
     assert.equal((await Storage.loadRooms())[0].settled, true);
 
+    const history = await Storage.listRecentResults(players[0], 10);
+    assert.equal(history.length, 1);
+    assert.equal(history[0].matchId, 'match-storage-1');
+    assert.equal(history[0].outcome, 'team-0');
+    await Storage.deleteRoom('STORE1');
+    assert.equal((await Storage.loadRooms()).length, 0);
+    assert.equal((await Storage.listRecentResults(players[0], 10)).length, 1, 'Finished results must survive room cleanup.');
+
     const config = { targetScore: 151, tableColor: '#102030' };
     await Storage.setAdminConfig(config);
     assert.deepEqual(await Storage.getAdminConfig({ targetScore: 101, soundEnabled: true }), {
