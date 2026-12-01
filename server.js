@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const BlotOnline = require('./online-engine');
 
 const PORT = Number(process.env.PORT || 3000);
+const RECONNECT_GRACE_MS = Number.isSafeInteger(Number(process.env.AB_RECONNECT_GRACE_MS)) && Number(process.env.AB_RECONNECT_GRACE_MS) >= 50 ? Number(process.env.AB_RECONNECT_GRACE_MS) : 90000;
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
   console.error('Set JWT_SECRET to a random secret of at least 32 characters.');
@@ -343,7 +344,7 @@ function leaveRoom(socket) {
   io.to(room.code).emit('room:update', publicRoom(room));
   // Keep the seat for 90 seconds to allow a reconnect. The timeout is cancelled on rejoin.
   if (p) {
-    p.reconnectUntil = Date.now() + 90000;
+    p.reconnectUntil = Date.now() + RECONNECT_GRACE_MS;
     setTimeout(() => {
       const current = rooms.get(room.code);
       if (!current) return;
@@ -370,7 +371,7 @@ function leaveRoom(socket) {
         }
         io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
       }
-    }, 90100).unref();
+    }, RECONNECT_GRACE_MS + 100).unref();
   }
 }
 
