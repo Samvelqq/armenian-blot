@@ -26,7 +26,7 @@ const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
-const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
+const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', tableTheme: 'green', cardStyle: 'classic', buttonStyle: 'classic', buttonColor: 'gold', animationsEnabled: true, targetScore: 101, botSpeed: 550, botLevel: 'smart', botNames: ['Арам', 'Миша', 'Карен'], musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
 const SYSTEM_KEY = '__armenian_blot_system__';
 const readUsers = () => {
@@ -517,7 +517,19 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     capotEnabled: input.capotEnabled !== false,
     contraEnabled: input.contraEnabled !== false,
     recontraEnabled: input.recontraEnabled !== false,
-    specialRaiseEnabled: input.specialRaiseEnabled !== false
+    specialRaiseEnabled: input.specialRaiseEnabled !== false,
+    tableTheme: ['green','burgundy','blue','dark'].includes(input.tableTheme) ? input.tableTheme : DEFAULT_ADMIN_CONFIG.tableTheme,
+    cardStyle: ['classic','round','square'].includes(input.cardStyle) ? input.cardStyle : DEFAULT_ADMIN_CONFIG.cardStyle,
+    buttonStyle: ['classic','round','square'].includes(input.buttonStyle) ? input.buttonStyle : DEFAULT_ADMIN_CONFIG.buttonStyle,
+    buttonColor: ['gold','burgundy','blue','green'].includes(input.buttonColor) ? input.buttonColor : DEFAULT_ADMIN_CONFIG.buttonColor,
+    animationsEnabled: input.animationsEnabled !== false,
+    botLevel: ['easy','smart'].includes(input.botLevel) ? input.botLevel : DEFAULT_ADMIN_CONFIG.botLevel,
+    botNames: Array.isArray(input.botNames) && input.botNames.length === 3
+      ? input.botNames.map((name, i) => {
+          const value = typeof name === 'string' ? name.trim().replace(/[^\\p{L}\\p{N}_ -]/gu, '').slice(0, 20) : '';
+          return value || DEFAULT_ADMIN_CONFIG.botNames[i];
+        })
+      : DEFAULT_ADMIN_CONFIG.botNames.slice()
   };
   try { fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(config, null, 2)); res.json({ ok: true, config }); }
   catch (_e) { res.status(500).json({ error: 'Не удалось сохранить настройки.' }); }
