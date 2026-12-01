@@ -334,6 +334,14 @@ test('admin panel exposes server-configured card, button, animation and bot cont
  assert.match(html,/botNames:\$\('botName1'\)\.value/);
 });
 
+test('online lobby renders safe server announcements and refreshes on admin update',()=>{
+ const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+ assert.match(html,/id="lobbyAnnouncement"/);
+ assert.match(html,/box\.textContent=text/);
+ assert.match(html,/socket\.on\('game-config:update',\(\)=>loadOnlineGameConfig\(\)\)/);
+ assert.match(html,/renderLobbyAnnouncement\(config\.announcement\)/);
+});
+
 test('admin rule controls are connected to load and save logic',()=>{
  const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
  for(const id of ['ruleTerz','ruleFifty','ruleHundred','ruleFourKind','ruleBlot','ruleCapot','ruleContra','ruleRecontra','ruleSpecialRaise'])
