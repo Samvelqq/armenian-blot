@@ -358,7 +358,7 @@ io.on('connection', socket => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
-    room.game = BlotOnline.makeGame(room); room.dealer = room.game.dealer; broadcastGame(room);
+    room.game = makeRoomGame(room); room.dealer = room.game.dealer; broadcastGame(room);
   });
   socket.on('matchmaking:join', () => {
     leaveRoom(socket);
