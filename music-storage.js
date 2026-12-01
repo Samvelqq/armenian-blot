@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const {
   S3Client,
   HeadBucketCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   GetObjectCommand,
@@ -88,6 +89,33 @@ async function init(options = {}) {
   // Verify the bucket and credentials during startup, not only on the first admin upload.
   await s3.send(new HeadBucketCommand({ Bucket: bucket }));
   mode = 's3';
+
+  // Copy previously uploaded local tracks without deleting the originals or changing their names.
+  for (const entry of fs.readdirSync(musicDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !safeName(entry.name)) continue;
+    const extension = path.extname(entry.name).toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(extension)) continue;
+    const source = path.join(musicDir, entry.name);
+    const stat = fs.statSync(source);
+    if (stat.size > 25 * 1024 * 1024) {
+      console.warn('Skipping legacy music file larger than 25 MB:', entry.name);
+      continue;
+    }
+    try {
+      await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: PREFIX + entry.name }));
+      continue;
+    } catch (error) {
+      if (error.name !== 'NotFound' && error.name !== 'NoSuchKey' && error.$metadata?.httpStatusCode !== 404) throw error;
+    }
+    await s3.send(new PutObjectCommand({
+      Bucket: bucket,
+      Key: PREFIX + entry.name,
+      Body: fs.readFileSync(source),
+      ContentLength: stat.size,
+      ContentType: MIME_BY_EXTENSION[extension],
+      CacheControl: 'public, max-age=3600'
+    }));
+  }
 }
 
 function backend() {
@@ -136,7 +164,7 @@ async function exists(name) {
   if (!safeName(name)) return false;
   if (mode === 's3') {
     try {
-      await s3.send(new GetObjectCommand({ Bucket: bucket, Key: PREFIX + name, Range: 'bytes=0-0' }));
+      await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: PREFIX + name }));
       return true;
     } catch (error) {
       if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) return false;
