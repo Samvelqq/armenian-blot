@@ -276,3 +276,85 @@ test('quick match charges each player once, reconnect is free, and winners recei
   const replacementWallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + replacementAccount.token } })).json();
   assert.equal(replacementWallet.chips, 900);
 });
+
+test('server restart refunds entry fees from unfinished matches exactly once', async t => {
+  const port = await freePort();
+  const base = 'http://127.0.0.1:' + port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-restart-'));
+  const env = {
+    ...process.env,
+    PORT: String(port),
+    JWT_SECRET: 'restart-test-secret-that-is-long-enough-for-integration',
+    AB_DATA_DIR: dir,
+    AB_MUSIC_DIR: path.join(dir, 'music')
+  };
+  let child;
+  const sockets = [];
+  async function startServer() {
+    child = spawn(process.execPath, ['server.js'], {
+      cwd: path.join(__dirname, '..'),
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    await waitHealth(base, child);
+  }
+  async function stopServer() {
+    if (!child || child.exitCode !== null) return;
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+  }
+  t.after(async () => {
+    sockets.forEach(s => s.disconnect());
+    await stopServer();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  await startServer();
+  const accounts = [];
+  for (let i = 0; i < 4; i++) {
+    const username = 'restart' + i + '_' + Date.now();
+    const response = await fetch(base + '/api/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'strong-pass-123' })
+    });
+    assert.equal(response.status, 200);
+    const account = await response.json();
+    accounts.push({ username, token: account.token });
+    const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+    sockets.push(socket);
+    const connected = waitFor(socket, 'connect');
+    await connected;
+  }
+
+  const joined = sockets.map(s => waitFor(s, 'room:joined'));
+  const states = sockets.map(s => waitFor(s, 'game:state'));
+  sockets.forEach(s => s.emit('matchmaking:join'));
+  await Promise.all(joined);
+  const started = await Promise.all(states);
+  assert.ok(started.every(g => g.phase === 'bazaar'));
+  for (const account of accounts) {
+    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + account.token } })).json();
+    assert.equal(me.chips, 900);
+  }
+
+  sockets.forEach(s => s.disconnect());
+  await stopServer();
+  await startServer();
+
+  // Existing auth tokens remain valid; wallet entries are refunded by the startup recovery.
+  for (const account of accounts) {
+    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + account.token } })).json();
+    assert.equal(me.chips, 1000, 'An unfinished match must refund the 100-chip entry fee after restart');
+  }
+
+  await stopServer();
+  await startServer();
+  for (const account of accounts) {
+    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + account.token } })).json();
+    assert.equal(me.chips, 1000, 'Restart recovery must not refund the same match a second time');
+  }
+});
