@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { io } = require('socket.io-client');
+const Engine = require('../online-engine');
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -35,10 +36,11 @@ async function waitHealth(url, child) {
   throw new Error('Server did not become healthy');
 }
 
-test('four quick-match players are charged once only when the table starts; reconnect does not charge again', async t => {
+test('quick match charges each player once, reconnect is free, and winners receive 150 chips each exactly once', async t => {
   const port = await freePort();
   const base = 'http://127.0.0.1:' + port;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-'));
+  fs.writeFileSync(path.join(dir, 'admin-config.json'), JSON.stringify({ targetScore: 51 }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
     env: { ...process.env, PORT: String(port), JWT_SECRET: 'test-secret-that-is-long-enough-for-integration-tests', AB_DATA_DIR: dir, AB_MUSIC_DIR: path.join(dir, 'music') },
@@ -111,6 +113,85 @@ test('four quick-match players are charged once only when the table starts; reco
   await joinedAgain;
   const restoredState = await restored;
   assert.equal(restoredState.phase, 'bazaar');
+  original.socket = reconnected;
   const afterReconnect = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + original.token } });
   assert.equal((await afterReconnect.json()).chips, 900);
+
+  const seatPlayers = Array(4);
+  for (const p of joined.players) seatPlayers[p.seat] = players.find(x => x.username === p.username);
+  assert.ok(seatPlayers.every(Boolean), 'All four seats must map to authenticated clients');
+  let current = states;
+  const payoutPromises = seatPlayers.map(p => waitFor(p.socket, 'match:payout', 120000));
+  const payoutResult = Promise.all(payoutPromises);
+  payoutResult.catch(() => {}); // Keep the rejection handled while the simulated match runs.
+
+  async function sendAction(seat, action) {
+    const next = seatPlayers.map(p => waitFor(p.socket, 'game:state', 15000));
+    seatPlayers[seat].socket.emit('game:action', action);
+    current = await Promise.all(next);
+    return current[0];
+  }
+  async function nextDeal() {
+    const next = seatPlayers.map(p => waitFor(p.socket, 'game:state', 15000));
+    seatPlayers[0].socket.emit('game:next');
+    current = await Promise.all(next);
+  }
+
+  let actions = 0;
+  while (current[0].phase !== 'finished' && actions < 600) {
+    const g = current[0];
+    if (g.phase === 'bazaar') {
+      const action = g.bid === 0
+        ? { type: 'bid', level: 8, trump: '♠' }
+        : { type: 'pass' };
+      await sendAction(g.turn, action);
+      actions++;
+    } else if (g.phase === 'play') {
+      const seat = g.turn;
+      const playerIndex = seatPlayers.findIndex(p => p.username === joined.players.find(x => x.seat === seat).username);
+      const hand = current[playerIndex].hand;
+      const hands = [[], [], [], []];
+      hands[seat] = hand;
+      const legal = Engine.legalCards({ hands, trick: g.trick, boy: g.boy, trump: g.trump }, seat);
+      assert.ok(legal.length > 0, 'There must be at least one legal card for the active player');
+      await sendAction(seat, { type: 'play', card: legal[0] });
+      actions++;
+    } else if (g.phase === 'roundEnd' || g.phase === 'redeal') {
+      await nextDeal();
+      actions++;
+    } else {
+      throw new Error('Unexpected game phase: ' + g.phase);
+    }
+  }
+  assert.equal(current[0].phase, 'finished', 'The match must reach its configured target score');
+  const payoutNotices = await payoutResult;
+  const finalScores = current[0].scores;
+  const winningTeam = finalScores[0] > finalScores[1] ? 0 : finalScores[1] > finalScores[0] ? 1 : -1;
+  assert.notEqual(winningTeam, -1, 'A non-tied match is required to verify winner payouts');
+  assert.ok(payoutNotices.every(x => x.winningTeam === winningTeam && x.amountPerWinner === 150));
+
+  for (const p of seatPlayers) {
+    const me = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } });
+    const data = await me.json();
+    assert.equal(data.chips, p === seatPlayers.find((_, seat) => seat % 2 === winningTeam) || p === seatPlayers.find((_, seat) => seat % 2 === winningTeam + 2) ? 1050 : 900,
+      'Only the two winners receive 150 chips; every player paid the 100-chip entry once');
+  }
+
+  // Rejoining the completed room must not trigger a second prize payment.
+  const walletBefore = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
+  const reconnectPlayer = seatPlayers[0];
+  reconnectPlayer.socket.disconnect();
+  const finalReconnect = io(base, { auth: { token: reconnectPlayer.token }, transports: ['websocket'] });
+  sockets.push(finalReconnect);
+  const connectFinal = waitFor(finalReconnect, 'connect');
+  const readyFinal = waitFor(finalReconnect, 'lobby:ready');
+  await connectFinal;
+  await readyFinal;
+  const gameFinal = waitFor(finalReconnect, 'game:state');
+  const joinedFinal = waitFor(finalReconnect, 'room:joined');
+  finalReconnect.emit('room:join', code);
+  await joinedFinal;
+  assert.equal((await gameFinal).phase, 'finished');
+  const walletAfter = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
+  assert.deepEqual(walletAfter, walletBefore, 'A second reconnect must not repeat the winner payout');
 });
