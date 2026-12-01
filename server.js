@@ -33,6 +33,7 @@ const readUsers = () => {
   const users = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
   if (!users[SYSTEM_KEY] || typeof users[SYSTEM_KEY] !== 'object') users[SYSTEM_KEY] = {};
   if (!users[SYSTEM_KEY].matches || typeof users[SYSTEM_KEY].matches !== 'object') users[SYSTEM_KEY].matches = {};
+  if (!Array.isArray(users[SYSTEM_KEY].adminActions)) users[SYSTEM_KEY].adminActions = [];
   return users;
 };
 const writeUsers = users => {
@@ -240,7 +241,7 @@ app.post('/api/register', authLimiter, async (req, res) => {
   const users = readUsers();
   const key = username.toLocaleLowerCase();
   if (users[key]) return res.status(409).json({ error: 'Это имя уже занято.' });
-  users[key] = { username, passwordHash: await bcrypt.hash(password, 12), chips: 1000, createdAt: new Date().toISOString() };
+  users[key] = { username, passwordHash: await bcrypt.hash(password, 12), chips: 1000, banned: false, createdAt: new Date().toISOString() };
   writeUsers(users);
   res.json({ token: issueToken(username), username });
 });
@@ -250,6 +251,7 @@ app.post('/api/login', authLimiter, async (req, res) => {
   const users = readUsers();
   const user = users[username.toLocaleLowerCase()];
   if (!user || typeof password !== 'string' || !await bcrypt.compare(password, user.passwordHash)) return res.status(401).json({ error: 'Неверное имя или пароль.' });
+  if (user.banned) return res.status(403).json({ error: 'Этот аккаунт заблокирован главным администратором.' });
   if (!Number.isSafeInteger(user.chips) || user.chips < 0) { user.chips = 1000; writeUsers(users); }
   res.json({ token: issueToken(user.username), username: user.username });
 });
@@ -296,10 +298,91 @@ function requireAdmin(req, res, next) {
 app.post('/api/admin/login', authLimiter, (req, res) => {
   const configured = process.env.ADMIN_PASSWORD;
   if (!configured) return res.status(503).json({ error: 'На сервере не задан ADMIN_PASSWORD. Настройте его в переменных окружения хостинга.' });
-  if (typeof req.body.password !== 'string' || req.body.password.length > 200 || req.body.password !== configured)
+  const supplied = Buffer.from(typeof req.body.password === 'string' ? req.body.password : '');
+  const expected = Buffer.from(configured);
+  if (supplied.length > 200 || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected))
     return res.status(401).json({ error: 'Неверный пароль администратора.' });
   const token = jwt.sign({ sub: 'main-admin', role: 'admin' }, JWT_SECRET, { expiresIn: '12h' });
-  res.json({ token });
+  res.set('Cache-Control', 'no-store').json({ token });
+});
+app.get('/api/admin/overview', requireAdmin, (_req, res) => {
+  try {
+    const users = readUsers();
+    const players = Object.entries(users)
+      .filter(([key, user]) => key !== SYSTEM_KEY && user && typeof user === 'object' && typeof user.passwordHash === 'string')
+      .map(([, user]) => ({
+        username: user.username,
+        chips: Number.isSafeInteger(user.chips) ? user.chips : 0,
+        createdAt: user.createdAt || null,
+        banned: !!user.banned,
+        online: socketsByUser.has(user.username)
+      }))
+      .sort((a, b) => a.username.localeCompare(b.username));
+    res.set('Cache-Control', 'no-store').json({
+      onlineCount: players.filter(p => p.online).length,
+      playerCount: players.length,
+      roomCount: rooms.size,
+      rooms: [...rooms.values()].map(publicRoom),
+      players,
+      recentActions: users[SYSTEM_KEY].adminActions.slice(-30).reverse()
+    });
+  } catch (_e) { res.status(500).json({ error: 'Не удалось загрузить состояние сервера.' }); }
+});
+app.put('/api/admin/users/:username/ban', requireAdmin, (req, res) => {
+  const username = cleanName(req.params.username);
+  const users = readUsers();
+  const key = username.toLocaleLowerCase();
+  const user = users[key];
+  if (!user || typeof user.passwordHash !== 'string') return res.status(404).json({ error: 'Игрок не найден.' });
+  if (typeof req.body.banned !== 'boolean') return res.status(400).json({ error: 'Укажи banned: true или false.' });
+  user.banned = req.body.banned;
+  users[SYSTEM_KEY].adminActions.push({ type: user.banned ? 'player_banned' : 'player_unbanned', username: user.username, at: new Date().toISOString() });
+  users[SYSTEM_KEY].adminActions = users[SYSTEM_KEY].adminActions.slice(-200);
+  writeUsers(users);
+  if (user.banned) {
+    const sid = socketsByUser.get(user.username);
+    const client = sid && io.sockets.sockets.get(sid);
+    if (client) {
+      client.emit('app:error', 'Аккаунт заблокирован главным администратором.');
+      client.disconnect(true);
+    }
+  }
+  res.json({ ok: true, username: user.username, banned: user.banned });
+});
+app.put('/api/admin/users/:username/chips', requireAdmin, (req, res) => {
+  const username = cleanName(req.params.username);
+  const users = readUsers();
+  const key = username.toLocaleLowerCase();
+  const user = users[key];
+  if (!user || typeof user.passwordHash !== 'string') return res.status(404).json({ error: 'Игрок не найден.' });
+  const chips = Number(req.body.chips);
+  const reason = typeof req.body.reason === 'string' ? req.body.reason.trim().slice(0, 120) : '';
+  if (!Number.isSafeInteger(chips) || chips < 0 || chips > 1000000000) return res.status(400).json({ error: 'Баланс должен быть целым числом от 0 до 1 000 000 000.' });
+  if (reason.length < 3) return res.status(400).json({ error: 'Укажи причину изменения баланса (не менее 3 символов).' });
+  const previous = Number.isSafeInteger(user.chips) ? user.chips : 0;
+  user.chips = chips;
+  users[SYSTEM_KEY].adminActions.push({ type: 'wallet_adjustment', username: user.username, previous, chips, reason, at: new Date().toISOString() });
+  users[SYSTEM_KEY].adminActions = users[SYSTEM_KEY].adminActions.slice(-200);
+  writeUsers(users);
+  emitWallet(user.username);
+  res.json({ ok: true, username: user.username, previous, chips });
+});
+app.delete('/api/admin/rooms/:code', requireAdmin, (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  const room = rooms.get(code);
+  if (!room) return res.status(404).json({ error: 'Комната не найдена.' });
+  io.to(code).emit('app:error', 'Комната закрыта главным администратором.');
+  for (const player of room.players) {
+    const sid = socketsByUser.get(player.username);
+    const client = sid && io.sockets.sockets.get(sid);
+    if (client && client.data.roomCode === code) {
+      client.leave(code);
+      client.data.roomCode = null;
+    }
+  }
+  rooms.delete(code);
+  io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+  res.json({ ok: true, code });
 });
 app.get('/api/admin/music', requireAdmin, (_req, res) => {
   const tracks = fs.readdirSync(MUSIC_DIR, { withFileTypes: true })
@@ -356,7 +439,10 @@ io.use((socket, next) => {
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (!token) return next(new Error('Требуется вход в аккаунт.'));
     const payload = jwt.verify(token, JWT_SECRET);
-    socket.user = { username: payload.sub };
+    const users = readUsers();
+    const account = users[String(payload.sub || '').toLocaleLowerCase()];
+    if (!account || account.banned) return next(new Error(account ? 'Аккаунт заблокирован.' : 'Аккаунт не найден.'));
+    socket.user = { username: account.username };
     next();
   } catch (_e) { next(new Error('Сессия истекла. Войдите снова.')); }
 });
