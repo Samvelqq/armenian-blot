@@ -76,6 +76,8 @@ app.use('/admin', express.static(path.join(__dirname, 'admin')));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: allowedOrigin ? allowedOrigin.split(',').map(x => x.trim()) : false, credentials: true } });
 const rooms = new Map();
+const tournaments = new Map();
+let tournamentSequence = 0;
 const socketsByUser = new Map();
 
 function cleanName(value) {
@@ -85,7 +87,95 @@ function issueToken(username) {
   return jwt.sign({ sub: username }, JWT_SECRET, { expiresIn: '7d' });
 }
 function publicRoom(room) {
-  return { code: room.code, host: room.host, matchmaking: !!room.matchmaking, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+  return { code: room.code, host: room.host, matchmaking: !!room.matchmaking, tournament: !!room.tournamentId, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+}
+function publicTournament(tournament) {
+  return {
+    id: tournament.id,
+    title: tournament.title,
+    format: 'Бесплатный матч 2×2 · 4 игрока',
+    status: tournament.status,
+    participants: tournament.participants.slice(),
+    roomCode: tournament.roomCode || null,
+    champions: (tournament.champions || []).slice(),
+    runnerUp: (tournament.runnerUp || []).slice(),
+    score: tournament.score || null,
+    createdAt: tournament.createdAt,
+    finishedAt: tournament.finishedAt || null
+  };
+}
+function tournamentList() {
+  return [...tournaments.values()].slice(-12).reverse().map(publicTournament);
+}
+function broadcastTournaments() {
+  io.emit('tournaments:update', tournamentList());
+}
+function removeTournamentRegistration(username) {
+  let changed = false;
+  for (const tournament of tournaments.values()) {
+    if (tournament.status !== 'registration') continue;
+    const updated = tournament.participants.filter(name => name !== username);
+    if (updated.length !== tournament.participants.length) {
+      tournament.participants = updated;
+      changed = true;
+    }
+  }
+  if (changed) broadcastTournaments();
+}
+function startTournamentMatch(tournament) {
+  if (!tournament || tournament.status !== 'registration' || tournament.participants.length !== 4) return false;
+  const connectedPlayers = tournament.participants.map(username => {
+    const sid = socketsByUser.get(username);
+    const client = sid && io.sockets.sockets.get(sid);
+    return client && client.connected ? { username, socket: client } : null;
+  });
+  if (connectedPlayers.some(player => !player)) {
+    tournament.participants = connectedPlayers.filter(Boolean).map(player => player.username);
+    broadcastTournaments();
+    return false;
+  }
+  let code;
+  do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
+  const room = {
+    code,
+    host: connectedPlayers[0].username,
+    tournamentId: tournament.id,
+    freeEntry: true,
+    dealer: -1,
+    scores: [0, 0],
+    game: null,
+    players: connectedPlayers.map((player, seat) => ({ username: player.username, seat, connected: true }))
+  };
+  rooms.set(code, room);
+  tournament.status = 'in_progress';
+  tournament.roomCode = code;
+  for (const player of connectedPlayers) {
+    player.socket.join(code);
+    player.socket.data.roomCode = code;
+    player.socket.emit('room:joined', publicRoom(room));
+  }
+  room.game = makeRoomGame(room);
+  room.dealer = room.game.dealer;
+  broadcastGame(room);
+  io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+  broadcastTournaments();
+  return true;
+}
+function finishTournamentMatch(room) {
+  if (!room.tournamentId || !room.game || room.game.phase !== 'finished') return;
+  const tournament = tournaments.get(room.tournamentId);
+  if (!tournament || tournament.status === 'completed') return;
+  const scores = room.game.scores || [0, 0];
+  const winnerTeam = scores[0] === scores[1] ? -1 : (scores[0] > scores[1] ? 0 : 1);
+  tournament.status = 'completed';
+  tournament.score = scores.slice();
+  tournament.champions = winnerTeam < 0 ? [] : room.players.filter(player => player.seat % 2 === winnerTeam).map(player => player.username);
+  tournament.runnerUp = winnerTeam < 0 ? room.players.map(player => player.username) : room.players.filter(player => player.seat % 2 !== winnerTeam).map(player => player.username);
+  tournament.finishedAt = new Date().toISOString();
+  const result = publicTournament(tournament);
+  io.to(room.code).emit('tournament:result', result);
+  broadcastTournaments();
+  while (tournaments.size > 30) tournaments.delete(tournaments.keys().next().value);
 }
 function getUserRecord(username) {
   const users = readUsers();
@@ -457,9 +547,37 @@ io.on('connection', socket => {
     }
   }
   socketsByUser.set(socket.user.username, socket.id);
-  socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom), chips: (() => { const { user } = getUserRecord(socket.user.username); return user.chips; })() });
+  socket.emit('lobby:ready', { username: socket.user.username, rooms: [...rooms.values()].map(publicRoom), tournaments: tournamentList(), chips: (() => { const { user } = getUserRecord(socket.user.username); return user.chips; })() });
+  socket.on('tournaments:list', () => socket.emit('tournaments:list', tournamentList()));
+  socket.on('tournament:join', () => {
+    const username = socket.user.username;
+    if ([...tournaments.values()].some(t => t.status === 'in_progress' && t.participants.includes(username))) return socket.emit('app:error', 'Ты уже участвуешь в турнирном матче.');
+    const existing = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.includes(username));
+    if (existing) return socket.emit('tournament:state', publicTournament(existing));
+    removeTournamentRegistration(username);
+    let tournament = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.length < 4);
+    if (!tournament) {
+      const id = crypto.randomUUID();
+      tournament = { id, title: 'Мини-турнир #' + (++tournamentSequence), status: 'registration', participants: [], createdAt: new Date().toISOString(), champions: [], runnerUp: [] };
+      tournaments.set(id, tournament);
+    }
+    leaveRoom(socket);
+    tournament.participants.push(username);
+    socket.emit('tournament:state', publicTournament(tournament));
+    broadcastTournaments();
+    if (tournament.participants.length === 4) startTournamentMatch(tournament);
+  });
+  socket.on('tournament:leave', () => {
+    const username = socket.user.username;
+    const tournament = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.includes(username));
+    if (!tournament) return socket.emit('app:error', 'Нет ожидающей турнирной регистрации для выхода.');
+    tournament.participants = tournament.participants.filter(name => name !== username);
+    socket.emit('tournament:left', publicTournament(tournament));
+    broadcastTournaments();
+  });
 
   socket.on('room:create', () => {
+    removeTournamentRegistration(socket.user.username);
     leaveRoom(socket);
     let code;
     do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
@@ -471,6 +589,7 @@ io.on('connection', socket => {
   });
 
   socket.on('room:join', rawCode => {
+    removeTournamentRegistration(socket.user.username);
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
     leaveRoom(socket);
     const room = rooms.get(code);
@@ -509,7 +628,7 @@ io.on('connection', socket => {
     if (!room || !room.game) return socket.emit('app:error', 'В комнате ещё не началась раздача.');
     const player = room.players.find(p => p.username === socket.user.username);
     if (!player) return socket.emit('app:error', 'Ты не занимаешь место за этим столом.');
-    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); settleMatch(room); broadcastGame(room); }
+    try { BlotOnline.act(room.game, player.seat, action || {}); room.scores = room.game.scores.slice(); settleMatch(room); finishTournamentMatch(room); broadcastGame(room); }
     catch (e) { socket.emit('app:error', e.message || 'Недопустимый ход.'); }
   });
   socket.on('game:next', () => {
@@ -519,6 +638,7 @@ io.on('connection', socket => {
     room.game = makeRoomGame(room); room.dealer = room.game.dealer; broadcastGame(room);
   });
   socket.on('matchmaking:join', () => {
+    removeTournamentRegistration(socket.user.username);
     leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
     let room = [...rooms.values()].find(r => r.matchmaking && !r.game && r.players.length < 4);
@@ -538,7 +658,7 @@ io.on('connection', socket => {
     } else if (room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
-  socket.on('disconnect', () => { leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
+  socket.on('disconnect', () => { leaveRoom(socket); removeTournamentRegistration(socket.user.username); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
 });
 
 server.listen(PORT, () => console.log(`Armenian Blot Online listening on :${PORT}`));
