@@ -757,6 +757,10 @@ io.on('connection', socket => {
   socket.on('tournaments:list', () => socket.emit('tournaments:list', tournamentList()));
   socket.on('tournament:join', () => {
     const username = socket.user.username;
+    const activeRoom = getRoomForSocket(socket);
+    if (activeRoom && activeRoom.game && activeRoom.game.phase !== 'finished') {
+      return socket.emit('app:error', 'Сначала заверши текущую партию. После её завершения сможешь записаться в турнир.');
+    }
     if ([...tournaments.values()].some(t => t.status === 'in_progress' && t.participants.includes(username))) return socket.emit('app:error', 'Ты уже участвуешь в турнирном матче.');
     const existing = [...tournaments.values()].find(t => t.status === 'registration' && t.participants.includes(username));
     if (existing) return socket.emit('tournament:state', publicTournament(existing));
