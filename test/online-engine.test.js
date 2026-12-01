@@ -344,8 +344,8 @@ test('online lobby renders safe server announcements and refreshes on admin upda
 
 test('online client returns players to tournament results after completion or cancellation',()=>{
  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
- assert.match(html,/socket\.on\('tournament:result',d=>\{[^}]*show\('tournamentsPanel'\)/);
- assert.match(html,/socket\.on\('tournament:cancelled',d=>\{[^}]*show\('tournamentsPanel'\)/);
+ assert.match(html,/socket\.on\('tournament:result',d=>\{[^}]*localStorage\.removeItem\('ab_room'\)[^}]*show\('tournamentsPanel'\)/);
+ assert.match(html,/socket\.on\('tournament:cancelled',d=>\{[^}]*localStorage\.removeItem\('ab_room'\)[^}]*show\('tournamentsPanel'\)/);
 });
 
 test('admin rule controls are connected to load and save logic',()=>{
