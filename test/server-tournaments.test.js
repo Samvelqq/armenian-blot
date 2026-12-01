@@ -47,8 +47,73 @@ async function waitHealth(url, child) {
   }
   throw new Error('Server did not become healthy');
 }
+function collectFinalStates(players, knownSemiFinalists) {
+  return new Promise((resolve, reject) => {
+    const states = new Map();
+    const handlers = [];
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timed out waiting for all four final game states'));
+    }, 20000);
+    function cleanup() {
+      clearTimeout(timer);
+      for (const [socket, handler] of handlers) socket.off('game:state', handler);
+    }
+    for (const player of players) {
+      const handler = state => {
+        if (state.phase !== 'bazaar' || !Array.isArray(state.players) ||
+            !state.players.some(item => knownSemiFinalists.includes(item.username))) return;
+        states.set(player.username, state);
+        if (states.size === 4) {
+          cleanup();
+          resolve(states);
+        }
+      };
+      handlers.push([player.socket, handler]);
+      player.socket.on('game:state', handler);
+    }
+  });
+}
 
-test('free four-player tournament auto-starts, completes, announces champions and does not charge chips', async t => {
+async function playMatch(matchPlayers, initialStates) {
+  let states = initialStates.slice();
+  async function sendAction(seat, action) {
+    const pending = matchPlayers.map(player => event(player.socket, 'game:state', 15000));
+    matchPlayers[seat].socket.emit('game:action', action);
+    states = await Promise.all(pending);
+  }
+  async function nextDeal() {
+    const pending = matchPlayers.map(player => event(player.socket, 'game:state', 15000));
+    matchPlayers[0].socket.emit('game:next');
+    states = await Promise.all(pending);
+  }
+
+  let actions = 0;
+  while (states[0].phase !== 'finished' && actions < 600) {
+    const game = states[0];
+    if (game.phase === 'bazaar') {
+      await sendAction(game.turn, game.bid === 0
+        ? { type: 'bid', level: 8, trump: '♠' }
+        : { type: 'pass' });
+    } else if (game.phase === 'play') {
+      const seat = game.turn;
+      const partial = { hands: [[], [], [], []], trick: game.trick, boy: game.boy, trump: game.trump };
+      partial.hands[seat] = states[seat].hand;
+      const legal = Engine.legalCards(partial, seat);
+      assert.ok(legal.length > 0, 'The active tournament player must have a legal card');
+      await sendAction(seat, { type: 'play', card: legal[0] });
+    } else if (game.phase === 'roundEnd' || game.phase === 'redeal') {
+      await nextDeal();
+    } else {
+      throw new Error('Unexpected tournament game phase: ' + game.phase);
+    }
+    actions++;
+  }
+  assert.equal(states[0].phase, 'finished', 'Tournament match must finish at the configured score');
+  return states;
+}
+
+test('eight-player tournament runs two semifinals and a final, announces champions, and never charges chips', { timeout: 120000 }, async t => {
   const port = await freePort();
   const base = 'http://127.0.0.1:' + port;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-tournament-'));
@@ -80,7 +145,7 @@ test('free four-player tournament auto-starts, completes, announces champions an
   await waitHealth(base, child);
 
   const players = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     const username = 'cup' + i + '_' + Date.now();
     const response = await fetch(base + '/api/register', {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -93,85 +158,103 @@ test('free four-player tournament auto-starts, completes, announces champions an
     const ready = event(socket, 'lobby:ready');
     await event(socket, 'connect');
     await ready;
-    players.push({ username, token: account.token, socket });
+    players.push({ username: account.username, token: account.token, socket });
   }
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 7; i++) {
     const state = event(players[i].socket, 'tournament:state');
     players[i].socket.emit('tournament:join');
-    const tState = await state;
-    assert.equal(tState.status, 'registration');
-    assert.equal(tState.participants.length, i + 1);
+    const tournamentState = await state;
+    assert.equal(tournamentState.status, 'registration');
+    assert.equal(tournamentState.participants.length, i + 1);
+    assert.equal(tournamentState.format.includes('8 игроков'), true);
   }
 
-  const roomJoined = players.map(p => event(p.socket, 'room:joined', 15000));
-  const gameStates = players.map(p => event(p.socket, 'game:state', 15000));
-  const fourthState = event(players[3].socket, 'tournament:state');
-  const tournamentStarted = eventWhere(players[3].socket, 'tournaments:update',
-    list => list.some(item => item.status === 'in_progress' && item.participants.includes(players[3].username)));
-  players[3].socket.emit('tournament:join');
-  const registration = await fourthState;
-  assert.equal(registration.participants.length, 4);
-  const startedList = await tournamentStarted;
-  const tournament = startedList.find(item => item.participants.includes(players[3].username) && item.status === 'in_progress');
-  assert.ok(tournament, 'The fourth participant must trigger an in-progress tournament');
-  const rooms = await Promise.all(roomJoined);
-  const statesByPlayer = await Promise.all(gameStates);
-  assert.ok(rooms.every(r => r.tournament === true && r.code === rooms[0].code));
-  assert.ok(statesByPlayer.every(g => g.phase === 'bazaar' && g.hand.length === 8));
+  const roomJoinPromises = players.map(player => event(player.socket, 'room:joined', 20000));
+  const initialGameStates = players.map(player => event(player.socket, 'game:state', 20000));
+  const inProgressUpdate = eventWhere(players[7].socket, 'tournaments:update',
+    list => list.some(item => item.status === 'in_progress' && item.participants.length === 8));
+  const lastRegistration = event(players[7].socket, 'tournament:state');
+  players[7].socket.emit('tournament:join');
+  const registration = await lastRegistration;
+  assert.equal(registration.participants.length, 8);
+  const startedList = await inProgressUpdate;
+  const startedTournament = startedList.find(item => item.participants.length === 8 && item.status === 'in_progress');
+  assert.equal(startedTournament.rounds[0].matches.length, 2);
+  assert.equal(startedTournament.rounds[1].matches.length, 0);
 
-  for (const p of players) {
-    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
-    assert.equal(me.chips, 1000, 'Free tournaments must not charge the standard match entry fee');
+  const initialRooms = await Promise.all(roomJoinPromises);
+  const allInitialStates = await Promise.all(initialGameStates);
+  const firstRoomCode = initialRooms[0].code;
+  const secondRoomCode = initialRooms.find(room => room.code !== firstRoomCode).code;
+  assert.ok(initialRooms.slice(0, 4).every(room => room.code === firstRoomCode));
+  assert.ok(initialRooms.slice(4, 8).every(room => room.code === secondRoomCode));
+  assert.notEqual(firstRoomCode, secondRoomCode);
+  assert.ok(initialRooms.every(room => room.tournament === true));
+  assert.ok(allInitialStates.every(game => game.phase === 'bazaar' && game.hand.length === 8));
+
+  for (const player of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + player.token } })).json();
+    assert.equal(wallet.chips, 1000, 'Free tournaments must not charge the standard match entry fee');
   }
 
-  // Play a full real Socket.IO match to completion.
-  let states = statesByPlayer;
-  const results = players.map(p => event(p.socket, 'tournament:result', 120000));
-  async function sendAction(seat, action) {
-    const pending = players.map(p => event(p.socket, 'game:state', 15000));
-    players[seat].socket.emit('game:action', action);
-    states = await Promise.all(pending);
+  const firstMatchPlayers = players.slice(0, 4);
+  const firstMatchStates = allInitialStates.slice(0, 4);
+  const firstFinalStates = await playMatch(firstMatchPlayers, firstMatchStates);
+  const semifinalOneScores = firstFinalStates[0].scores;
+  const semifinalOneWinner = semifinalOneScores[0] === semifinalOneScores[1]
+    ? (firstFinalStates[0].tricks[0] === firstFinalStates[0].tricks[1] ? -1 : (firstFinalStates[0].tricks[0] > firstFinalStates[0].tricks[1] ? 0 : 1))
+    : (semifinalOneScores[0] > semifinalOneScores[1] ? 0 : 1);
+  assert.notEqual(semifinalOneWinner, -1, 'Semifinal one must have a decisive result');
+  const semifinalOneWinners = firstMatchPlayers.filter((player, seat) => seat % 2 === semifinalOneWinner).map(player => player.username);
+
+  // The final-room listeners are registered after semifinal one has ended,
+  // so only the future final can contain a semifinal-one winner.
+  const finalStatesPromise = collectFinalStates(players, semifinalOneWinners);
+  const finalRoomPromises = players.map(player => eventWhere(player.socket, 'room:joined',
+    room => room.tournament === true && room.code !== firstRoomCode && room.code !== secondRoomCode, 30000));
+  const finalResults = players.map(player => event(player.socket, 'tournament:result', 120000));
+
+  const secondMatchPlayers = players.slice(4, 8);
+  const secondMatchStates = allInitialStates.slice(4, 8);
+  const secondFinalStates = await playMatch(secondMatchPlayers, secondMatchStates);
+  const semifinalTwoScores = secondFinalStates[0].scores;
+  const semifinalTwoWinner = semifinalTwoScores[0] === semifinalTwoScores[1]
+    ? (secondFinalStates[0].tricks[0] === secondFinalStates[0].tricks[1] ? -1 : (secondFinalStates[0].tricks[0] > secondFinalStates[0].tricks[1] ? 0 : 1))
+    : (semifinalTwoScores[0] > semifinalTwoScores[1] ? 0 : 1);
+  assert.notEqual(semifinalTwoWinner, -1, 'Semifinal two must have a decisive result');
+
+  const finalRoomEvents = await Promise.all(finalRoomPromises);
+  const finalStatesByUser = await finalStatesPromise;
+  const finalRoom = finalRoomEvents.find(Boolean);
+  assert.ok(finalRoom && finalRoom.players.length === 4);
+  const byUsername = new Map(players.map(player => [player.username, player]));
+  const finalPlayers = Array(4);
+  const finalInitialStates = Array(4);
+  for (const member of finalRoom.players) {
+    finalPlayers[member.seat] = byUsername.get(member.username);
+    finalInitialStates[member.seat] = finalStatesByUser.get(member.username);
   }
-  async function nextDeal() {
-    const pending = players.map(p => event(p.socket, 'game:state', 15000));
-    players[0].socket.emit('game:next');
-    states = await Promise.all(pending);
-  }
-  let actions = 0;
-  while (states[0].phase !== 'finished' && actions < 600) {
-    const game = states[0];
-    if (game.phase === 'bazaar') {
-      await sendAction(game.turn, game.bid === 0
-        ? { type: 'bid', level: 8, trump: '♠' }
-        : { type: 'pass' });
-    } else if (game.phase === 'play') {
-      const seat = game.turn;
-      const partial = { hands: [[], [], [], []], trick: game.trick, boy: game.boy, trump: game.trump };
-      partial.hands[seat] = states[seat].hand;
-      const legal = Engine.legalCards(partial, seat);
-      assert.ok(legal.length > 0);
-      await sendAction(seat, { type: 'play', card: legal[0] });
-    } else if (game.phase === 'roundEnd' || game.phase === 'redeal') {
-      await nextDeal();
-    } else {
-      throw new Error('Unexpected tournament game phase: ' + game.phase);
-    }
-    actions++;
-  }
-  assert.equal(states[0].phase, 'finished');
-  const finalScores = states[0].scores;
-  const winnerTeam = finalScores[0] === finalScores[1] ? -1 : (finalScores[0] > finalScores[1] ? 0 : 1);
-  const notices = await Promise.all(results);
-  assert.ok(notices.every(r => r.status === 'completed'));
-  if (winnerTeam >= 0) {
-    const expected = players.filter((p, seat) => seat % 2 === winnerTeam).map(p => p.username);
-    assert.deepEqual(notices[0].champions.sort(), expected.sort());
-  } else {
-    assert.deepEqual(notices[0].champions, []);
-  }
-  for (const p of players) {
-    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
-    assert.equal(me.chips, 1000, 'Tournament completion must not alter wallet balances');
+  assert.ok(finalPlayers.every(Boolean));
+  assert.ok(finalInitialStates.every(Boolean));
+  assert.equal(finalInitialStates.every(game => game.phase === 'bazaar'), true);
+
+  const finalCompletedStates = await playMatch(finalPlayers, finalInitialStates);
+  const finalScores = finalCompletedStates[0].scores;
+  const finalWinnerTeam = finalScores[0] === finalScores[1]
+    ? (finalCompletedStates[0].tricks[0] === finalCompletedStates[0].tricks[1] ? -1 : (finalCompletedStates[0].tricks[0] > finalCompletedStates[0].tricks[1] ? 0 : 1))
+    : (finalScores[0] > finalScores[1] ? 0 : 1);
+  assert.notEqual(finalWinnerTeam, -1, 'Final must have a decisive result');
+  const expectedChampions = finalPlayers.filter((player, seat) => seat % 2 === finalWinnerTeam).map(player => player.username).sort();
+
+  const results = await Promise.all(finalResults);
+  assert.ok(results.every(result => result.status === 'completed'));
+  assert.ok(results.every(result => result.rounds[0].matches.every(match => match.status === 'completed')));
+  assert.equal(results[0].rounds[1].matches[0].status, 'completed');
+  assert.deepEqual(results[0].champions.sort(), expectedChampions);
+
+  for (const player of players) {
+    const wallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + player.token } })).json();
+    assert.equal(wallet.chips, 1000, 'Tournament rounds and final must not change wallet balances');
   }
 });
