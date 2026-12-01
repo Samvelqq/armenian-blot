@@ -65,6 +65,7 @@ test('quick matchmaking automatically starts a deal for four separate online cli
     stdio: ['ignore', 'pipe', 'pipe']
   });
   const clients = [];
+  const clientIndexByUsername = new Map();
   let stderr = '';
   child.stderr.on('data', chunk => { stderr += chunk.toString(); });
 
@@ -74,6 +75,7 @@ test('quick matchmaking automatically starts a deal for four separate online cli
 
     for (let i = 0; i < 4; i++) {
       const username = 'smoke' + process.pid + '_' + i;
+      clientIndexByUsername.set(username, i);
       const response = await fetch(baseUrl + '/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -96,7 +98,15 @@ test('quick matchmaking automatically starts a deal for four separate online cli
     assert.ok(joinedRooms.every(joined => joined.code === room.code), 'All four quick-match clients must join the same room.');
     assert.equal(room.matchmaking, true);
 
-    const gameStates = await Promise.all(stateEvents);
+    const gameStatesByClient = await Promise.all(stateEvents);
+    const clientBySeat = Array(4);
+    const gameStates = Array(4);
+    for (const player of room.players) {
+      const clientIndex = clientIndexByUsername.get(player.username);
+      assert.notEqual(clientIndex, undefined, 'Every occupied seat must map to a connected client');
+      clientBySeat[player.seat] = clients[clientIndex];
+      gameStates[player.seat] = gameStatesByClient[clientIndex];
+    }
 
     assert.equal(gameStates.length, 4);
     for (const state of gameStates) {
@@ -129,16 +139,17 @@ test('quick matchmaking automatically starts a deal for four separate online cli
 
     // The original four players can still send actions after a fifth player is rejected.
     const before = gameStates[0].revision;
-    const actionError = event(clients[1], 'app:error');
-    clients[1].emit('game:action', { type: 'play', card: { s: '♠', r: '7' } });
+    const wrongSeat = (gameStates[0].turn + 1) % 4;
+    const actionError = event(clientBySeat[wrongSeat], 'app:error');
+    clientBySeat[wrongSeat].emit('game:action', { type: 'play', card: { s: '♠', r: '7' } });
     const errorText = await actionError;
     assert.match(errorText, /Сейчас ход другого игрока|Нельзя ходить|Этой карты нет/i);
     assert.ok(before >= 1, 'Started game must have a valid revision.');
 
     // Play a complete round through Socket.IO, not by calling the engine directly.
     async function sendAction(seat, action) {
-      const pending = clients.slice(0, 4).map(client => event(client, 'game:state'));
-      clients[seat].emit('game:action', action);
+      const pending = clientBySeat.map(client => event(client, 'game:state'));
+      clientBySeat[seat].emit('game:action', action);
       return Promise.all(pending);
     }
 
@@ -176,8 +187,10 @@ test('quick matchmaking automatically starts a deal for four separate online cli
 
     // The host can start the next deal and the accumulated score is preserved.
     const previousScores = states[0].scores.slice();
-    const nextDealPending = clients.slice(0, 4).map(client => event(client, 'game:state'));
-    clients[0].emit('game:next');
+    const nextDealPending = clientBySeat.map(client => event(client, 'game:state'));
+    const hostClientIndex = clientIndexByUsername.get(room.host);
+    assert.notEqual(hostClientIndex, undefined, 'Room host must map to an authenticated client');
+    clients[hostClientIndex].emit('game:next');
     states = await Promise.all(nextDealPending);
     assert.equal(states[0].phase, 'bazaar');
     assert.deepEqual(states[0].scores, previousScores);
