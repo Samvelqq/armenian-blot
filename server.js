@@ -215,6 +215,12 @@ function startTournamentBracket(tournament) {
     tournament.status = 'cancelled';
     tournament.cancelReason = 'Не удалось подключить всех восьмерых участников. Турнир отменён.';
     tournament.finishedAt = new Date().toISOString();
+    const result = publicTournament(tournament);
+    for (const username of tournament.participants) {
+      const sid = socketsByUser.get(username);
+      if (sid) io.to(sid).emit('tournament:cancelled', result);
+    }
+    closeTournamentRooms(tournament.id, tournament.cancelReason);
     broadcastTournaments();
     return false;
   }
@@ -241,11 +247,12 @@ function finishTournamentMatch(room) {
     tournament.finishedAt = new Date().toISOString();
     match.status = 'draw';
     match.score = scores.slice();
-    io.to(room.code).emit('tournament:cancelled', publicTournament(tournament));
+    const result = publicTournament(tournament);
     for (const username of tournament.participants) {
       const sid = socketsByUser.get(username);
-      if (sid) io.to(sid).emit('tournament:cancelled', publicTournament(tournament));
+      if (sid) io.to(sid).emit('tournament:cancelled', result);
     }
+    closeTournamentRooms(tournament.id, tournament.cancelReason);
     broadcastTournaments();
     return;
   }
