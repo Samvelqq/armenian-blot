@@ -85,10 +85,19 @@ function chargeMatchEntry(room) {
   });
   const poor = records.filter(x => x.user.chips < 100);
   if (poor.length) {
+    const poorNames = new Set(poor.map(x => x.username));
     for (const p of poor) {
       const sid = socketsByUser.get(p.username);
-      if (sid) io.to(sid).emit('app:error', 'Недостаточно фишек. Для входа в партию нужно 100 фишек.');
+      const client = sid && io.sockets.sockets.get(sid);
+      if (client) {
+        client.emit('app:error', 'Недостаточно фишек. Для входа в партию нужно 100 фишек.');
+        client.leave(room.code);
+        client.data.roomCode = null;
+      }
     }
+    room.players = room.players.filter(p => !poorNames.has(p.username));
+    io.to(room.code).emit('room:update', publicRoom(room));
+    io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
     return false;
   }
   for (const x of records) x.user.chips -= 100;
