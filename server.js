@@ -282,7 +282,7 @@ function finishTournamentMatch(room) {
       const sid = socketsByUser.get(username);
       if (sid) io.to(sid).emit('tournament:result', result);
     }
-    closeTournamentRooms(tournament.id, 'Турнир завершён. Ты можешь вернуться в главное меню.');
+    closeTournamentRooms(tournament.id, null);
     while (tournaments.size > 30) tournaments.delete(tournaments.keys().next().value);
   }
   broadcastTournaments();
