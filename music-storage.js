@@ -215,28 +215,70 @@ async function upload(file) {
   };
 }
 
-async function open(name) {
+function parseByteRange(header, totalSize) {
+  if (!header) return null;
+  const match = /^bytes=(\\d*)-(\\d*)$/.exec(String(header).trim());
+  if (!match || totalSize <= 0) return { invalid: true, totalSize };
+  let start;
+  let end;
+  if (!match[1]) {
+    const suffixLength = Number(match[2]);
+    if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) return { invalid: true, totalSize };
+    start = Math.max(0, totalSize - suffixLength);
+    end = totalSize - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] ? Number(match[2]) : totalSize - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= totalSize) {
+      return { invalid: true, totalSize };
+    }
+    end = Math.min(end, totalSize - 1);
+  }
+  return {
+    start,
+    end,
+    length: end - start + 1,
+    contentRange: 'bytes ' + start + '-' + end + '/' + totalSize
+  };
+}
+
+async function open(name, rangeHeader = '') {
   if (!safeName(name)) return null;
   if (mode === 's3') {
     try {
-      const result = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: PREFIX + name }));
+      const result = await s3.send(new GetObjectCommand({
+        Bucket: bucket,
+        Key: PREFIX + name,
+        Range: rangeHeader || undefined
+      }));
       return {
         body: result.Body,
         contentType: result.ContentType || MIME_BY_EXTENSION[path.extname(name).toLowerCase()] || 'application/octet-stream',
-        size: Number(result.ContentLength || 0)
+        size: Number(result.ContentLength || 0),
+        statusCode: result.ContentRange ? 206 : 200,
+        contentRange: result.ContentRange || null
       };
     } catch (error) {
       if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) return null;
+      if (error.$metadata?.httpStatusCode === 416) {
+        const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: PREFIX + name }));
+        return { invalidRange: true, totalSize: Number(head.ContentLength || 0) };
+      }
       throw error;
     }
   }
 
   const target = path.join(musicDir, name);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return null;
+  const totalSize = fs.statSync(target).size;
+  const range = parseByteRange(rangeHeader, totalSize);
+  if (range && range.invalid) return { invalidRange: true, totalSize };
   return {
-    body: fs.createReadStream(target),
+    body: fs.createReadStream(target, range ? { start: range.start, end: range.end } : undefined),
     contentType: MIME_BY_EXTENSION[path.extname(name).toLowerCase()] || 'application/octet-stream',
-    size: fs.statSync(target).size
+    size: range ? range.length : totalSize,
+    statusCode: range ? 206 : 200,
+    contentRange: range ? range.contentRange : null
   };
 }
 
