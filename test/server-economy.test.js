@@ -27,6 +27,18 @@ function waitFor(emitter, event, timeout = 8000) {
     emitter.on(event, handler);
   });
 }
+function waitForRoomCount(socket, count, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout waiting for room with ' + count + ' players')); }, timeout);
+    const handler = room => {
+      if (room.players.length !== count) return;
+      cleanup();
+      resolve(room);
+    };
+    const cleanup = () => { clearTimeout(timer); socket.off('room:update', handler); };
+    socket.on('room:update', handler);
+  });
+}
 async function waitHealth(url, child) {
   for (let i = 0; i < 80; i++) {
     if (child.exitCode !== null) throw new Error('Server exited: ' + child.exitCode);
@@ -214,4 +226,52 @@ test('quick match charges each player once, reconnect is free, and winners recei
   const walletAfterManual = await Promise.all(seatPlayers.map(async p => (await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json()).chips));
   assert.deepEqual(walletAfterManual, walletBefore.map(chips => chips - 100),
     'A manual room also charges 100 once; an extra start request must not charge again');
+
+  // A low-balance creator is removed from quick match; the host transfers to a funded player.
+  const usersFile = path.join(dir, 'users.json');
+  const storedUsers = JSON.parse(fs.readFileSync(usersFile, 'utf8'));
+  storedUsers[seatPlayers[0].username.toLocaleLowerCase()].chips = 50;
+  fs.writeFileSync(usersFile, JSON.stringify(storedUsers, null, 2));
+  const poorError = waitFor(seatPlayers[0].socket, 'app:error');
+  for (const p of seatPlayers) {
+    const joinedQueue = waitFor(p.socket, 'room:joined');
+    p.socket.emit('matchmaking:join');
+    await joinedQueue;
+  }
+  assert.match(await poorError, /Недостаточно фишек/);
+  const waitingRoom = await waitForRoomCount(seatPlayers[1].socket, 3);
+  assert.equal(waitingRoom.host, seatPlayers[1].username,
+    'The first funded player must become host after the underfunded creator is removed');
+
+  // A replacement player fills the free seat; only the four funded players pay.
+  const replacementUsername = 'replacement_' + Date.now();
+  const replacementResponse = await fetch(base + '/api/register', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: replacementUsername, password: 'strong-pass-123' })
+  });
+  assert.equal(replacementResponse.status, 200);
+  const replacementAccount = await replacementResponse.json();
+  const replacement = io(base, { auth: { token: replacementAccount.token }, transports: ['websocket'] });
+  sockets.push(replacement);
+  const replacementConnected = waitFor(replacement, 'connect');
+  const replacementReady = waitFor(replacement, 'lobby:ready');
+  await replacementConnected;
+  await replacementReady;
+  const replacementJoined = waitFor(replacement, 'room:joined');
+  const replacementStates = [seatPlayers[1], seatPlayers[2], seatPlayers[3], { socket: replacement }]
+    .map(p => waitFor(p.socket, 'game:state', 15000));
+  replacement.emit('matchmaking:join');
+  const newRoom = await replacementJoined;
+  const replacementStarted = await Promise.all(replacementStates);
+  assert.equal(newRoom.code, waitingRoom.code);
+  assert.ok(replacementStarted.every(g => g.phase === 'bazaar' && g.hand.length === 8));
+
+  const poorWallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + seatPlayers[0].token } })).json();
+  assert.equal(poorWallet.chips, 50, 'An underfunded player is not charged');
+  for (const p of seatPlayers.slice(1)) {
+    const me = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } })).json();
+    assert.equal(me.chips, walletAfterManual[seatPlayers.indexOf(p)] - 100);
+  }
+  const replacementWallet = await (await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + replacementAccount.token } })).json();
+  assert.equal(replacementWallet.chips, 900);
 });
