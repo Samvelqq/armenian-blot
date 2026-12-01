@@ -120,8 +120,8 @@ function renderGame(g){
  $('playerHand').innerHTML='';(g.hand||[]).forEach(c=>{const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');b.textContent=c.r+c.s;b.disabled=g.phase!=='play'||g.turn!==mySeat;b.onclick=()=>socket.emit('game:action',{type:'play',card:c});$('playerHand').append(b)});
  $('auctionControls').classList.toggle('hidden',g.phase!=='bazaar'||g.turn!==mySeat);$('specialRaiseButton').classList.toggle('hidden',!g.canSpecialRaise);$('capotBidButton').classList.toggle('hidden',!g.canBidCapot);
  $('specialControls').classList.toggle('hidden',g.phase!=='bazaar');$('capotControls').classList.toggle('hidden',!g.canDeclareCapot);$('capotDeclareButton').textContent=g.capotDeclaredTeam===g.bidTeam?'Снять КАПУТ':'Объявить КАПУТ — взять все 8 взяток';
- $('contraButton').disabled=!(g.bidder>=0&&mySeat%2!==g.bidTeam&&g.contra===0);
- $('recontraButton').disabled=!(g.contra===1&&mySeat%2===g.bidTeam);
+ $('contraButton').disabled=!g.canContra;
+ $('recontraButton').disabled=!g.canRecontra;
  $('startOnline').classList.add('hidden');$('nextOnline').classList.toggle('hidden',!['roundEnd','redeal'].includes(g.phase)||!currentRoom||currentRoom.host!==currentUsername);
  show('gamePanel');
 }
