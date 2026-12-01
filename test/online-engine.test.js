@@ -104,6 +104,39 @@ test('invalid card play is rejected and a valid card is removed from its owner h
  assert.equal(g.trick.length,1);
 });
 
+test('Capot bid starts at 25, fixes the trump and marks the contract team',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const seat=g.turn;
+ Engine.act(g,seat,{type:'capotBid',level:25,trump:'♥'});
+ assert.equal(g.bid,25);
+ assert.equal(g.bidTeam,seat%2);
+ assert.equal(g.trump,'♥');
+ assert.equal(g.boy,false);
+ assert.equal(g.capotDeclaredTeam,seat%2);
+ assert.equal(Engine.publicState(g,seat,[]).canDeclareCapot,true);
+});
+
+test('Capot bid cannot be below 25 or equal/lower than the active bid',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const seat=g.turn;
+ assert.throws(()=>Engine.act(g,seat,{type:'capotBid',level:24,trump:'♠'}),/начинается с 25/);
+ Engine.act(g,seat,{type:'bid',level:26,trump:'♠'});
+ assert.throws(()=>Engine.act(g,g.turn,{type:'capotBid',level:25,trump:'♥'}),/выше текущей/);
+});
+
+test('only the bidding team can declare or cancel Capot during the bazaar',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;
+ Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ const defender=(bidder+1)%4;
+ assert.throws(()=>Engine.act(g,defender,{type:'capotDeclare'}),/только команда/);
+ const partner=(bidder+2)%4;
+ Engine.act(g,partner,{type:'capotDeclare'});
+ assert.equal(g.capotDeclaredTeam,bidder%2);
+ Engine.act(g,partner,{type:'capotDeclare'});
+ assert.equal(g.capotDeclaredTeam,-1);
+});
+
 test('contra and recontra are accepted by the correct teams during bazaar',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
  const declarer=g.turn;Engine.act(g,declarer,{type:'bid',level:8,trump:'♠'});
