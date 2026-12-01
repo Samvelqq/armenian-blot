@@ -45,6 +45,14 @@ test('local music storage uploads, lists, streams and deletes files safely', asy
     assert.equal(opened.contentType, 'audio/mpeg');
     assert.deepEqual(await collect(opened.body), audio);
 
+    const ranged = await MusicStorage.open(track.name, 'bytes=0-2');
+    assert.equal(ranged.statusCode, 206);
+    assert.equal(ranged.contentRange, 'bytes 0-2/' + audio.length);
+    assert.deepEqual(await collect(ranged.body), audio.subarray(0, 3));
+    const invalidRange = await MusicStorage.open(track.name, 'bytes=999-');
+    assert.equal(invalidRange.invalidRange, true);
+    assert.equal(invalidRange.totalSize, audio.length);
+
     assert.equal(await MusicStorage.open('../package.json'), null);
     assert.equal(await MusicStorage.remove('../package.json'), false);
     assert.equal(await MusicStorage.remove(track.name), true);
@@ -102,6 +110,10 @@ test('S3-compatible music storage persists uploads and migrates local tracks wit
     });
     assert.equal(await MusicStorage.exists(uploaded.name), true);
     assert.deepEqual(await collect((await MusicStorage.open(uploaded.name)).body), audio);
+    const ranged = await MusicStorage.open(uploaded.name, 'bytes=0-2');
+    assert.equal(ranged.statusCode, 206);
+    assert.equal(ranged.contentRange, 'bytes 0-2/' + audio.length);
+    assert.deepEqual(await collect(ranged.body), audio.subarray(0, 3));
 
     const tracks = await MusicStorage.list();
     assert.equal(tracks.length, 2);
