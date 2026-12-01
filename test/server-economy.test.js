@@ -516,7 +516,7 @@ test('reconnected player keeps the same seat after the expired disconnect timer 
   const updatedRoom = await newcomerJoined;
   const returningSeat = updatedRoom.players.find(p => p.username === returning.username);
   const newcomerSeat = updatedRoom.players.find(p => p.username === newcomer.username);
-  assert.ok(returningSeat, 'The returning player must still occupy their original seat');
+  assert.ok(returningSeat, 'The returning player must still occupy their original seat. Room snapshot: ' + JSON.stringify(updatedRoom));
   assert.equal(returningSeat.seat, originalSeat);
   assert.ok(newcomerSeat);
   assert.notEqual(newcomerSeat.seat, originalSeat);
