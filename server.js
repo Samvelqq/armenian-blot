@@ -316,7 +316,8 @@ io.on('connection', async socket => {
     do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
     const room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [{ username: socket.user.username, seat: 0, connected: true }] };
     rooms.set(code, room);
-    await Storage.saveRoom(room);
+    try { await Storage.saveRoom(room); }
+    catch (error) { rooms.delete(code); throw error; }
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:created', publicRoom(room));
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
@@ -327,6 +328,7 @@ io.on('connection', async socket => {
     await leaveRoom(socket);
     const room = rooms.get(code);
     if (!room) return socket.emit('app:error', 'Комната не найдена. Проверь код.');
+    const previous = JSON.parse(JSON.stringify(room));
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player && room.game) return socket.emit('app:error', 'Эта раздача уже началась. Подключиться можно к следующей партии.');
     if (!player && room.players.length >= 4) return socket.emit('app:error', 'Комната уже заполнена.');
@@ -337,7 +339,12 @@ io.on('connection', async socket => {
       room.players.push(player);
     }
     player.connected = true; player.reconnectUntil = null;
-    await Storage.saveRoom(room);
+    try { await Storage.saveRoom(room); }
+    catch (error) {
+      Object.keys(room).forEach(key => delete room[key]);
+      Object.assign(room, previous);
+      throw error;
+    }
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:joined', publicRoom(room));
     io.to(code).emit('room:update', publicRoom(room));
@@ -403,21 +410,38 @@ io.on('connection', async socket => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
     if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
+    const previous = JSON.parse(JSON.stringify(room));
     room.game = BlotOnline.makeGame(room); room.dealer = room.game.dealer;
     try { await Storage.saveRoom(room); broadcastGame(room); }
-    catch (error) { socket.emit('app:error', error.message || 'Не удалось сохранить следующую раздачу.'); }
+    catch (error) {
+      Object.keys(room).forEach(key => delete room[key]);
+      Object.assign(room, previous);
+      socket.emit('app:error', error.message || 'Не удалось сохранить следующую раздачу.');
+    }
   });
   safeOn('matchmaking:join', async () => {
     await leaveRoom(socket);
     // Quick matchmaking must never place a new player into an active deal.
     let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
+    const createdRoom = !room;
     if (!room) {
       let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
       room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [] }; rooms.set(code, room);
     }
+    const previous = createdRoom ? null : JSON.parse(JSON.stringify(room));
     let player = room.players.find(p => p.username === socket.user.username);
     if (!player) { const used = new Set(room.players.map(p => p.seat)); player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true }; room.players.push(player); }
-    player.connected = true; await Storage.saveRoom(room); socket.join(room.code); socket.data.roomCode = room.code;
+    player.connected = true;
+    try { await Storage.saveRoom(room); }
+    catch (error) {
+      if (createdRoom) rooms.delete(room.code);
+      else {
+        Object.keys(room).forEach(key => delete room[key]);
+        Object.assign(room, previous);
+      }
+      throw error;
+    }
+    socket.join(room.code); socket.data.roomCode = room.code;
     socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
