@@ -10,6 +10,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const multer = require('multer');
+const crypto = require('crypto');
 const BlotOnline = require('./online-engine');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -27,8 +28,35 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '{}');
 const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', targetScore: 101, botSpeed: 550, musicEnabled: true, soundEnabled: true, musicTrack: '' };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) fs.writeFileSync(ADMIN_CONFIG_FILE, JSON.stringify(DEFAULT_ADMIN_CONFIG, null, 2));
-const readUsers = () => JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-const writeUsers = users => fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+const SYSTEM_KEY = '__armenian_blot_system__';
+const readUsers = () => {
+  const users = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+  if (!users[SYSTEM_KEY] || typeof users[SYSTEM_KEY] !== 'object') users[SYSTEM_KEY] = {};
+  if (!users[SYSTEM_KEY].matches || typeof users[SYSTEM_KEY].matches !== 'object') users[SYSTEM_KEY].matches = {};
+  return users;
+};
+const writeUsers = users => {
+  const tempFile = USERS_FILE + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tempFile, JSON.stringify(users, null, 2), { mode: 0o600 });
+  fs.renameSync(tempFile, USERS_FILE);
+};
+function refundInterruptedMatches() {
+  const users = readUsers();
+  let changed = false;
+  for (const match of Object.values(users[SYSTEM_KEY].matches)) {
+    if (!match || match.status !== 'charged') continue;
+    const fee = Number.isSafeInteger(match.entryFee) ? match.entryFee : 100;
+    for (const username of match.players || []) {
+      const account = users[String(username).toLocaleLowerCase()];
+      if (account && Number.isSafeInteger(account.chips)) account.chips += fee;
+    }
+    match.status = 'refunded_after_restart';
+    match.refundedAt = new Date().toISOString();
+    changed = true;
+  }
+  if (changed) writeUsers(users);
+}
+refundInterruptedMatches();
 function makeRoomGame(room) {
   let config = DEFAULT_ADMIN_CONFIG;
   try { config = { ...DEFAULT_ADMIN_CONFIG, ...JSON.parse(fs.readFileSync(ADMIN_CONFIG_FILE, 'utf8')) }; } catch (_e) { /* Use safe defaults if settings cannot be read. */ }
@@ -101,32 +129,67 @@ function chargeMatchEntry(room) {
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
     return false;
   }
+  const matchId = room.matchId || crypto.randomUUID();
+  const previous = users[SYSTEM_KEY].matches[matchId];
+  if (previous && ['charged', 'settled', 'refunded_after_restart', 'refunded_tie'].includes(previous.status)) {
+    room.matchId = matchId;
+    room.entryFeeCharged = previous.status === 'charged' || previous.status === 'settled';
+    room.entryFee = 100;
+    room.payoutSettled = previous.status !== 'charged';
+    return room.entryFeeCharged;
+  }
   for (const x of records) x.user.chips -= 100;
-  writeUsers(users);
+  room.matchId = matchId;
   room.entryFeeCharged = true;
   room.entryFee = 100;
   room.payoutSettled = false;
+  users[SYSTEM_KEY].matches[matchId] = {
+    status: 'charged',
+    entryFee: 100,
+    players: records.map(x => x.username),
+    roomCode: room.code,
+    chargedAt: new Date().toISOString()
+  };
+  writeUsers(users);
   for (const x of records) emitWallet(x.username);
   return true;
 }
 function settleMatch(room) {
   if (!room.game || room.game.phase !== 'finished' || room.payoutSettled || !room.entryFeeCharged) return;
+  const users = readUsers();
+  const ledger = users[SYSTEM_KEY].matches[room.matchId];
+  if (!ledger || ledger.status !== 'charged') {
+    room.payoutSettled = true;
+    return;
+  }
   const scores = room.game.scores || [0, 0];
   const winningTeam = scores[0] === scores[1] ? -1 : (scores[0] > scores[1] ? 0 : 1);
   if (winningTeam < 0) {
+    for (const username of ledger.players) {
+      const user = users[String(username).toLocaleLowerCase()];
+      if (user) user.chips += ledger.entryFee;
+    }
+    ledger.status = 'refunded_tie';
+    ledger.refundedAt = new Date().toISOString();
+    writeUsers(users);
     room.payoutSettled = true;
     room.payout = 0;
+    for (const username of ledger.players) emitWallet(username);
+    io.to(room.code).emit('match:payout', { winningTeam: -1, amountPerWinner: 0, refunded: true });
     return;
   }
   const winners = room.players.filter(p => p.seat % 2 === winningTeam);
   if (winners.length !== 2) throw new Error('Невозможно начислить выигрыш: команда победителей неполная.');
-  const users = readUsers();
   for (const p of winners) {
     const user = users[p.username.toLocaleLowerCase()];
     if (!user) throw new Error('Аккаунт победителя не найден: ' + p.username);
     if (!Number.isSafeInteger(user.chips) || user.chips < 0) user.chips = 1000;
     user.chips += 150;
   }
+  ledger.status = 'settled';
+  ledger.winningTeam = winningTeam;
+  ledger.payout = 300;
+  ledger.settledAt = new Date().toISOString();
   writeUsers(users);
   room.payoutSettled = true;
   room.payout = 300;
@@ -172,7 +235,7 @@ function leaveRoom(socket) {
 app.post('/api/register', authLimiter, async (req, res) => {
   const username = cleanName(req.body.username);
   const password = req.body.password;
-  if (username.length < 3 || username.length > 20) return res.status(400).json({ error: 'Имя должно содержать 3–20 символов.' });
+  if (username.length < 3 || username.length > 20 || username.toLocaleLowerCase() === SYSTEM_KEY) return res.status(400).json({ error: 'Имя должно содержать 3–20 символов и не должно быть системным.' });
   if (typeof password !== 'string' || password.length < 8 || password.length > 72) return res.status(400).json({ error: 'Пароль должен содержать 8–72 символа.' });
   const users = readUsers();
   const key = username.toLocaleLowerCase();
