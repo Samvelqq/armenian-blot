@@ -68,6 +68,11 @@ test('PostgreSQL migrates legacy accounts and persists rooms and idempotent matc
 
     const payouts = players.slice(0, 2).map(username => ({ username, amount: 150 }));
     await Storage.settleMatch({ matchId: 'pg-match-1', payouts, outcome: 'team-0', room });
+    const historyBeforeRestart = await Storage.listRecentResults(players[0], 10);
+    assert.equal(historyBeforeRestart.length, 1);
+    assert.equal(historyBeforeRestart[0].roomCode, 'PGROOM');
+    assert.equal(historyBeforeRestart[0].outcome, 'team-0');
+    assert.deepEqual(historyBeforeRestart[0].finalScores, [0, 0]);
     assert.equal(await Storage.getBalance(players[0]), 1050);
     assert.equal(await Storage.getBalance(players[1]), 1050);
     assert.equal(await Storage.getBalance(players[2]), 900);
@@ -85,6 +90,11 @@ test('PostgreSQL migrates legacy accounts and persists rooms and idempotent matc
     await Storage.settleMatch({ matchId: 'pg-match-1', payouts, outcome: 'team-0', room: restored[0] });
     assert.equal(await Storage.getBalance(players[0]), 1050);
     assert.equal(await Storage.getBalance(players[1]), 1050);
+    await Storage.deleteRoom('PGROOM');
+    assert.equal((await Storage.loadRooms()).length, 0);
+    const archivedAfterRoomDeletion = await Storage.listRecentResults(players[0], 10);
+    assert.equal(archivedAfterRoomDeletion.length, 1, 'The permanent result archive must outlive its live room.');
+    assert.equal(archivedAfterRoomDeletion[0].matchId, 'pg-match-1');
     assert.deepEqual(await Storage.getAdminConfig({ targetScore: 101, soundEnabled: true }), {
       targetScore: 151,
       soundEnabled: true
@@ -97,6 +107,8 @@ test('PostgreSQL migrates legacy accounts and persists rooms and idempotent matc
     assert.equal(counts.signup_grant, 4);
     assert.equal(counts.match_entry, 4);
     assert.equal(counts.match_payout, 2);
+    const resultsCount = await adminPool.query('SELECT COUNT(*)::int AS count FROM "' + schema + '".ab_match_results');
+    assert.equal(resultsCount.rows[0].count, 1);
   } finally {
     await Storage.close();
     process.env.DATABASE_URL = baseUrl;
