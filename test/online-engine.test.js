@@ -319,6 +319,21 @@ test('local game receives every administrator rule toggle',()=>{
  assert.match(html,/gameSettings\.recontraEnabled!==false/);
 });
 
+test('local game applies server-configured theme, card style and bot names',()=>{
+ const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
+ for(const key of ['tableTheme','cardStyle','buttonStyle','buttonColor','animationsEnabled','botLevel','botNames'])
+  assert.match(html,new RegExp('config\\.'+key));
+ assert.match(html,/NAMES\[i\+1\]=config\.botNames\[i\]/);
+ assert.match(html,/applyAdminDesign\(\)/);
+});
+
+test('admin panel exposes server-configured card, button, animation and bot controls',()=>{
+ const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
+ for(const id of ['tableTheme','cardStyle','buttonStyle','buttonColor','animationsEnabled','botLevel','botName1','botName2','botName3','saveBots'])
+  assert.match(html,new RegExp('id="' + id + '"'));
+ assert.match(html,/botNames:\$\('botName1'\)\.value/);
+});
+
 test('admin rule controls are connected to load and save logic',()=>{
  const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
  for(const id of ['ruleTerz','ruleFifty','ruleHundred','ruleFourKind','ruleBlot','ruleCapot','ruleContra','ruleRecontra','ruleSpecialRaise'])
