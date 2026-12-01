@@ -89,7 +89,9 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
       botSpeed: 250,
       musicEnabled: false,
       soundEnabled: false,
-      musicTrack: 'approved.mp3'
+      musicTrack: 'approved.mp3',
+      terz: false, fifty: false, hundred: true, fourKind: false, blot: false,
+      capotEnabled: false, contraEnabled: false, recontraEnabled: false, specialRaiseEnabled: false
     })
   });
   assert.equal(configUpdate.status, 200);
@@ -101,6 +103,15 @@ test('admin can monitor players, adjust wallet, manage rooms and ban accounts', 
   assert.equal(savedConfig.musicEnabled, false);
   assert.equal(savedConfig.soundEnabled, false);
   assert.equal(savedConfig.musicTrack, 'approved.mp3');
+  assert.equal(savedConfig.terz, false);
+  assert.equal(savedConfig.fifty, false);
+  assert.equal(savedConfig.hundred, true);
+  assert.equal(savedConfig.fourKind, false);
+  assert.equal(savedConfig.blot, false);
+  assert.equal(savedConfig.capotEnabled, false);
+  assert.equal(savedConfig.contraEnabled, false);
+  assert.equal(savedConfig.recontraEnabled, false);
+  assert.equal(savedConfig.specialRaiseEnabled, false);
   const publicConfig = await fetch(base + '/api/game-config', { headers: { 'cache-control': 'no-cache' } });
   assert.equal(publicConfig.status, 200);
   assert.deepEqual((await publicConfig.json()).config, savedConfig);
