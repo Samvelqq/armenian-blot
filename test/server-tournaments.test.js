@@ -74,6 +74,32 @@ function collectFinalStates(players, knownSemiFinalists) {
     }
   });
 }
+function collectFinalRooms(players, previousRoomCodes) {
+  return new Promise((resolve, reject) => {
+    const rooms = new Map();
+    const handlers = [];
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timed out waiting for the four final-room participants'));
+    }, 30000);
+    function cleanup() {
+      clearTimeout(timer);
+      for (const [socket, handler] of handlers) socket.off('room:joined', handler);
+    }
+    for (const player of players) {
+      const handler = room => {
+        if (!room || room.tournament !== true || previousRoomCodes.includes(room.code)) return;
+        rooms.set(player.username, room);
+        if (rooms.size === 4) {
+          cleanup();
+          resolve([...rooms.values()]);
+        }
+      };
+      handlers.push([player.socket, handler]);
+      player.socket.on('room:joined', handler);
+    }
+  });
+}
 
 async function playMatch(matchPlayers, initialStates) {
   let states = initialStates.slice();
@@ -211,8 +237,7 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   // The final-room listeners are registered after semifinal one has ended,
   // so only the future final can contain a semifinal-one winner.
   const finalStatesPromise = collectFinalStates(players, semifinalOneWinners);
-  const finalRoomPromises = players.map(player => eventWhere(player.socket, 'room:joined',
-    room => room.tournament === true && room.code !== firstRoomCode && room.code !== secondRoomCode, 30000));
+  const finalRoomsPromise = collectFinalRooms(players, [firstRoomCode, secondRoomCode]);
   const finalResults = players.map(player => event(player.socket, 'tournament:result', 120000));
 
   const secondMatchPlayers = players.slice(4, 8);
@@ -224,9 +249,9 @@ test('eight-player tournament runs two semifinals and a final, announces champio
     : (semifinalTwoScores[0] > semifinalTwoScores[1] ? 0 : 1);
   assert.notEqual(semifinalTwoWinner, -1, 'Semifinal two must have a decisive result');
 
-  const finalRoomEvents = await Promise.all(finalRoomPromises);
+  const finalRoomEvents = await finalRoomsPromise;
   const finalStatesByUser = await finalStatesPromise;
-  const finalRoom = finalRoomEvents.find(Boolean);
+  const finalRoom = finalRoomEvents[0];
   assert.ok(finalRoom && finalRoom.players.length === 4);
   const byUsername = new Map(players.map(player => [player.username, player]));
   const finalPlayers = Array(4);
