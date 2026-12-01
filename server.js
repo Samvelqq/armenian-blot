@@ -390,6 +390,11 @@ async function startServer() {
   await Storage.init({ usersFile: USERS_FILE, roomsFile: ROOMS_FILE, resultsFile: RESULTS_FILE, adminConfigFile: ADMIN_CONFIG_FILE });
   await MusicStorage.init({ musicDir: MUSIC_DIR });
   adminConfig = await Storage.getAdminConfig(DEFAULT_ADMIN_CONFIG);
+  if (adminConfig.musicTrack && !(await MusicStorage.exists(adminConfig.musicTrack))) {
+    console.warn('Configured music track is missing from the active music storage; clearing the selection.');
+    adminConfig = { ...adminConfig, musicTrack: '' };
+    await Storage.setAdminConfig(adminConfig);
+  }
   const restoredRooms = await Storage.loadRooms();
   for (const room of restoredRooms) {
     if (!room || typeof room.code !== 'string' || !Array.isArray(room.players)) continue;
