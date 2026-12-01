@@ -9,6 +9,23 @@ on:
 jobs:
   online-start:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: armenian_blot_test
+          POSTGRES_USER: blot
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blot -d armenian_blot_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://blot:test_password@localhost:5432/armenian_blot_test
+      DATABASE_SSL: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
