@@ -309,6 +309,24 @@ test('local game loads shared rules and applies admin target, bot speed and audi
  assert.doesNotThrow(()=>new vm.Script(html.slice(start+8,end)));
 });
 
+test('local game receives every administrator rule toggle',()=>{
+ const html=fs.readFileSync(require.resolve('../public/game-local.html'),'utf8');
+ for(const key of ['terz','fifty','hundred','fourKind','blot','capotEnabled','contraEnabled','recontraEnabled','specialRaiseEnabled'])
+  assert.match(html,new RegExp('config\\.'+key));
+ assert.match(html,/gameSettings\.specialRaiseEnabled===false/);
+ assert.match(html,/gameSettings\.caputEnabled===false/);
+ assert.match(html,/gameSettings\.contraEnabled!==false/);
+ assert.match(html,/gameSettings\.recontraEnabled!==false/);
+});
+
+test('admin rule controls are connected to load and save logic',()=>{
+ const html=fs.readFileSync(require.resolve('../admin/index.html'),'utf8');
+ for(const id of ['ruleTerz','ruleFifty','ruleHundred','ruleFourKind','ruleBlot','ruleCapot','ruleContra','ruleRecontra','ruleSpecialRaise'])
+  assert.match(html,new RegExp('id="' + id + '"'));
+ assert.match(html,/specialRaiseEnabled:\$\('ruleSpecialRaise'\)\.checked/);
+ assert.match(html,/capotEnabled:\$\('ruleCapot'\)\.checked/);
+});
+
 
 test('special partner raise to 9 requires the announced trump nine and explicit action',()=>{
  const g=Engine.makeGame({dealer:-1,scores:[0,0]});
