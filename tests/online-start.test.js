@@ -47,11 +47,12 @@ async function waitForHealth(url, child) {
   throw new Error('Server did not become healthy in 20 seconds.');
 }
 
-test('four separate online clients can start a deal and receive eight cards', { timeout: 45000 }, async () => {
+test('quick matchmaking automatically starts a deal for four separate online clients', { timeout: 45000 }, async () => {
   const port = await freePort();
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-data-'));
   const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-music-'));
+  fs.writeFileSync(path.join(dataDir, 'admin-config.json'), JSON.stringify({ targetScore: 151, contraEnabled: true }));
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
     env: {
@@ -65,6 +66,7 @@ test('four separate online clients can start a deal and receive eight cards', { 
     stdio: ['ignore', 'pipe', 'pipe']
   });
   const clients = [];
+  const clientIndexByUsername = new Map();
   let stderr = '';
   child.stderr.on('data', chunk => { stderr += chunk.toString(); });
 
@@ -74,6 +76,7 @@ test('four separate online clients can start a deal and receive eight cards', { 
 
     for (let i = 0; i < 4; i++) {
       const username = 'smoke' + process.pid + '_' + i;
+      clientIndexByUsername.set(username, i);
       const response = await fetch(baseUrl + '/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -87,35 +90,24 @@ test('four separate online clients can start a deal and receive eight cards', { 
       await event(socket, 'connect');
     }
 
-    const createdPromise = event(clients[0], 'room:created');
-    clients[0].emit('room:create');
-    const room = await createdPromise;
-    assert.equal(room.players.length, 1);
-
-    const fullRoomPromise = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Room did not reach four connected players.')), 10000);
-      const onUpdate = update => {
-        if (update.code === room.code && update.players.length === 4 && update.players.every(p => p.connected)) {
-          clearTimeout(timer);
-          clients[0].off('room:update', onUpdate);
-          resolve(update);
-        }
-      };
-      clients[0].on('room:update', onUpdate);
-    });
-
-    for (let i = 1; i < 4; i++) {
-      const joinedPromise = event(clients[i], 'room:joined');
-      clients[i].emit('room:join', room.code);
-      await joinedPromise;
-    }
-
-    const fullRoom = await fullRoomPromise;
-    assert.equal(fullRoom.players.length, 4);
-
+    // Quick matchmaking must put all four users into one waiting table and auto-start on player four.
+    const joinedPromises = clients.map(client => event(client, 'room:joined'));
     const stateEvents = clients.map(client => event(client, 'game:state'));
-    clients[0].emit('game:start');
-    const gameStates = await Promise.all(stateEvents);
+    for (const client of clients) client.emit('matchmaking:join');
+    const joinedRooms = await Promise.all(joinedPromises);
+    const room = joinedRooms.reduce((latest, joined) => joined.players.length > latest.players.length ? joined : latest);
+    assert.ok(joinedRooms.every(joined => joined.code === room.code), 'All four quick-match clients must join the same room.');
+    assert.equal(room.matchmaking, true);
+
+    const gameStatesByClient = await Promise.all(stateEvents);
+    const clientBySeat = Array(4);
+    const gameStates = Array(4);
+    for (const player of room.players) {
+      const clientIndex = clientIndexByUsername.get(player.username);
+      assert.notEqual(clientIndex, undefined, 'Every occupied seat must map to a connected client');
+      clientBySeat[player.seat] = clients[clientIndex];
+      gameStates[player.seat] = gameStatesByClient[clientIndex];
+    }
 
     assert.equal(gameStates.length, 4);
     for (const state of gameStates) {
@@ -148,16 +140,17 @@ test('four separate online clients can start a deal and receive eight cards', { 
 
     // The original four players can still send actions after a fifth player is rejected.
     const before = gameStates[0].revision;
-    const actionError = event(clients[1], 'app:error');
-    clients[1].emit('game:action', { type: 'play', card: { s: '♠', r: '7' } });
+    const wrongSeat = (gameStates[0].turn + 1) % 4;
+    const actionError = event(clientBySeat[wrongSeat], 'app:error');
+    clientBySeat[wrongSeat].emit('game:action', { type: 'play', card: { s: '♠', r: '7' } });
     const errorText = await actionError;
     assert.match(errorText, /Сейчас ход другого игрока|Нельзя ходить|Этой карты нет/i);
     assert.ok(before >= 1, 'Started game must have a valid revision.');
 
     // Play a complete round through Socket.IO, not by calling the engine directly.
     async function sendAction(seat, action) {
-      const pending = clients.slice(0, 4).map(client => event(client, 'game:state'));
-      clients[seat].emit('game:action', action);
+      const pending = clientBySeat.map(client => event(client, 'game:state'));
+      clientBySeat[seat].emit('game:action', action);
       return Promise.all(pending);
     }
 
@@ -193,14 +186,21 @@ test('four separate online clients can start a deal and receive eight cards', { 
     assert.deepEqual(states[0].counts, [0, 0, 0, 0]);
     assert.ok(states[0].scores.some(score => score > 0), 'The completed round must update the score.');
 
-    // The host can start the next deal and the accumulated score is preserved.
+    // Admin changes during an active match must only affect the next match, not its later deals.
     const previousScores = states[0].scores.slice();
-    const nextDealPending = clients.slice(0, 4).map(client => event(client, 'game:state'));
-    clients[0].emit('game:next');
+    fs.writeFileSync(path.join(dataDir, 'admin-config.json'), JSON.stringify({ targetScore: 51, contraEnabled: false }));
+    const nextDealPending = clientBySeat.map(client => event(client, 'game:state'));
+    const hostClientIndex = clientIndexByUsername.get(room.host);
+    assert.notEqual(hostClientIndex, undefined, 'Room host must map to an authenticated client');
+    clients[hostClientIndex].emit('game:next');
     states = await Promise.all(nextDealPending);
     assert.equal(states[0].phase, 'bazaar');
     assert.deepEqual(states[0].scores, previousScores);
     assert.deepEqual(states[0].counts, [8, 8, 8, 8]);
+    for (const state of states) {
+      assert.equal(state.target, 151, 'A target-score edit must not change an active match between deals');
+      assert.equal(state.rules.contraEnabled, true, 'An admin rule edit must only apply to the next match');
+    }
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
     throw error;

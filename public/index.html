@@ -1,15 +1,43 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Armenian Blot — Online</title><style>
-:root{color-scheme:dark;--gold:#e4bd70;--bg:#101713;--panel:#1b2921;--line:#53694f}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#344633,#101713 65%);font:16px system-ui;color:#f8f0df;min-height:100vh;display:grid;place-items:center;padding:18px}.wrap{width:min(720px,100%)}header{text-align:center;margin-bottom:22px}h1{color:var(--gold);letter-spacing:2px;margin:0;font-size:clamp(28px,6vw,44px)}header p{color:#d8cbb1;margin:7px}.panel{background:#1b2921ed;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 20px 70px #0008;margin:14px 0}.tabs{display:flex;gap:8px}.tabs button{flex:1}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #718268}input{width:100%;background:#101a14;color:white;margin:6px 0 12px}button{background:#b88b43;color:#17130d;font-weight:700;cursor:pointer;border:0}button.secondary{background:#334638;color:#fff;border:1px solid #6c805f}button:disabled{opacity:.5}.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1}.hidden{display:none}.muted{color:#c6c0ad;font-size:14px}.error{color:#ffb1a7;min-height:22px}.room{padding:12px;border:1px solid #52634d;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}.seats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}.seat{background:#142018;border:1px solid #53694f;border-radius:10px;padding:16px;text-align:center}.gold{color:var(--gold)}small{color:#bcb39e}
-#gamePanel{background:radial-gradient(ellipse at center,#17603e,#0b291b);border:5px solid #8a6935;border-radius:26px;padding:18px;box-shadow:inset 0 0 35px #0008,0 20px 70px #0009}
+:root{color-scheme:dark;--gold:#e4bd70;--bg:#101713;--panel:#1b2921;--line:#53694f;--gameTable:#145b3e;--gameGlow:#17603e;--accent:#8a6935;--slotBorder:#c9b276;--buttonA:#b88b43;--buttonB:#a67936;--buttonText:#17130d;--buttonRadius:10px;--cardRadius:8px}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,var(--gameGlow),var(--bg) 65%);font:16px system-ui;color:#f8f0df;min-height:100vh;display:grid;place-items:center;padding:18px}.wrap{width:min(720px,100%)}header{text-align:center;margin-bottom:22px}h1{color:var(--gold);letter-spacing:2px;margin:0;font-size:clamp(28px,6vw,44px)}header p{color:#d8cbb1;margin:7px}.panel{background:#1b2921ed;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 20px 70px #0008;margin:14px 0}.tabs{display:flex;gap:8px}.tabs button{flex:1}button,input{font:inherit;border-radius:10px;padding:12px;border:1px solid #718268}input{width:100%;background:#101a14;color:white;margin:6px 0 12px}button{background:linear-gradient(180deg,var(--buttonA),var(--buttonB));color:var(--buttonText);font-weight:700;cursor:pointer;border:0;border-radius:var(--buttonRadius)}button.secondary{background:#334638;color:#fff;border:1px solid #6c805f}button:disabled{opacity:.5}.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1}.hidden{display:none}.no-animations *, .no-animations *:before, .no-animations *:after{animation:none!important;transition:none!important}.muted{color:#c6c0ad;font-size:14px}.error{color:#ffb1a7;min-height:22px}.room{padding:12px;border:1px solid #52634d;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}.seats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}.seat{background:#142018;border:1px solid #53694f;border-radius:10px;padding:16px;text-align:center}.gold{color:var(--gold)}small{color:#bcb39e}
+#gamePanel{background:radial-gradient(ellipse at center,var(--gameGlow),var(--gameTable));border:5px solid var(--accent);border-radius:26px;padding:18px;box-shadow:inset 0 0 35px #0008,0 20px 70px #0009}
 #gamePanel .gameRow{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
-#gamePanel button{padding:10px 13px}#gamePanel .playingCard{background:#fff;color:#161616;border:1px solid #ddd;border-radius:8px;min-width:42px;font-size:19px;padding:13px 8px;box-shadow:0 3px 5px #0006}
+#gamePanel button{padding:10px 13px}#specialControls button{padding:5px 9px;font-size:12px;line-height:1.2;min-width:0}#specialControls{gap:6px;margin:6px 0}#gamePanel .playingCard{background:#fff;color:#161616;border:1px solid #ddd;border-radius:var(--cardRadius);min-width:42px;font-size:19px;padding:13px 8px;box-shadow:0 3px 5px #0006}
 #gamePanel .playingCard.red{color:#bd1d28}#gamePanel .playingCard:disabled{opacity:.35}
-#gamePanel .slot{border:1px dashed #c9b276;border-radius:12px;min-width:65px;min-height:88px;padding:8px;text-align:center;background:#0a2b1d88}
+#gamePanel .slot{border:1px dashed var(--slotBorder);border-radius:12px;min-width:65px;min-height:88px;padding:8px;text-align:center;background:#0a2b1d88}
 #gamePanel .gameStatus{min-height:26px;text-align:center;color:#ffe4a8;font-weight:700}
 #gamePanel select{background:#14271c;color:white;border:1px solid #bca16b;border-radius:8px;padding:10px}@media(max-width:450px){.panel{padding:16px}.seats{grid-template-columns:1fr 1fr}}
 </style></head><body><main class="wrap"><header><h1>ARMENIAN BLOT</h1><p>Армянский Блот · Онлайн · версия 0.19</p></header>
 <section id="auth" class="panel"><div class="tabs"><button id="loginTab">Войти</button><button class="secondary" id="regTab">Регистрация</button></div><h2 id="authTitle">Вход в игру</h2><label>Имя игрока</label><input id="username" minlength="3" maxlength="20" autocomplete="username" placeholder="Ваш игровой ник"><label>Пароль</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"><button id="authSubmit" style="width:100%">Войти</button><p class="muted">Аккаунт создаётся по имени и паролю. Телефон не нужен.</p><div id="authError" class="error"></div></section>
-<section id="lobby" class="panel hidden"><div class="row"><button id="create">Создать комнату</button><button id="quick" class="secondary">Быстрый поиск</button></div><h3>Войти по коду</h3><div class="row"><input id="roomCode" maxlength="6" placeholder="КОД КОМНАТЫ"><button id="join">Войти</button></div><h3>Открытые комнаты</h3><div id="rooms" class="muted">Пока нет открытых комнат.</div><div class="row"><button id="logout" class="secondary">Выйти из аккаунта</button><a href="/game-local.html" style="color:var(--gold);align-self:center">Локальная версия с ботами</a></div><div id="lobbyError" class="error"></div></section>
+<section id="lobby" class="panel hidden">
+ <div id="lobbyAnnouncement" class="hidden" style="border:1px solid var(--accent);border-radius:10px;padding:12px;margin:0 0 14px;background:#0a2b1d88;color:#ffe4a8" role="status" aria-live="polite"></div>
+ <p class="gold"><strong>Ваши фишки: <span id="walletBalance">1000</span></strong></p>
+ <div class="row"><button id="chooseTables">Выбрать стол</button><button id="quick" class="secondary">Быстрый поиск</button></div>
+ <div class="row"><button id="openShop" class="secondary">Магазин фишек</button><button id="openTournaments" class="secondary">Турниры</button></div>
+ <div class="row"><button id="logout" class="secondary">Выйти из аккаунта</button><a href="/game-local.html" style="color:var(--gold);align-self:center">Локальная версия с ботами</a></div>
+ <div id="lobbyError" class="error"></div>
+</section>
+<section id="tableSelection" class="panel hidden">
+ <div class="row" style="justify-content:space-between"><h2>Выбор стола</h2><button id="backFromTables" class="secondary">Назад</button></div>
+ <p class="muted">Вход в обычную партию — 100 фишек с каждого игрока. Списание происходит, когда за столом собрались четыре игрока и игра начинается.</p>
+ <div class="row"><button id="create">Создать стол</button></div>
+ <h3>Войти по коду</h3><div class="row"><input id="roomCode" maxlength="6" placeholder="КОД КОМНАТЫ"><button id="join">Войти</button></div>
+ <h3>Открытые столы</h3><div id="rooms" class="muted">Пока нет открытых столов.</div>
+</section>
+<section id="shopPanel" class="panel hidden">
+ <div class="row" style="justify-content:space-between"><h2>Магазин фишек</h2><button id="backFromShop" class="secondary">Назад</button></div>
+ <p class="gold">Баланс: <strong><span id="shopWalletBalance">1000</span> фишек</strong></p>
+ <p>Покупка дополнительных фишек будет доступна после подключения платёжного провайдера и настройки цен. Сейчас реальные платежи не принимаются, списания с банковской карты нет.</p>
+ <p class="muted">Стартовые 1000 фишек и выигранные в игре фишки уже доступны на вашем балансе.</p>
+</section>
+<section id="tournamentsPanel" class="panel hidden">
+ <div class="row" style="justify-content:space-between"><h2>Турниры</h2><button id="backFromTournaments" class="secondary">Назад</button></div>
+ <p>Бесплатный турнир на восьмерых игроков: два полуфинала 2×2, затем финал между двумя победившими парами. Когда записываются все восемь участников, сервер автоматически запускает полуфиналы. Входные фишки не списываются.</p>
+ <div class="row"><button id="joinTournament">Участвовать бесплатно</button><button id="leaveTournament" class="secondary">Покинуть ожидание</button><button id="refreshTournaments" class="secondary">Обновить</button></div>
+ <div id="tournamentStatus" class="gold" aria-live="polite">Загружаю турниры…</div>
+ <div id="tournamentList" class="muted"></div>
+ <p class="muted">В каждом матче места 1 и 3 — команда 1, места 2 и 4 — команда 2. Победившие пары выходят в следующий этап. Победитель финала становится чемпионом. Денежных призов и взносов в этом режиме нет.</p>
+</section>
 <section id="room" class="panel hidden"><div class="row" style="justify-content:space-between"><h2>Комната <span id="code" class="gold"></span></h2><button id="leave" class="secondary">Покинуть</button></div><p class="muted">Отправь код друзьям. Для начала партии нужны 4 игрока.</p><div id="seats" class="seats"></div><p id="roomStatus" class="gold"></p><p id="roomError" class="error" role="alert"></p><div class="row"><button id="startRoom" class="hidden">Начать раздачу</button><button id="shareInvite" class="secondary">Скопировать приглашение</button></div><p class="muted">Комната готова. Когда подключатся 4 игрока, создатель сможет начать общую раздачу.</p></section>
 <section id="gamePanel" class="panel hidden">
  <div class="row" style="justify-content:space-between;align-items:center"><h2>ARMENIAN BLOT · <span class="gold" id="gameCode"></span></h2><button class="secondary" id="backRoom">Комната</button></div>
@@ -19,40 +47,117 @@
  <div id="announcements" class="gameStatus" aria-live="polite"></div><div class="gameRow" id="gameTrick"><div class="slot">Игрок 1</div><div class="slot">Игрок 2</div><div class="slot">Игрок 3</div><div class="slot">Игрок 4</div></div>
  <div id="auctionControls" class="gameRow hidden">
   <select id="bidLevel"></select><select id="bidSuit"><option>♠</option><option>♥</option><option>♦</option><option>♣</option></select>
-  <button id="bidButton">Объявить</button><button id="boyButton" class="secondary">Бой</button><button id="specialRaiseButton" class="secondary hidden">Повысить по 9 козыря</button><button id="passButton" class="secondary">Пас</button>
+  <button id="bidButton">Объявить</button><button id="boyButton" class="secondary">Бой</button><button id="specialRaiseButton" class="secondary hidden">Повысить по 9 козыря</button><button id="capotBidButton" class="secondary hidden">КАПУТ 25+</button><button id="passButton" class="secondary">Пас</button>
  </div>
  <div id="specialControls" class="gameRow hidden"><button id="contraButton">КОНТРА</button><button id="recontraButton">РЕКОНТРА</button></div>
+ <div id="capotControls" class="gameRow hidden"><button id="capotDeclareButton" class="secondary">Объявить КАПУТ — взять все 8 взяток</button></div>
  <div class="gameRow" id="playerHand"></div>
  <div class="gameRow"><button id="startOnline" class="hidden">Начать раздачу</button><button id="nextOnline" class="hidden">Следующая раздача</button></div>
  <p class="muted">Каждый игрок видит только свои карты. Ходы проверяются сервером.</p>
 </section>
 </main><script src="/socket.io/socket.io.js"></script><script>
 let mode='login',token=localStorage.getItem('ab_token'),socket=null,currentRoom=null,gameState=null,mySeat=-1,currentUsername='';
-const $=id=>document.getElementById(id);function show(id){['auth','lobby','room','gamePanel'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+const $=id=>document.getElementById(id);function show(id){['auth','lobby','tableSelection','shopPanel','tournamentsPanel','room','gamePanel'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function authMode(m){mode=m;$('authTitle').textContent=m==='login'?'Вход в игру':'Создать аккаунт';$('authSubmit').textContent=m==='login'?'Войти':'Зарегистрироваться';$('loginTab').className=m==='login'?'':'secondary';$('regTab').className=m==='register'?'':'secondary';$('authError').textContent=''}
 $('loginTab').onclick=()=>authMode('login');$('regTab').onclick=()=>authMode('register');
 $('authSubmit').onclick=async()=>{const username=$('username').value,password=$('password').value;$('authError').textContent='';try{const r=await fetch('/api/'+(mode==='login'?'login':'register'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const d=await r.json();if(!r.ok)throw Error(d.error||'Ошибка входа');token=d.token;localStorage.setItem('ab_token',token);connect()}catch(e){$('authError').textContent=e.message}};
-function connect(){if(!token){show('auth');return}socket=io({auth:{token}});socket.on('connect',()=>{show('lobby')});socket.on('connect_error',e=>{localStorage.removeItem('ab_token');token=null;show('auth');$('authError').textContent=e.message});socket.on('lobby:ready',d=>{currentUsername=d.username;$('lobbyError').textContent='Вы вошли как '+d.username;renderRooms(d.rooms||[]);const invite=new URLSearchParams(location.search).get('room');const savedRoom=invite||localStorage.getItem('ab_room');if(savedRoom)socket.emit('room:join',savedRoom)});socket.on('lobby:rooms',renderRooms);socket.on('room:created',renderRoom);socket.on('room:joined',renderRoom);socket.on('room:update',renderRoom);socket.on('game:state',renderGame);socket.on('app:error',m=>{if(!$('room').classList.contains('hidden'))$('roomError').textContent=m;else if(!$('gamePanel').classList.contains('hidden'))$('gameStatus').textContent=m;else $('lobbyError').textContent=m})}
+function renderLobbyAnnouncement(message){
+ const box=$('lobbyAnnouncement');
+ if(!box)return;
+ const text=typeof message==='string'?message.trim().slice(0,240):'';
+ box.textContent=text;
+ box.classList.toggle('hidden',!text);
+}
+async function loadOnlineGameConfig(){
+ try{
+  const response=await fetch('/api/game-config',{cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json(),config=data.config||{};
+  renderLobbyAnnouncement(config.announcement);
+  if(typeof config.tableColor==='string'&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
+   document.documentElement.style.setProperty('--gameTable',config.tableColor);
+   document.documentElement.style.setProperty('--gameGlow',config.tableColor);
+  }
+  if(typeof config.accentColor==='string'&&/^#[0-9a-f]{6}$/i.test(config.accentColor)){
+   document.documentElement.style.setProperty('--accent',config.accentColor);
+   document.documentElement.style.setProperty('--gold',config.accentColor);
+   document.documentElement.style.setProperty('--slotBorder',config.accentColor);
+  }
+  const buttonColors={gold:['#b88b43','#a67936','#17130d'],burgundy:['#c95868','#7e1d35','#fff7ed'],blue:['#8bbde8','#356f9e','#071b2b'],green:['#8fc7a0','#397a54','#071d13']};
+  const palette=buttonColors[config.buttonColor]||buttonColors.gold;
+  document.documentElement.style.setProperty('--buttonA',palette[0]);
+  document.documentElement.style.setProperty('--buttonB',palette[1]);
+  document.documentElement.style.setProperty('--buttonText',palette[2]);
+  const buttonRadii={classic:'10px',round:'22px',square:'3px'};
+  document.documentElement.style.setProperty('--buttonRadius',buttonRadii[config.buttonStyle]||'10px');
+  const cardRadii={classic:'8px',round:'14px',square:'1px'};
+  document.documentElement.style.setProperty('--cardRadius',cardRadii[config.cardStyle]||'8px');
+  if(typeof config.animationsEnabled==='boolean')document.body.classList.toggle('no-animations',!config.animationsEnabled);
+ }catch(_error){/* Keep the default online theme if server config is temporarily unavailable. */}
+}
+function connect(){if(!token){show('auth');return}loadOnlineGameConfig();socket=io({auth:{token}});socket.on('connect',()=>{show('lobby')});socket.on('connect_error',e=>{localStorage.removeItem('ab_token');token=null;show('auth');$('authError').textContent=e.message});socket.on('lobby:ready',d=>{currentUsername=d.username;$('walletBalance').textContent=Number(d.chips??1000).toLocaleString('ru-RU');$('shopWalletBalance').textContent=Number(d.chips??1000).toLocaleString('ru-RU');$('lobbyError').textContent='Вы вошли как '+d.username;renderRooms(d.rooms||[]);const invite=new URLSearchParams(location.search).get('room');const savedRoom=invite||localStorage.getItem('ab_room');if(savedRoom)socket.emit('room:join',savedRoom)});socket.on('lobby:rooms',renderRooms);socket.on('game-config:update',()=>loadOnlineGameConfig());socket.on('tournaments:update',renderTournaments);socket.on('tournaments:list',renderTournaments);socket.on('tournament:state',()=>socket.emit('tournaments:list'));socket.on('tournament:left',()=>socket.emit('tournaments:list'));socket.on('tournament:result',d=>{localStorage.removeItem('ab_room');currentRoom=null;gameState=null;$('tournamentStatus').textContent=d.champions.length?'Турнир завершён! Чемпионы: '+d.champions.join(' и '):'Турнир завершён вничью.';show('tournamentsPanel');socket.emit('tournaments:list')});socket.on('tournament:cancelled',d=>{localStorage.removeItem('ab_room');currentRoom=null;gameState=null;$('tournamentStatus').textContent='Турнир отменён. '+(d.cancelReason||'');show('tournamentsPanel');socket.emit('tournaments:list')});socket.on('wallet:update',d=>{$('walletBalance').textContent=Number(d.chips||0).toLocaleString('ru-RU');$('shopWalletBalance').textContent=Number(d.chips||0).toLocaleString('ru-RU')});socket.on('match:payout',d=>{$('gameStatus').textContent=d.refunded?'Ничья. Входные фишки возвращены.':'Победа! Начислено '+d.amountPerWinner+' фишек.'});socket.on('match:refund',d=>{$('gameStatus').textContent=d.reason||'Партия отменена. Входные фишки возвращены.'});socket.on('room:created',renderRoom);socket.on('room:joined',renderRoom);socket.on('room:update',renderRoom);socket.on('game:state',renderGame);socket.on('app:error',m=>{if(!$('room').classList.contains('hidden'))$('roomError').textContent=m;else if(!$('gamePanel').classList.contains('hidden'))$('gameStatus').textContent=m;else $('lobbyError').textContent=m})}
+function renderTournaments(list){
+ const items=Array.isArray(list)?list:[];
+ const box=$('tournamentList');box.innerHTML='';
+ const ownWaiting=items.find(t=>t.status==='registration'&&t.participants.includes(currentUsername));
+ const ownPlaying=items.find(t=>t.status==='in_progress'&&t.participants.includes(currentUsername));
+ $('joinTournament').disabled=!!(ownWaiting||ownPlaying);
+ $('leaveTournament').disabled=!ownWaiting;
+ if(!items.length){$('tournamentStatus').textContent='Сейчас нет открытых турниров. Нажми «Участвовать бесплатно», чтобы создать новый набор.';return;}
+ const statusText={registration:'Набор игроков',in_progress:'Матч идёт',completed:'Завершён',cancelled:'Отменён'};
+ items.forEach(t=>{
+  const card=document.createElement('div');card.className='room';card.style.alignItems='stretch';card.style.flexDirection='column';
+  const heading=document.createElement('strong');heading.textContent=t.title+' · '+(statusText[t.status]||t.status);
+  const meta=document.createElement('span');meta.textContent=t.format+' · '+t.participants.length+'/8 игроков';
+  const participants=document.createElement('span');participants.textContent=t.participants.length?'Участники: '+t.participants.join(', '):'Пока никто не зарегистрировался';
+  card.append(heading,meta,participants);
+  (t.rounds||[]).forEach(round=>{
+   const roundTitle=document.createElement('strong');roundTitle.textContent=round.name;card.append(roundTitle);
+   (round.matches||[]).forEach(match=>{
+    const line=document.createElement('span');
+    const status={waiting:'Ожидание',in_progress:'Идёт',completed:'Завершён',draw:'Ничья'};
+    line.textContent=(match.index+1)+'. '+(status[match.status]||match.status)+' · '+(match.participants||[]).join(' / ')+(match.roomCode?' · код '+match.roomCode:'')+(match.score?' · счёт '+match.score.join(' : '):'')+(match.winners?.length?' · далее: '+match.winners.join(' и '):'');
+    card.append(line);
+   });
+  });
+  if(t.status==='cancelled'&&t.cancelReason){const cancelled=document.createElement('span');cancelled.textContent='Причина: '+t.cancelReason;card.append(cancelled);}
+  if(t.status==='completed'){
+   const result=document.createElement('span');result.textContent=t.champions.length?'Чемпионы: '+t.champions.join(' и ')+' · Счёт '+(t.score||[]).join(' : '):'Ничья · Счёт '+(t.score||[]).join(' : ');card.append(result);
+  }
+  box.append(card);
+ });
+ if(ownPlaying)$('tournamentStatus').textContent='Ты уже участвуешь в турнирном матче '+ownPlaying.title+'.';
+ else if(ownWaiting)$('tournamentStatus').textContent='Ты записан в '+ownWaiting.title+'. Ожидаем ещё игроков: '+(8-ownWaiting.participants.length)+'.';
+ else $('tournamentStatus').textContent='Выбери участие в следующем бесплатном турнире.';
+}
 function renderRooms(list){$('rooms').innerHTML='';if(!list.length){$('rooms').textContent='Пока нет открытых комнат.';return}list.forEach(r=>{const el=document.createElement('div');el.className='room';const s=document.createElement('span');s.textContent=r.code+' · '+r.players.length+'/4';const b=document.createElement('button');b.textContent='Войти';b.onclick=()=>socket.emit('room:join',r.code);el.append(s,b);$('rooms').append(el)})}
-function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('roomError').textContent='';if(r.status&&!['waiting','full'].includes(r.status)){return;}localStorage.setItem('ab_room',r.code);$('code').textContent=r.code;$('seats').innerHTML='';const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i);const el=document.createElement('div');el.className='seat';el.innerHTML='<div class="gold">Место '+(i+1)+'</div><strong></strong><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'свободно';$('seats').append(el)}$('roomStatus').textContent=r.players.length===4?'Все 4 игрока на месте. Создатель комнаты может начать раздачу.':'Ожидаем игроков: '+r.players.length+'/4';$('startRoom').classList.toggle('hidden',!(r.host===currentUsername&&r.players.length===4));$('gameCode').textContent=r.code;show('room')}
+function renderMatchmakingWait(r){
+ gameState=null;localStorage.setItem('ab_room',r.code);$('gameCode').textContent=r.code;$('gameScore').textContent='0 : 0';$('gameRound').textContent='Быстрый поиск';$('gameStatus').textContent='Ожидаем игроков: '+r.players.length+'/4';$('announcements').textContent='';$('gamePlayers').innerHTML='';
+ const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);
+ for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i),el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'Место свободно';$('gamePlayers').append(el)}
+ $('gameTrick').innerHTML='';$('playerHand').innerHTML='';$('auctionControls').classList.add('hidden');$('specialControls').classList.add('hidden');$('specialRaiseButton').classList.add('hidden');$('startOnline').classList.add('hidden');$('nextOnline').classList.add('hidden');$('backRoom').textContent='Отменить поиск';show('gamePanel');
+}
+function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('roomError').textContent='';if(r.status&&!['waiting','full'].includes(r.status)){return;}if(r.matchmaking){renderMatchmakingWait(r);return;}localStorage.setItem('ab_room',r.code);$('code').textContent=r.code;$('seats').innerHTML='';const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i);const el=document.createElement('div');el.className='seat';el.innerHTML='<div class="gold">Место '+(i+1)+'</div><strong></strong><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'свободно';$('seats').append(el)}$('roomStatus').textContent=r.tournament?'Турнирный матч. Раздача запускается автоматически.':(r.players.length===4?'Все 4 игрока на месте. Создатель комнаты может начать раздачу.':'Ожидаем игроков: '+r.players.length+'/4');$('startRoom').classList.toggle('hidden',!!r.tournament||!(r.host===currentUsername&&r.players.length===4));$('gameCode').textContent=r.code;show('room')}
 
 function renderGame(g){
- gameState=g;mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;$('announcements').textContent=(g.announcements||[]).map(a=>'Игрок '+(a.seat+1)+': '+a.combos.map(c=>c.label+(c.suit?' '+c.suit:'')+(c.rank?' '+c.rank:'')).join(', ')).join(' · ');
+ gameState=g;$('backRoom').textContent='Комната';mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;$('announcements').textContent=(g.announcements||[]).map(a=>'Игрок '+(a.seat+1)+': '+a.combos.map(c=>c.label+(c.suit?' '+c.suit:'')+(c.rank?' '+c.rank:'')).join(', ')).join(' · ');
  $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');$('gameRound').textContent='Взятка '+Math.min(g.trickNo+1,8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':g.phase==='finished'?'Матч завершён':'Пересдача');
  $('gameStatus').textContent=g.lastMessage+(g.phase==='finished'?'':' · '+(g.turn===mySeat?'ТВОЙ ХОД':'Ожидание хода'));
- $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
+ $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
  $('gameTrick').innerHTML='';for(let i=0;i<4;i++){const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');el.className='slot';el.textContent=p?(p.card.r+p.card.s):('Место '+(i+1));$('gameTrick').append(el)}
  $('playerHand').innerHTML='';(g.hand||[]).forEach(c=>{const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');b.textContent=c.r+c.s;b.disabled=g.phase!=='play'||g.turn!==mySeat;b.onclick=()=>socket.emit('game:action',{type:'play',card:c});$('playerHand').append(b)});
- $('auctionControls').classList.toggle('hidden',g.phase!=='bazaar'||g.turn!==mySeat);$('specialRaiseButton').classList.toggle('hidden',!g.canSpecialRaise);
- $('specialControls').classList.toggle('hidden',g.phase!=='bazaar');
- $('contraButton').disabled=!(g.bidder>=0&&mySeat%2!==g.bidTeam&&g.contra===0);
- $('recontraButton').disabled=!(g.contra===1&&mySeat%2===g.bidTeam);
+ $('auctionControls').classList.toggle('hidden',g.phase!=='bazaar'||g.turn!==mySeat);$('specialRaiseButton').classList.toggle('hidden',!g.canSpecialRaise);$('capotBidButton').classList.toggle('hidden',!g.canBidCapot);
+ $('specialControls').classList.toggle('hidden',g.phase!=='bazaar');$('capotControls').classList.toggle('hidden',!g.canDeclareCapot);$('capotDeclareButton').textContent=g.capotDeclaredTeam===g.bidTeam?'Снять КАПУТ':'Объявить КАПУТ — взять все 8 взяток';
+ $('contraButton').disabled=!g.canContra;
+ $('recontraButton').disabled=!g.canRecontra;
  $('startOnline').classList.add('hidden');$('nextOnline').classList.toggle('hidden',!['roundEnd','redeal'].includes(g.phase)||!currentRoom||currentRoom.host!==currentUsername);
  show('gamePanel');
 }
-$('create').onclick=()=>socket.emit('room:create');$('quick').onclick=()=>socket.emit('matchmaking:join');$('join').onclick=()=>socket.emit('room:join',$('roomCode').value);$('leave').onclick=()=>{socket.emit('room:leave');currentRoom=null;localStorage.removeItem('ab_room');show('lobby')};$('startRoom').onclick=()=>{$('roomError').textContent='Отправляю команду запуска…';socket.emit('game:start')};$('shareInvite').onclick=async()=>{if(!currentRoom)return;const url=location.origin+'/?room='+encodeURIComponent(currentRoom.code);try{await navigator.clipboard.writeText('Присоединяйся к нашей игре Armenian Blot! '+url+' Код комнаты: '+currentRoom.code);$('roomStatus').textContent='Приглашение скопировано. Отправь его друзьям.'}catch(e){$('roomStatus').textContent='Код комнаты: '+currentRoom.code+' · ссылка: '+url}};$('startOnline').onclick=()=>socket.emit('game:start');$('nextOnline').onclick=()=>socket.emit('game:next');$('backRoom').onclick=()=>show('room');
+$('chooseTables').onclick=()=>show('tableSelection');$('openShop').onclick=()=>{$('shopWalletBalance').textContent=$('walletBalance').textContent;show('shopPanel')};$('openTournaments').onclick=()=>{show('tournamentsPanel');socket.emit('tournaments:list')};$('joinTournament').onclick=()=>socket.emit('tournament:join');$('leaveTournament').onclick=()=>socket.emit('tournament:leave');$('refreshTournaments').onclick=()=>socket.emit('tournaments:list');$('backFromTables').onclick=()=>show('lobby');$('backFromShop').onclick=()=>show('lobby');$('backFromTournaments').onclick=()=>show('lobby');$('create').onclick=()=>socket.emit('room:create');$('quick').onclick=()=>socket.emit('matchmaking:join');$('join').onclick=()=>socket.emit('room:join',$('roomCode').value);$('leave').onclick=()=>{socket.emit('room:leave');currentRoom=null;localStorage.removeItem('ab_room');show('lobby')};$('startRoom').onclick=()=>{$('roomError').textContent='Отправляю команду запуска…';socket.emit('game:start')};$('shareInvite').onclick=async()=>{if(!currentRoom)return;const url=location.origin+'/?room='+encodeURIComponent(currentRoom.code);try{await navigator.clipboard.writeText('Присоединяйся к нашей игре Armenian Blot! '+url+' Код комнаты: '+currentRoom.code);$('roomStatus').textContent='Приглашение скопировано. Отправь его друзьям.'}catch(e){$('roomStatus').textContent='Код комнаты: '+currentRoom.code+' · ссылка: '+url}};$('startOnline').onclick=()=>socket.emit('game:start');$('nextOnline').onclick=()=>socket.emit('game:next');$('backRoom').onclick=()=>{if(currentRoom?.matchmaking&&!gameState){socket.emit('room:leave');currentRoom=null;localStorage.removeItem('ab_room');show('lobby')}else show('room')};
 $('bidLevel').innerHTML=Array.from({length:33},(_,i)=>'<option>'+ (i+8) +'</option>').join('');
 $('bidButton').onclick=()=>socket.emit('game:action',{type:'bid',level:Number($('bidLevel').value),trump:$('bidSuit').value});
+$('capotBidButton').onclick=()=>socket.emit('game:action',{type:'capotBid',level:Math.max(25,Number($('bidLevel').value),Number(gameState?.bid||0)+1),trump:$('bidSuit').value});
+$('capotDeclareButton').onclick=()=>socket.emit('game:action',{type:'capotDeclare'});
 $('boyButton').onclick=()=>socket.emit('game:action',{type:'bid',level:Number($('bidLevel').value),boy:true});
 $('passButton').onclick=()=>socket.emit('game:action',{type:'pass'});$('specialRaiseButton').onclick=()=>socket.emit('game:action',{type:'specialRaise'});
 $('contraButton').onclick=()=>socket.emit('game:action',{type:'contra'});$('recontraButton').onclick=()=>socket.emit('game:action',{type:'recontra'});

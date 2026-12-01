@@ -119,7 +119,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
 <div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.18 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
 <div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
 </div>
-<script>
+<script src="/game-rules.js"></script><script>
 'use strict';
 const SUITS=['♠','♥','♦','♣'], RANKS=['7','8','9','10','J','Q','K','A'];
 const NAMES=['Ты','Арам','Миша','Карен'];
@@ -130,12 +130,12 @@ let bid=0,bidTeam=-1,bidder=-1,bidSuit='♠',selectedSuit='♠',selectedBid=8,pa
 let declarations=[[],[],[],[]], declaredTeam=[false,false], roundBonuses=[0,0], playedByPlayer=[[],[],[],[]];
 let capotDeclaredTeam=-1; // Команда, объявившая, что заберёт все 8 взяток.
 let declared=[false,false,false,false], declaredItems=[[],[],[],[]], revealedDeclarations=false, blotProgress=[0,0,0,0], turnTimer=null, secondsLeft=20, turnDuration=20, declarationHideTimer=null;
-const DEFAULT_SETTINGS={target:101,turnDuration:20,terz:true,fifty:true,hundred:true,fourKind:true,blot:true,theme:'green',cardStyle:'classic',buttonStyle:'gold',botLevel:'smart',musicVolume:0.18,buttonColor:'gold',animations:true};
+const DEFAULT_SETTINGS={target:101,turnDuration:20,terz:true,fifty:true,hundred:true,fourKind:true,blot:true,caputEnabled:true,contraEnabled:true,recontraEnabled:true,specialRaiseEnabled:true,theme:'green',cardStyle:'classic',buttonStyle:'gold',botLevel:'smart',musicVolume:0.18,buttonColor:'gold',animations:true};
 let gameSettings={...DEFAULT_SETTINGS};
 try{const saved=JSON.parse(localStorage.getItem('armenianBlotSettings')||'null');if(saved&&typeof saved==='object')gameSettings={...DEFAULT_SETTINGS,...saved};}catch(e){}
 target=Number(gameSettings.target)||101;turnDuration=Math.max(5,Math.min(60,Number(gameSettings.turnDuration)||20));
 // Звуковой движок: короткие синтезированные эффекты, без внешних файлов и загрузок.
-let soundEnabled=true, audioCtx=null;
+let soundEnabled=true, audioCtx=null, adminSoundEnabled=true, adminMusicEnabled=true, adminMusicUrl='', adminConfigLoaded=false;
 let backgroundAudio=null, currentMusicUrl=null, currentMusicName='', musicPlaylists={folk:[],modern:[]};
 try{soundEnabled=localStorage.getItem('armenianBlotSound')!=='off'}catch(e){}
 function audio(){
@@ -145,7 +145,7 @@ function audio(){
 function tone(freq,duration=.09,type='sine',volume=.045,when=0){
  const a=audio();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+duration+.02);
 }
-function playSound(kind){if(!soundEnabled)return;switch(kind){
+function playSound(kind){if(!soundEnabled||!adminSoundEnabled)return;switch(kind){
  case 'card':tone(520,.055,'triangle',.035);tone(330,.045,'triangle',.018,.035);break;
  case 'deal':[440,554,659,784].forEach((f,i)=>tone(f,.11,'sine',.025,i*.07));break;
  case 'bid':tone(660,.1,'sine',.04);tone(880,.13,'sine',.035,.09);break;
@@ -155,7 +155,58 @@ function playSound(kind){if(!soundEnabled)return;switch(kind){
  case 'lose':[392,330,262].forEach((f,i)=>tone(f,.22,'triangle',.035,i*.15));break;
  case 'pass':tone(260,.09,'sine',.025);break;
  }}
-function refreshSoundButton(){const b=$('soundToggle');if(b){b.textContent=soundEnabled?'🔊 Звук':'🔇 Без звука';b.setAttribute('aria-pressed',String(soundEnabled));}}
+function refreshSoundButton(){const b=$('soundToggle');if(b){b.textContent=!adminSoundEnabled?'🔇 Звук отключён администратором':(soundEnabled?'🔊 Звук':'🔇 Без звука');b.disabled=!adminSoundEnabled;b.setAttribute('aria-pressed',String(soundEnabled&&adminSoundEnabled));}}
+async function loadAdminConfig(){
+ try{
+  const response=await fetch('/api/game-config',{cache:'no-store'});
+  if(!response.ok)throw new Error('Не удалось загрузить настройки сервера');
+  const data=await response.json(),config=data.config||{};
+  if(config.tableColor&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
+   document.documentElement.style.setProperty('--felt',config.tableColor);
+   document.documentElement.style.setProperty('--felt2',config.tableColor);
+   const table=$('table');if(table)table.style.backgroundImage=`radial-gradient(ellipse at 50% 48%,${config.tableColor} 0%,${config.tableColor} 78%)`;
+  }
+  if(['green','burgundy','blue','dark'].includes(config.tableTheme))gameSettings.theme=config.tableTheme;
+  if(['classic','round','square'].includes(config.cardStyle))gameSettings.cardStyle=config.cardStyle;
+  if(['classic','round','square'].includes(config.buttonStyle))gameSettings.buttonStyle=config.buttonStyle;
+  if(['gold','burgundy','blue','green'].includes(config.buttonColor))gameSettings.buttonColor=config.buttonColor;
+  if(typeof config.animationsEnabled==='boolean')gameSettings.animations=config.animationsEnabled;
+  if(['easy','smart'].includes(config.botLevel))gameSettings.botLevel=config.botLevel;
+  if(Array.isArray(config.botNames)&&config.botNames.length===3)for(let i=0;i<3;i++)if(typeof config.botNames[i]==='string'&&config.botNames[i].trim())NAMES[i+1]=config.botNames[i].trim().slice(0,20);
+  if([51,101,151].includes(Number(config.targetScore))){gameSettings.target=Number(config.targetScore);target=gameSettings.target;}
+  if([250,550,900].includes(Number(config.botSpeed)))delay=Number(config.botSpeed);
+  if(typeof config.terz==='boolean')gameSettings.terz=config.terz;
+  if(typeof config.fifty==='boolean')gameSettings.fifty=config.fifty;
+  if(typeof config.hundred==='boolean')gameSettings.hundred=config.hundred;
+  if(typeof config.fourKind==='boolean')gameSettings.fourKind=config.fourKind;
+  if(typeof config.blot==='boolean')gameSettings.blot=config.blot;
+  if(typeof config.capotEnabled==='boolean')gameSettings.caputEnabled=config.capotEnabled;
+  if(typeof config.contraEnabled==='boolean')gameSettings.contraEnabled=config.contraEnabled;
+  if(typeof config.recontraEnabled==='boolean')gameSettings.recontraEnabled=config.recontraEnabled;
+  if(typeof config.specialRaiseEnabled==='boolean')gameSettings.specialRaiseEnabled=config.specialRaiseEnabled;
+  adminSoundEnabled=config.soundEnabled!==false;
+  adminMusicEnabled=config.musicEnabled!==false;
+  adminMusicUrl=typeof config.musicTrack==='string'&&config.musicTrack?'/uploads/music/'+encodeURIComponent(config.musicTrack):'';
+  applyAdminDesign();
+  if(config.tableColor&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
+   document.documentElement.style.setProperty('--felt',config.tableColor);
+   document.documentElement.style.setProperty('--felt2',config.tableColor);
+   const table=$('table');if(table)table.style.backgroundImage=`radial-gradient(ellipse at 50% 48%,${config.tableColor} 0%,${config.tableColor} 78%)`;
+  }
+  if(config.accentColor&&/^#[0-9a-f]{6}$/i.test(config.accentColor))document.documentElement.style.setProperty('--gold',config.accentColor);
+  if(!adminMusicEnabled&&backgroundAudio){backgroundAudio.pause();backgroundAudio.currentTime=0;}
+  refreshSoundButton();
+ }catch(_error){/* Server settings are optional in an offline preview; local defaults remain active. */}
+ finally{adminConfigLoaded=true;}
+}
+function startAdminMusic(){
+ if(!adminMusicEnabled||!adminMusicUrl)return;
+ backgroundAudio=backgroundAudio||new Audio();
+ if(backgroundAudio.src!==new URL(adminMusicUrl,location.href).href)backgroundAudio.src=adminMusicUrl;
+ backgroundAudio.loop=true;
+ backgroundAudio.volume=Math.max(0,Math.min(1,Number(gameSettings.musicVolume)||0.18));
+ backgroundAudio.play().catch(()=>{});
+}
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeDeck(){return shuffle(SUITS.flatMap(s=>RANKS.map(r=>({s,r}))))}
@@ -165,11 +216,11 @@ function sortHand(h){h.sort((a,b)=>SUITS.indexOf(a.s)-SUITS.indexOf(b.s)||RANKS.
 const TRUMP_RANK_LOW_TO_HIGH=['7','8','Q','K','10','A','9','J'];
 const BOY_RANK_LOW_TO_HIGH=['7','8','9','J','Q','K','10','A'];
 function rankOrder(c){
- const order=(!noTrump&&c.s===trump)?TRUMP_RANK_LOW_TO_HIGH:BOY_RANK_LOW_TO_HIGH;
- return order.indexOf(c.r);
+ return BlotRules.rankValue(c,{boy:noTrump,trump});
 }
 function teamHasTrumpNine(teamId,suit){return hands.some((h,p)=>team(p)===teamId&&h.some(c=>c.s===suit&&c.r==='9'));}
 function specialRaiseReason(teamId){
+ if(gameSettings.specialRaiseEnabled===false)return '';
  if(bid===8&&!noTrump&&bidSuit&&teamHasTrumpNine(teamId,bidSuit))return '9 козыря позволяет повысить 8 до 9';
  if(bid===9&&noTrump&&rememberedTrumpSuit&&teamHasTrumpNine(teamId,rememberedTrumpSuit))return '9 прежнего козыря позволяет повысить Бой 9 до 10';
  return '';
@@ -219,8 +270,8 @@ function estimateBoyTricks(p){
 }
 function botAuctionDecision(p){
  const best=bestBotTrump(p), sameTeam=bidder>=0&&bidTeam===team(p);
- const hasNineForTrump=bid>0&&!noTrump&&bid===8&&teamHasTrumpNine(team(p),bidSuit);
- const hasNineForBoy=bid>0&&noTrump&&bid===9&&rememberedTrumpSuit&&teamHasTrumpNine(team(p),rememberedTrumpSuit);
+ const hasNineForTrump=gameSettings.specialRaiseEnabled!==false&&bid>0&&!noTrump&&bid===8&&teamHasTrumpNine(team(p),bidSuit);
+ const hasNineForBoy=gameSettings.specialRaiseEnabled!==false&&bid>0&&noTrump&&bid===9&&rememberedTrumpSuit&&teamHasTrumpNine(team(p),rememberedTrumpSuit);
  // Первая заявка: только если рука действительно даёт опору для контракта.
  if(bid===0)return best.score>=6.2&&estimateTrumpTricks(p,best.s)>=2.3?{raise:true,value:8,suit:best.s,noTrump:false,reason:'сила руки и ожидаемые взятки'}:{raise:false};
  // Если напарник уже заказал, бот не перебивает его без сильной причины.
@@ -248,36 +299,10 @@ function team(p){return p%2}
 function topPlay(){if(!trick.length)return null;return trick.reduce((best,x)=>beats(x,best)?x:best,trick[0])}
 function beats(a,b){
  const leadSuit=trick[0].c.s;
- const category=x=>!noTrump&&x.c.s===trump?2:(x.c.s===leadSuit?1:0);
- const ac=category(a),bc=category(b);
- if(ac!==bc)return ac>bc;
- if(ac===0)return false;
- return rankOrder(a.c)>rankOrder(b.c);
+ return BlotRules.beats(a,b,{boy:noTrump,trump},leadSuit);
 }
 function legalCards(p){
- const h=hands[p];if(!trick.length)return h.slice();
- const leadSuit=trick[0].c.s,follow=h.filter(c=>c.s===leadSuit),current=topPlay();
- const partnerWinning=!!(current&&team(current.p)===team(p));
- // Если заход сделан козырем, козырная масть обязательна.
- // Когда в руке есть козырь старше текущего старшего на столе,
- // разрешены ТОЛЬКО такие старшие козыри: младшим под него ходить нельзя.
- if(!noTrump&&leadSuit===trump&&follow.length){
-  const higher=follow.filter(c=>rankOrder(c)>rankOrder(current.c));
-  return higher.length?higher:follow;
- }
- // В любой другой масти обязательно отвечаем в масть, если она есть.
- if(follow.length)return follow;
- // В Бое козыря нет: без масти захода можно сбросить любую карту.
- if(noTrump)return h.slice();
- const tr=h.filter(c=>c.s===trump);
- if(!tr.length||partnerWinning)return h.slice();
- // Нет масти захода: режем козырем. Если уже лежит козырь,
- // нельзя подложить младший, пока в руке есть козырь старше него.
- if(current&&current.c.s===trump){
-  const higher=tr.filter(c=>rankOrder(c)>rankOrder(current.c));
-  return higher.length?higher:tr;
- }
- return tr;
+ return BlotRules.legalCards({hands,trick,boy:noTrump,trump},p);
 }
 function fourKindValue(rank){
  // Значения «4 тухт» указаны в больших очках; в подсчёте сдачи переводятся в саи.
@@ -430,8 +455,8 @@ function updateActions(){
   panel.querySelectorAll('[data-suit]').forEach(b=>b.onclick=()=>{selectedSuit=b.dataset.suit==='A'?'A':b.dataset.suit;render()});
   $('bidPass').onclick=humanPass;$('bidTrump').onclick=()=>humanBid(selectedSuit==='A');$('bidCapot').onclick=humanCapotBid;
  }else panel.classList.add('hidden');
- if(phase==='auction'&&bidder>=0&&bidTeam===0)button(capotDeclaredTeam===0?'Снять КАПУТ':'КАПУТ — берём все 8',toggleHumanCapot,false);
- if(phase==='play'&&trickNo===0&&bidTeam===0&&capotDeclaredTeam!==0)button('Объявить КАПУТ',toggleHumanCapot,false);
+ if(gameSettings.caputEnabled!==false&&phase==='auction'&&bidder>=0&&bidTeam===0)button(capotDeclaredTeam===0?'Снять КАПУТ':'КАПУТ — берём все 8',toggleHumanCapot,false);
+ if(gameSettings.caputEnabled!==false&&phase==='play'&&trickNo===0&&bidTeam===0&&capotDeclaredTeam!==0)button('Объявить КАПУТ',toggleHumanCapot,false);
  if(phase==='play'&&trickNo===0&&!declared[0]&&declarations[0].length)button('Объявить комбинации',announceHuman,false);
  if(phase==='play'&&turn===0){/* Карта разыгрывается одним касанием — отдельная кнопка не нужна. */}
  else if(phase==='intro'||phase==='end')button('Продолжить',newDeal,false);
@@ -457,6 +482,7 @@ function openSettings(){
  $('closeSettings').onclick=hideDialog;
 }
 function openMusicSettings(){
+ if(!adminMusicEnabled){setStatus('Музыка отключена главным администратором');return;}
  showDialog(`<h2>Армянская музыка</h2><p>Два плейлиста: народный инструментальный и современный армянский инструментальный. Выбери MP3/WAV на устройстве для воспроизведения. Файл останется на этом устройстве; внешние треки отмечены ссылками на источник.</p>
  <label style="display:block;text-align:left;margin:8px 0">Плейлист <select id="musicGroup"><option value="folk">Народная инструментальная</option><option value="modern">Современная инструментальная</option></select></label>
  <input id="musicFile" type="file" accept="audio/*" style="width:100%;margin:8px 0;color:#fff">
@@ -527,13 +553,14 @@ function auctionStep(){
    passes=0;setStatus(NAMES[p]+' объявил '+bid+' '+(noTrump?'Бой':trump));
   }else{passes++;setStatus(NAMES[p]+' оценил карты и пас');playSound('pass');}
   auctionTurn=(p+1)%4;auctionStep();
- },950+Math.random()*550);
+ },delay+Math.random()*Math.max(80,delay*.4));
 }
 
 function humanPass(){if(phase!=='auction'||auctionTurn!==0)return;stopTurnTimer();passes++;auctionTurn=(auctionTurn+1)%4;setStatus('Ты — пас');playSound('pass');auctionStep()}
 function humanBid(boy=false){if(phase!=='auction'||auctionTurn!==0)return;if(selectedBid<=bid||selectedBid<8||selectedBid>40||(capotDeclaredTeam>=0&&selectedBid<25)){setStatus('Новая заявка должна быть выше текущей; после КАПУТ можно повышать только КАПУТ');return}stopTurnTimer();bid=selectedBid;bidder=0;bidTeam=0;noTrump=boy;if(!boy)rememberedTrumpSuit=selectedSuit;trump=boy?'':selectedSuit;bidSuit=trump;selectedSuit=trump||selectedSuit;passes=0;selectedBid=Math.min(40,bid+1);auctionTurn=(auctionTurn+1)%4;setStatus('Ты объявил '+bid+' '+(boy?'Бой':trump));playSound('bid');auctionStep() }
 function humanCapotBid(){
  if(phase!=='auction'||auctionTurn!==0)return;
+ if(gameSettings.caputEnabled===false){setStatus('КАПУТ отключён главным администратором');return;}
  // КАПУТ начинается с 25. Перебивание КАПУТа соперника —
  // следующей более высокой заявкой КАПУТ; БЛОТ не является обязательным условием.
  if(selectedBid<25)selectedBid=25;
@@ -547,21 +574,21 @@ function humanCapotBid(){
 function beginPlay(){
  stopClock();
  // Lightweight bot decision: challenge only when the defending hands contain substantial card strength.
- if(contra===0&&bidTeam===0){const defensePower=[1,3].flatMap(p=>hands[p]).reduce((n,c)=>n+cardValue(c),0);if(bid>=11&&defensePower>=76)contra=1;}
- if(contra===1&&bidTeam===1){const bidderPower=[1,3].filter(p=>team(p)===bidTeam).flatMap(p=>hands[p]).reduce((n,c)=>n+cardValue(c),0);if(bid<=10&&bidderPower>=72)contra=2;}
+ if(gameSettings.contraEnabled!==false&&contra===0&&bidTeam===0){const defensePower=[1,3].flatMap(p=>hands[p]).reduce((n,c)=>n+cardValue(c),0);if(bid>=11&&defensePower>=76)contra=1;}
+ if(gameSettings.recontraEnabled!==false&&contra===1&&bidTeam===1){const bidderPower=[1,3].filter(p=>team(p)===bidTeam).flatMap(p=>hands[p]).reduce((n,c)=>n+cardValue(c),0);if(bid<=10&&bidderPower>=72)contra=2;}
  // The human team can challenge an opponent's contract or answer with recontra.
- if(contra===0&&bidTeam===1){
+ if(gameSettings.contraEnabled!==false&&contra===0&&bidTeam===1){
   showDialog(`<h2>Контракт соперников</h2><p>Объявлено: <b>${bid} ${noTrump?'Бой':trump}</b>.</p><p>Сомневаешься, что соперники выполнят заявку?</p><button class="btn" id="sayContra">КОНТРА</button><button class="btn secondary" id="skipContra">Продолжить без контры</button>`);
   $('sayContra').onclick=()=>{contra=1;hideDialog();beginPlay()};$('skipContra').onclick=()=>{hideDialog();startPlayAfterDecision()};return;
  }
- if(contra===1&&bidTeam===0){
+ if(gameSettings.recontraEnabled!==false&&contra===1&&bidTeam===0){
   showDialog(`<h2>Тебе объявили контру</h2><p>Заявка: <b>${bid} ${noTrump?'Бой':trump}</b>.</p><p>Подтверждаешь игру?</p><button class="btn" id="sayRecontra">РЕКОНТРА</button><button class="btn secondary" id="skipRecontra">Играть без реконтры</button>`);
   $('sayRecontra').onclick=()=>{contra=2;hideDialog();startPlayAfterDecision()};$('skipRecontra').onclick=()=>{hideDialog();startPlayAfterDecision()};return;
  }
  startPlayAfterDecision();
 }
 function startPlayAfterDecision(){phase='play';stopClock();hideDialog();turn=(dealer+1)%4;leader=turn;trick=[];trickNo=0;points=[0,0];tricks=[0,0];for(let p=1;p<4;p++)announceForPlayer(p);setStatus(`Контракт ${bid} ${noTrump?'Бой':trump}${contra===1?' · Контра':contra===2?' · Реконтра':''}. Розыгрыш`);render();playStep()}
-function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},900+Math.random()*700)}
+function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},delay+Math.random()*Math.max(100,delay*.5))}
 function chooseBotCard(p,opts){
  if(!opts.length)return null;
  if(gameSettings.botLevel==='easy')return opts[Math.floor(Math.random()*opts.length)];
@@ -609,8 +636,8 @@ function finishRound(){
  };
 }
 $('settingsBtn').onclick=openSettings;$('adminBtn').onclick=openAdminGate;
-$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('armenianBlotSound',soundEnabled?'on':'off')}catch(e){}refreshSoundButton();if(soundEnabled){audio();playSound('bid')}};refreshSoundButton();applyAdminDesign();
+$('soundToggle').onclick=()=>{if(!adminSoundEnabled){setStatus('Звук отключён главным администратором');return;}soundEnabled=!soundEnabled;try{localStorage.setItem('armenianBlotSound',soundEnabled?'on':'off')}catch(e){}refreshSoundButton();if(soundEnabled){audio();playSound('bid')}};refreshSoundButton();applyAdminDesign();
 $('newMatch').onclick=()=>{showDialog(`<h2>Начать новую игру?</h2><p>Текущий счёт будет сброшен.</p><button class="btn" id="yes">Начать</button><button class="btn secondary" id="no">Отмена</button>`);$('yes').onclick=()=>{hideDialog();newMatch()};$('no').onclick=hideDialog};
-newDeal();
-document.addEventListener('pointerdown',()=>{if(soundEnabled){audio();playSound('deal')}},{once:true,passive:true});
+loadAdminConfig().finally(()=>newDeal());
+document.addEventListener('pointerdown',async()=>{if(!adminConfigLoaded)await loadAdminConfig();if(soundEnabled&&adminSoundEnabled){audio();playSound('deal')}if(adminMusicEnabled&&adminMusicUrl)startAdminMusic();},{once:true,passive:true});
 </script></body></html>
