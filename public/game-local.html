@@ -166,7 +166,13 @@ async function loadAdminConfig(){
    document.documentElement.style.setProperty('--felt2',config.tableColor);
    const table=$('table');if(table)table.style.backgroundImage=`radial-gradient(ellipse at 50% 48%,${config.tableColor} 0%,${config.tableColor} 78%)`;
   }
-  if(config.accentColor&&/^#[0-9a-f]{6}$/i.test(config.accentColor))document.documentElement.style.setProperty('--gold',config.accentColor);
+  if(['green','burgundy','blue','dark'].includes(config.tableTheme))gameSettings.theme=config.tableTheme;
+  if(['classic','round','square'].includes(config.cardStyle))gameSettings.cardStyle=config.cardStyle;
+  if(['classic','round','square'].includes(config.buttonStyle))gameSettings.buttonStyle=config.buttonStyle;
+  if(['gold','burgundy','blue','green'].includes(config.buttonColor))gameSettings.buttonColor=config.buttonColor;
+  if(typeof config.animationsEnabled==='boolean')gameSettings.animations=config.animationsEnabled;
+  if(['easy','smart'].includes(config.botLevel))gameSettings.botLevel=config.botLevel;
+  if(Array.isArray(config.botNames)&&config.botNames.length===3)for(let i=0;i<3;i++)if(typeof config.botNames[i]==='string'&&config.botNames[i].trim())NAMES[i+1]=config.botNames[i].trim().slice(0,20);
   if([51,101,151].includes(Number(config.targetScore))){gameSettings.target=Number(config.targetScore);target=gameSettings.target;}
   if([250,550,900].includes(Number(config.botSpeed)))delay=Number(config.botSpeed);
   if(typeof config.terz==='boolean')gameSettings.terz=config.terz;
@@ -181,6 +187,13 @@ async function loadAdminConfig(){
   adminSoundEnabled=config.soundEnabled!==false;
   adminMusicEnabled=config.musicEnabled!==false;
   adminMusicUrl=typeof config.musicTrack==='string'&&config.musicTrack?'/uploads/music/'+encodeURIComponent(config.musicTrack):'';
+  applyAdminDesign();
+  if(config.tableColor&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
+   document.documentElement.style.setProperty('--felt',config.tableColor);
+   document.documentElement.style.setProperty('--felt2',config.tableColor);
+   const table=$('table');if(table)table.style.backgroundImage=`radial-gradient(ellipse at 50% 48%,${config.tableColor} 0%,${config.tableColor} 78%)`;
+  }
+  if(config.accentColor&&/^#[0-9a-f]{6}$/i.test(config.accentColor))document.documentElement.style.setProperty('--gold',config.accentColor);
   if(!adminMusicEnabled&&backgroundAudio){backgroundAudio.pause();backgroundAudio.currentTime=0;}
   refreshSoundButton();
  }catch(_error){/* Server settings are optional in an offline preview; local defaults remain active. */}
