@@ -32,11 +32,11 @@
 </section>
 <section id="tournamentsPanel" class="panel hidden">
  <div class="row" style="justify-content:space-between"><h2>Турниры</h2><button id="backFromTournaments" class="secondary">Назад</button></div>
- <p>Бесплатный мини-турнир 2×2 на четырёх игроков. Когда набираются четыре участника, сервер автоматически создаёт комнату и запускает матч. Входные фишки не списываются.</p>
+ <p>Бесплатный турнир на восьмерых игроков: два полуфинала 2×2, затем финал между двумя победившими парами. Когда записываются все восемь участников, сервер автоматически запускает полуфиналы. Входные фишки не списываются.</p>
  <div class="row"><button id="joinTournament">Участвовать бесплатно</button><button id="leaveTournament" class="secondary">Покинуть ожидание</button><button id="refreshTournaments" class="secondary">Обновить</button></div>
  <div id="tournamentStatus" class="gold" aria-live="polite">Загружаю турниры…</div>
  <div id="tournamentList" class="muted"></div>
- <p class="muted">Место 1 и 3 — команда 1, место 2 и 4 — команда 2. Победившая пара отмечается чемпионами турнира. Денежных призов и взносов в этом режиме нет.</p>
+ <p class="muted">В каждом матче места 1 и 3 — команда 1, места 2 и 4 — команда 2. Победившие пары выходят в следующий этап. Победитель финала становится чемпионом. Денежных призов и взносов в этом режиме нет.</p>
 </section>
 <section id="room" class="panel hidden"><div class="row" style="justify-content:space-between"><h2>Комната <span id="code" class="gold"></span></h2><button id="leave" class="secondary">Покинуть</button></div><p class="muted">Отправь код друзьям. Для начала партии нужны 4 игрока.</p><div id="seats" class="seats"></div><p id="roomStatus" class="gold"></p><p id="roomError" class="error" role="alert"></p><div class="row"><button id="startRoom" class="hidden">Начать раздачу</button><button id="shareInvite" class="secondary">Скопировать приглашение</button></div><p class="muted">Комната готова. Когда подключатся 4 игрока, создатель сможет начать общую раздачу.</p></section>
 <section id="gamePanel" class="panel hidden">
@@ -108,10 +108,18 @@ function renderTournaments(list){
  items.forEach(t=>{
   const card=document.createElement('div');card.className='room';card.style.alignItems='stretch';card.style.flexDirection='column';
   const heading=document.createElement('strong');heading.textContent=t.title+' · '+(statusText[t.status]||t.status);
-  const meta=document.createElement('span');meta.textContent=t.format+' · '+t.participants.length+'/4 игроков';
+  const meta=document.createElement('span');meta.textContent=t.format+' · '+t.participants.length+'/8 игроков';
   const participants=document.createElement('span');participants.textContent=t.participants.length?'Участники: '+t.participants.join(', '):'Пока никто не зарегистрировался';
   card.append(heading,meta,participants);
-  if(t.roomCode){const room=document.createElement('span');room.textContent='Код матча: '+t.roomCode;card.append(room);}
+  (t.rounds||[]).forEach(round=>{
+   const roundTitle=document.createElement('strong');roundTitle.textContent=round.name;card.append(roundTitle);
+   (round.matches||[]).forEach(match=>{
+    const line=document.createElement('span');
+    const status={waiting:'Ожидание',in_progress:'Идёт',completed:'Завершён',draw:'Ничья'};
+    line.textContent=(match.index+1)+'. '+(status[match.status]||match.status)+' · '+(match.participants||[]).join(' / ')+(match.roomCode?' · код '+match.roomCode:'')+(match.score?' · счёт '+match.score.join(' : '):'')+(match.winners?.length?' · далее: '+match.winners.join(' и '):'');
+    card.append(line);
+   });
+  });
   if(t.status==='cancelled'&&t.cancelReason){const cancelled=document.createElement('span');cancelled.textContent='Причина: '+t.cancelReason;card.append(cancelled);}
   if(t.status==='completed'){
    const result=document.createElement('span');result.textContent=t.champions.length?'Чемпионы: '+t.champions.join(' и ')+' · Счёт '+(t.score||[]).join(' : '):'Ничья · Счёт '+(t.score||[]).join(' : ');card.append(result);
@@ -119,7 +127,7 @@ function renderTournaments(list){
   box.append(card);
  });
  if(ownPlaying)$('tournamentStatus').textContent='Ты уже участвуешь в турнирном матче '+ownPlaying.title+'.';
- else if(ownWaiting)$('tournamentStatus').textContent='Ты записан в '+ownWaiting.title+'. Ожидаем ещё игроков: '+(4-ownWaiting.participants.length)+'.';
+ else if(ownWaiting)$('tournamentStatus').textContent='Ты записан в '+ownWaiting.title+'. Ожидаем ещё игроков: '+(8-ownWaiting.participants.length)+'.';
  else $('tournamentStatus').textContent='Выбери участие в следующем бесплатном турнире.';
 }
 function renderRooms(list){$('rooms').innerHTML='';if(!list.length){$('rooms').textContent='Пока нет открытых комнат.';return}list.forEach(r=>{const el=document.createElement('div');el.className='room';const s=document.createElement('span');s.textContent=r.code+' · '+r.players.length+'/4';const b=document.createElement('button');b.textContent='Войти';b.onclick=()=>socket.emit('room:join',r.code);el.append(s,b);$('rooms').append(el)})}
