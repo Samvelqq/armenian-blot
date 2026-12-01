@@ -6,6 +6,12 @@
 <section class="panel" id="login"><h2>Вход администратора</h2><label for="password">Пароль главного администратора</label><input id="password" type="password" autocomplete="current-password" style="width:100%;padding:12px;margin:8px 0 12px;background:#101a14;color:white;border:1px solid #718268;border-radius:9px"><button id="loginBtn">Войти</button><p class="status" id="loginStatus"></p></section>
 <div id="dashboard" hidden>
 <section class="panel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Управление игрой</h2><p class="muted">Настройки сохраняются на сервере и доступны после повторного входа.</p></div><button class="secondary" id="logout">Выйти</button></div></section>
+<section class="panel"><div class="row" style="justify-content:space-between"><h2>🌐 Онлайн-сервер</h2><button class="secondary" id="refreshOverview">Обновить</button></div>
+<div class="grid"><div><span class="tag">Игроки</span><h2 id="playerCount">—</h2></div><div><span class="tag">Сейчас онлайн</span><h2 id="onlineCount">—</h2></div><div><span class="tag">Комнаты</span><h2 id="roomCount">—</h2></div></div>
+<h3>Активные комнаты</h3><div id="adminRooms" class="muted">Загрузка…</div>
+<h3>Игроки и баланс</h3><p class="muted">Главный администратор может изменить баланс с обязательной записью причины или заблокировать аккаунт. Пароли здесь никогда не показываются.</p>
+<div id="adminPlayers">Загрузка…</div>
+<h3>Последние действия администратора</h3><div id="adminActions" class="muted">Загрузка…</div><p class="status" id="overviewStatus"></p></section>
 <section class="panel"><h2>🎨 Дизайн стола</h2><div class="grid">
 <label class="field">Цвет игрового стола<input type="color" id="tableColor"></label>
 <label class="field">Акцентный цвет интерфейса<input type="color" id="accentColor"></label>
@@ -25,12 +31,48 @@
 </div></main><script>
 let adminToken=sessionStorage.getItem('ab_admin_token')||'';const $=id=>document.getElementById(id);function authHeaders(){return {'Authorization':'Bearer '+adminToken};}
 async function login(){$('loginStatus').textContent='Проверяю пароль…';try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('password').value})});const d=await r.json();if(!r.ok)throw Error(d.error||'Ошибка входа');adminToken=d.token;sessionStorage.setItem('ab_admin_token',adminToken);showDashboard();}catch(e){$('loginStatus').textContent=e.message;}}
-async function showDashboard(){$('login').hidden=true;$('dashboard').hidden=false;await loadTracks();await loadConfig();}
+async function showDashboard(){$('login').hidden=true;$('dashboard').hidden=false;await loadTracks();await loadConfig();await loadOverview();}
+async function adminRequest(url, options={}){const r=await fetch(url,{...options,headers:{...authHeaders(),...(options.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||'Ошибка запроса');return d;}
+async function loadOverview(){
+ $('overviewStatus').textContent='Загружаю данные сервера…';
+ try{
+  const d=await adminRequest('/api/admin/overview');
+  $('playerCount').textContent=d.playerCount;$('onlineCount').textContent=d.onlineCount;$('roomCount').textContent=d.roomCount;
+  const rooms=$('adminRooms');rooms.innerHTML='';
+  if(!d.rooms.length)rooms.textContent='Активных комнат сейчас нет.';
+  d.rooms.forEach(room=>{
+   const row=document.createElement('div');row.className='track';
+   const label=document.createElement('span');label.textContent=room.code+' · '+room.players.length+'/4 · '+(room.matchmaking?'Быстрый поиск':'Обычный стол')+' · '+room.status;
+   const players=document.createElement('small');players.textContent=room.players.map(p=>p.username+(p.connected?'':' (нет связи)')).join(', ');
+   const close=document.createElement('button');close.className='danger';close.textContent='Закрыть комнату';
+   close.onclick=async()=>{if(!confirm('Закрыть комнату '+room.code+'?'))return;try{await adminRequest('/api/admin/rooms/'+encodeURIComponent(room.code),{method:'DELETE'});await loadOverview();}catch(e){$('overviewStatus').textContent=e.message;}};
+   row.append(label,players,close);rooms.append(row);
+  });
+  const playersBox=$('adminPlayers');playersBox.innerHTML='';
+  if(!d.players.length)playersBox.textContent='Зарегистрированных игроков пока нет.';
+  d.players.forEach(player=>{
+   const row=document.createElement('div');row.className='track';
+   const info=document.createElement('div');const name=document.createElement('strong');name.textContent=player.username;
+   const meta=document.createElement('div');meta.className='muted';meta.textContent=Number(player.chips).toLocaleString('ru-RU')+' фишек · '+(player.online?'онлайн':'не в сети')+' · '+(player.banned?'заблокирован':'активен');
+   info.append(name,meta);
+   const actions=document.createElement('div');actions.className='row';
+   const balance=document.createElement('button');balance.className='secondary';balance.textContent='Изменить баланс';
+   balance.onclick=async()=>{const value=prompt('Новый баланс фишек для '+player.username, String(player.chips));if(value===null)return;const reason=prompt('Причина изменения баланса (будет записана в журнал):');if(reason===null)return;try{await adminRequest('/api/admin/users/'+encodeURIComponent(player.username)+'/chips',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({chips:Number(value),reason})});await loadOverview();}catch(e){$('overviewStatus').textContent=e.message;}};
+   const ban=document.createElement('button');ban.className=player.banned?'secondary':'danger';ban.textContent=player.banned?'Разблокировать':'Заблокировать';
+   ban.onclick=async()=>{if(!confirm((player.banned?'Разблокировать ':'Заблокировать ')+player.username+'?'))return;try{await adminRequest('/api/admin/users/'+encodeURIComponent(player.username)+'/ban',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({banned:!player.banned})});await loadOverview();}catch(e){$('overviewStatus').textContent=e.message;}};
+   actions.append(balance,ban);row.append(info,actions);playersBox.append(row);
+  });
+  const log=$('adminActions');log.innerHTML='';
+  if(!d.recentActions.length)log.textContent='Административных действий пока нет.';
+  d.recentActions.forEach(item=>{const line=document.createElement('div');line.textContent=new Date(item.at).toLocaleString('ru-RU')+' · '+item.type+' · '+item.username+(item.reason?' · '+item.reason:'');log.append(line);});
+  $('overviewStatus').textContent='Данные обновлены.';
+ }catch(e){$('overviewStatus').textContent=e.message;}
+}
 async function loadConfig(){try{const r=await fetch('/api/admin/config',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error);const c=d.config;$('tableColor').value=c.tableColor;$('accentColor').value=c.accentColor;$('targetScore').value=String(c.targetScore);$('botSpeed').value=String(c.botSpeed);$('musicEnabled').checked=c.musicEnabled;$('soundEnabled').checked=c.soundEnabled;$('musicTrack').value=c.musicTrack||'';}catch(e){$('configStatus').textContent=e.message;}}
 async function saveConfig(){const config={tableColor:$('tableColor').value,accentColor:$('accentColor').value,targetScore:Number($('targetScore').value),botSpeed:Number($('botSpeed').value),musicEnabled:$('musicEnabled').checked,soundEnabled:$('soundEnabled').checked,musicTrack:$('musicTrack').value};$('configStatus').textContent='Сохраняю…';try{const r=await fetch('/api/admin/config',{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify(config)});const d=await r.json();if(!r.ok)throw Error(d.error);$('configStatus').textContent='Настройки сохранены на сервере.';}catch(e){$('configStatus').textContent=e.message;}}
 async function loadTracks(){const box=$('tracks');try{const r=await fetch('/api/admin/music',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error);box.innerHTML='';const selector=$('musicTrack');const selected=selector.value;selector.innerHTML='<option value="">Не выбрана</option>';d.tracks.forEach(t=>{const option=document.createElement('option');option.value=t.name;option.textContent=t.name;selector.append(option);});selector.value=selected;if(!d.tracks.length){box.textContent='Пока нет загруженных песен.';return;}d.tracks.forEach(t=>{const el=document.createElement('div');el.className='track';const name=document.createElement('strong');name.textContent=t.name;const audio=document.createElement('audio');audio.controls=true;audio.src=t.url;const del=document.createElement('button');del.className='danger';del.textContent='Удалить';del.onclick=()=>deleteTrack(t.name);el.append(name,audio,del);box.append(el);});}catch(e){box.textContent=e.message;}}
 async function deleteTrack(name){if(!confirm('Удалить эту песню?'))return;try{const r=await fetch('/api/admin/music/'+encodeURIComponent(name),{method:'DELETE',headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error);loadTracks();}catch(e){alert(e.message);}}
-$('loginBtn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});$('saveConfig').onclick=saveConfig;$('saveConfig2').onclick=saveConfig;
+$('refreshOverview').onclick=loadOverview;$('loginBtn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});$('saveConfig').onclick=saveConfig;$('saveConfig2').onclick=saveConfig;
 $('uploadForm').onsubmit=async e=>{e.preventDefault();const f=$('track').files[0];if(!f)return;$('uploadStatus').textContent='Загружаю…';const data=new FormData();data.append('track',f);try{const r=await fetch('/api/admin/music',{method:'POST',headers:authHeaders(),body:data});const d=await r.json();if(!r.ok)throw Error(d.error);$('uploadStatus').textContent='Музыка загружена.';$('track').value='';loadTracks();}catch(err){$('uploadStatus').textContent=err.message;}};
 $('logout').onclick=()=>{sessionStorage.removeItem('ab_admin_token');adminToken='';$('dashboard').hidden=true;$('login').hidden=false;$('password').value='';};if(adminToken)showDashboard();
 </script></body></html>
