@@ -73,6 +73,15 @@ async function init(options = {}) {
 
   bucket = process.env.S3_BUCKET;
   const endpoint = process.env.S3_ENDPOINT || undefined;
+  if (endpoint) {
+    let endpointUrl;
+    try { endpointUrl = new URL(endpoint); }
+    catch (_error) { throw new Error('S3_ENDPOINT must be a valid HTTPS URL (HTTP is allowed only for localhost tests).'); }
+    const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+    if (endpointUrl.protocol !== 'https:' && !(endpointUrl.protocol === 'http:' && localHosts.has(endpointUrl.hostname))) {
+      throw new Error('S3_ENDPOINT must use HTTPS outside localhost.');
+    }
+  }
   s3 = new S3Client({
     region: process.env.S3_REGION,
     endpoint,
