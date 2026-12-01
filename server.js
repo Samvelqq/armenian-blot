@@ -189,8 +189,13 @@ function requireAdmin(req, res, next) {
 app.post('/api/admin/login', authLimiter, (req, res) => {
   const configured = process.env.ADMIN_PASSWORD;
   if (!configured) return res.status(503).json({ error: 'На сервере не задан ADMIN_PASSWORD. Настройте его в переменных окружения хостинга.' });
-  if (typeof req.body.password !== 'string' || req.body.password.length > 200 || req.body.password !== configured)
+  if (typeof req.body.password !== 'string' || req.body.password.length > 200)
     return res.status(401).json({ error: 'Неверный пароль администратора.' });
+  const suppliedPassword = Buffer.from(req.body.password, 'utf8');
+  const expectedPassword = Buffer.from(configured, 'utf8');
+  const passwordMatches = suppliedPassword.length === expectedPassword.length &&
+    crypto.timingSafeEqual(suppliedPassword, expectedPassword);
+  if (!passwordMatches) return res.status(401).json({ error: 'Неверный пароль администратора.' });
   const token = jwt.sign({ sub: 'main-admin', role: 'admin' }, JWT_SECRET, { expiresIn: '12h' });
   res.json({ token });
 });
