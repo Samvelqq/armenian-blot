@@ -306,3 +306,87 @@ test('eight-player tournament runs two semifinals and a final, announces champio
   assert.equal(overview.rooms.length, 1,
     'Completed semifinal and final rooms must be removed; only the new normal queue room should remain');
 });
+
+test('players cannot join a tournament while their paid match is active', { timeout: 60000 }, async t => {
+  const port = await freePort();
+  const base = 'http://127.0.0.1:' + port;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-active-tournament-'));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'active-tournament-test-secret-long-enough-for-integration',
+      AB_DATA_DIR: dir,
+      AB_MUSIC_DIR: path.join(dir, 'music')
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const sockets = [];
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk.toString(); });
+  t.after(async () => {
+    for (const socket of sockets) socket.disconnect();
+    child.kill('SIGTERM');
+    await new Promise(resolve => child.once('exit', resolve));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await waitHealth(base, child);
+
+  const players = [];
+  for (let i = 0; i < 4; i++) {
+    const username = 'activeMatch' + i + '_' + Date.now();
+    const response = await fetch(base + '/api/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password: 'strong-pass-123' })
+    });
+    assert.equal(response.status, 200, stderr);
+    const account = await response.json();
+    const socket = io(base, { auth: { token: account.token }, transports: ['websocket'] });
+    sockets.push(socket);
+    const connected = event(socket, 'connect');
+    const ready = event(socket, 'lobby:ready');
+    await Promise.all([connected, ready]);
+    players.push({ username, token: account.token, socket });
+  }
+
+  const created = event(players[0].socket, 'room:created');
+  players[0].socket.emit('room:create');
+  const room = await created;
+  for (const player of players.slice(1)) {
+    const joined = event(player.socket, 'room:joined');
+    player.socket.emit('room:join', room.code);
+    await joined;
+  }
+
+  const startStates = players.map(player => event(player.socket, 'game:state'));
+  players[0].socket.emit('game:start');
+  const states = await Promise.all(startStates);
+  assert.ok(states.every(state => state.phase === 'bazaar' && state.hand.length === 8),
+    'All four clients must remain in the same active paid match');
+
+  for (const player of players) {
+    const wallet = await (await fetch(base + '/api/me', {
+      headers: { authorization: 'Bearer ' + player.token }
+    })).json();
+    assert.equal(wallet.chips, 900, 'The ordinary match entry must be charged exactly once');
+  }
+
+  const rejection = event(players[0].socket, 'app:error');
+  players[0].socket.emit('tournament:join');
+  const message = await rejection;
+  assert.match(message, /заверши текущую партию/i);
+
+  const tournamentList = event(players[0].socket, 'tournaments:list');
+  players[0].socket.emit('tournaments:list');
+  const tournaments = await tournamentList;
+  assert.deepEqual(tournaments, [], 'The active match player must not be added to a tournament');
+
+  for (const player of players) {
+    const wallet = await (await fetch(base + '/api/me', {
+      headers: { authorization: 'Bearer ' + player.token }
+    })).json();
+    assert.equal(wallet.chips, 900, 'Rejecting tournament registration must not change any wallet');
+  }
+});
