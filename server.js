@@ -712,7 +712,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   const config = {
     tableColor: hex(input.tableColor) ? input.tableColor : DEFAULT_ADMIN_CONFIG.tableColor,
     accentColor: hex(input.accentColor) ? input.accentColor : DEFAULT_ADMIN_CONFIG.accentColor,
-    targetScore: [51, 101, 151].includes(Number(input.targetScore)) ? Number(input.targetScore) : DEFAULT_ADMIN_CONFIG.targetScore,
+    targetScore: [51, 101, 151, 201, 301].includes(Number(input.targetScore)) ? Number(input.targetScore) : DEFAULT_ADMIN_CONFIG.targetScore,
     botSpeed: [250, 550, 900].includes(Number(input.botSpeed)) ? Number(input.botSpeed) : DEFAULT_ADMIN_CONFIG.botSpeed,
     musicEnabled: input.musicEnabled !== false,
     soundEnabled: input.soundEnabled !== false,
