@@ -440,3 +440,13 @@ test('online engine accepts all configured match targets including 201 and 301',
   assert.equal(g.target,target);
  }
 });
+
+
+test('online client plays the selected uploaded background track and emits card sounds',()=>{
+ const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+ assert.match(html,/config\.musicEnabled!==false/);
+ assert.match(html,/config\.musicTrack/);
+ assert.match(html,/new Audio\(\)/);
+ assert.match(html,/document\.addEventListener\('pointerdown',unlockOnlineMusic\)/);
+ assert.match(html,/playOnlineCardSound\(\)/);
+});
