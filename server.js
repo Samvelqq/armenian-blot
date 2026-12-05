@@ -897,10 +897,35 @@ io.on('connection', socket => {
     player.connected = true; socket.join(room.code); socket.data.roomCode = room.code;
     socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room));
     if (!room.game && room.players.length === 4 && room.players.every(p => p.connected)) {
-      if (!chargeMatchEntry(room)) return;
-      room.game = makeRoomGame(room);
-      room.dealer = room.game.dealer;
-      broadcastGame(room);
+      try {
+        if (!chargeMatchEntry(room)) {
+          io.to(room.code).emit('room:update', publicRoom(room));
+          io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+          return;
+        }
+        room.game = makeRoomGame(room);
+        room.dealer = room.game.dealer;
+        broadcastGame(room);
+      } catch (error) {
+        // A failed deal must never leave four players stuck in a full matchmaking room.
+        // If the entry fee was already charged, refund it before reporting the failure.
+        room.game = null;
+        room.matchConfig = null;
+        try {
+          refundMatch(room, 'refunded_start_failure', 'Не удалось запустить раздачу. Входные фишки возвращены.');
+        } catch (refundError) {
+          console.error('Matchmaking refund failed:', refundError);
+        }
+        const message = 'Не удалось запустить игру. Входные фишки возвращены, попробуйте быстрый поиск ещё раз.';
+        console.error('Matchmaking start failed:', error);
+        for (const player of room.players) {
+          const sid = socketsByUser.get(player.username);
+          if (sid) io.to(sid).emit('app:error', message);
+        }
+        room.players = [];
+        rooms.delete(room.code);
+        io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+      }
     } else if (room.game) broadcastGame(room);
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
