@@ -562,7 +562,7 @@ app.get('/api/me', (req, res) => {
     res.set('Cache-Control', 'no-store').json({ username: user.username, chips: user.chips });
   } catch (_e) { res.status(401).json({ error: 'Требуется повторный вход.' }); }
 });
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Armenian Blot Online', version: '0.19' }));
+app.get('/api/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, service: 'Armenian Blot Online', version: '0.19', commit: process.env.RENDER_GIT_COMMIT || 'unknown' }));
 
 const musicStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, MUSIC_DIR),
