@@ -450,3 +450,19 @@ test('online client plays the selected uploaded background track and emits card 
  assert.match(html,/document\.addEventListener\('pointerdown',unlockOnlineMusic\)/);
  assert.match(html,/playOnlineCardSound\(\)/);
 });
+
+
+test('contra and recontra controls disappear as soon as the bazaar closes',()=>{
+ const g=Engine.makeGame({dealer:-1,scores:[0,0]});
+ const bidder=g.turn;Engine.act(g,bidder,{type:'bid',level:8,trump:'♠'});
+ const defender=[0,1,2,3].find(seat=>seat%2!==bidder%2);
+ const partner=[0,1,2,3].find(seat=>seat%2===bidder%2&&seat!==bidder);
+ assert.equal(Engine.publicState(g,defender,[]).canContra,true);
+ Engine.act(g,defender,{type:'contra'});
+ assert.equal(Engine.publicState(g,partner,[]).canRecontra,true);
+ Engine.act(g,partner,{type:'recontra'});
+ for(let i=0;i<3;i++)Engine.act(g,g.turn,{type:'pass'});
+ assert.equal(g.phase,'play');
+ assert.equal(Engine.publicState(g,defender,[]).canContra,false);
+ assert.equal(Engine.publicState(g,partner,[]).canRecontra,false);
+});
