@@ -179,14 +179,22 @@ test('quick match charges each player once, reconnect is free, and winners recei
   const payoutNotices = await payoutResult;
   const finalScores = current[0].scores;
   const winningTeam = finalScores[0] > finalScores[1] ? 0 : finalScores[1] > finalScores[0] ? 1 : -1;
-  assert.notEqual(winningTeam, -1, 'A non-tied match is required to verify winner payouts');
-  assert.ok(payoutNotices.every(x => x.winningTeam === winningTeam && x.amountPerWinner === 150));
+  if (winningTeam === -1) {
+    assert.ok(payoutNotices.every(x => x.winningTeam === -1 && x.refunded === true),
+      'A tied match must refund all four entry fees');
+  } else {
+    assert.ok(payoutNotices.every(x => x.winningTeam === winningTeam && x.amountPerWinner === 150),
+      'Both winners must receive exactly 150 chips');
+  }
 
   for (const p of seatPlayers) {
     const me = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } });
     const data = await me.json();
-    assert.equal(data.chips, seatPlayers.indexOf(p) % 2 === winningTeam ? 1050 : 900,
-      'Only the two winners receive 150 chips; every player paid the 100-chip entry once');
+    const expected = winningTeam === -1 ? 1000 : (p.seat % 2 === winningTeam ? 1050 : 900);
+    assert.equal(data.chips, expected,
+      winningTeam === -1
+        ? 'A tied match refunds the 100-chip entry to every player'
+        : 'Only the two winners receive 150 chips; every player paid the 100-chip entry once');
   }
 
   // Rejoining the completed room must not trigger a second prize payment.
