@@ -33,4 +33,6 @@ jobs:
           set -euo pipefail
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/" -o /tmp/armenian-blot-index.html
           grep -Fq "renderRooms(d.rooms||[]);const invite=" /tmp/armenian-blot-index.html
-          echo "Live frontend contains the lobby-ready-before-auto-join fix."
+          grep -Fq "playOnlineCardSound()" /tmp/armenian-blot-index.html
+          grep -Fq "unlockOnlineMusic" /tmp/armenian-blot-index.html
+          echo "Live frontend contains matchmaking, online music and card sound code."
