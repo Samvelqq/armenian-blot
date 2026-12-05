@@ -432,3 +432,11 @@ test('round scoring awards ordinary declarations only to the team with the stron
   : g.bid*([1,2,4][g.contra]||1);
  assert.equal(g.result.delta[0]+g.result.delta[1],contractPoints+g.result.base+7);
 });
+
+
+test('online engine accepts all configured match targets including 201 and 301',()=>{
+ for(const target of [51,101,151,201,301]){
+  const g=Engine.makeGame({dealer:-1,scores:[0,0],targetScore:target});
+  assert.equal(g.target,target);
+ }
+});
