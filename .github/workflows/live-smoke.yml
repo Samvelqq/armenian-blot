@@ -23,7 +23,7 @@ jobs:
                 break
               fi
             fi
-            echo "Render is not ready yet (attempt $attempt/40)."
+            echo "Render is not serving commit $GITHUB_SHA yet (attempt $attempt/40)."
             sleep 15
           done
           test "$healthy" -eq 1
