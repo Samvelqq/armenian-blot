@@ -57,6 +57,10 @@
 </section>
 </main><script src="/socket.io/socket.io.js"></script><script>
 let mode='login',token=localStorage.getItem('ab_token'),socket=null,currentRoom=null,gameState=null,mySeat=-1,currentUsername='';
+let onlineMusic=null,onlineMusicUrl='',onlineMusicEnabled=true,onlineSoundEnabled=true;
+function unlockOnlineMusic(){if(onlineMusicEnabled&&onlineMusic&&onlineMusic.paused)onlineMusic.play().catch(()=>{});}
+function playOnlineCardSound(){if(!onlineSoundEnabled)return;try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(620,ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(260,ctx.currentTime+0.075);gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.095);osc.onended=()=>ctx.close();}catch(_error){/* Sound is optional; gameplay must continue if audio is unavailable. */}}
+document.addEventListener('pointerdown',unlockOnlineMusic);document.addEventListener('keydown',unlockOnlineMusic);
 const $=id=>document.getElementById(id);function show(id){['auth','lobby','tableSelection','shopPanel','tournamentsPanel','room','gamePanel'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
 function authMode(m){mode=m;$('authTitle').textContent=m==='login'?'Вход в игру':'Создать аккаунт';$('authSubmit').textContent=m==='login'?'Войти':'Зарегистрироваться';$('loginTab').className=m==='login'?'':'secondary';$('regTab').className=m==='register'?'':'secondary';$('authError').textContent=''}
 $('loginTab').onclick=()=>authMode('login');$('regTab').onclick=()=>authMode('register');
@@ -74,6 +78,20 @@ async function loadOnlineGameConfig(){
   if(!response.ok)return;
   const data=await response.json(),config=data.config||{};
   renderLobbyAnnouncement(config.announcement);
+  onlineMusicEnabled=config.musicEnabled!==false;
+  onlineSoundEnabled=config.soundEnabled!==false;
+  const selectedTrack=typeof config.musicTrack==='string'?config.musicTrack:'';
+  const nextMusicUrl=selectedTrack?'/uploads/music/'+encodeURIComponent(selectedTrack):'';
+  if(!onlineMusicEnabled||!nextMusicUrl){
+   if(onlineMusic){onlineMusic.pause();onlineMusic.currentTime=0;}
+   onlineMusicUrl='';
+  }else if(nextMusicUrl!==onlineMusicUrl){
+   onlineMusicUrl=nextMusicUrl;
+   if(!onlineMusic)onlineMusic=new Audio();
+   onlineMusic.src=nextMusicUrl;onlineMusic.loop=true;onlineMusic.volume=0.32;
+   onlineMusic.load();
+   unlockOnlineMusic();
+  }
   if(typeof config.tableColor==='string'&&/^#[0-9a-f]{6}$/i.test(config.tableColor)){
    document.documentElement.style.setProperty('--gameTable',config.tableColor);
    document.documentElement.style.setProperty('--gameGlow',config.tableColor);
@@ -145,7 +163,7 @@ function renderGame(g){
  $('gameStatus').textContent=g.lastMessage+(g.phase==='finished'?'':' · '+(g.turn===mySeat?'ТВОЙ ХОД':'Ожидание хода'));
  $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
  $('gameTrick').innerHTML='';for(let i=0;i<4;i++){const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');el.className='slot';el.textContent=p?(p.card.r+p.card.s):('Место '+(i+1));$('gameTrick').append(el)}
- $('playerHand').innerHTML='';(g.hand||[]).forEach(c=>{const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');b.textContent=c.r+c.s;b.disabled=g.phase!=='play'||g.turn!==mySeat;b.onclick=()=>socket.emit('game:action',{type:'play',card:c});$('playerHand').append(b)});
+ $('playerHand').innerHTML='';(g.hand||[]).forEach(c=>{const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');b.textContent=c.r+c.s;b.disabled=g.phase!=='play'||g.turn!==mySeat;b.onclick=()=>{playOnlineCardSound();socket.emit('game:action',{type:'play',card:c});};$('playerHand').append(b)});
  $('auctionControls').classList.toggle('hidden',g.phase!=='bazaar'||g.turn!==mySeat);$('specialRaiseButton').classList.toggle('hidden',!g.canSpecialRaise);$('capotBidButton').classList.toggle('hidden',!g.canBidCapot);
  $('specialControls').classList.toggle('hidden',g.phase!=='bazaar');$('capotControls').classList.toggle('hidden',!g.canDeclareCapot);$('capotDeclareButton').textContent=g.capotDeclaredTeam===g.bidTeam?'Снять КАПУТ':'Объявить КАПУТ — взять все 8 взяток';
  $('contraButton').disabled=!g.canContra;
