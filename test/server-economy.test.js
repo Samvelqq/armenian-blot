@@ -190,7 +190,7 @@ test('quick match charges each player once, reconnect is free, and winners recei
   for (const p of seatPlayers) {
     const me = await fetch(base + '/api/me', { headers: { authorization: 'Bearer ' + p.token } });
     const data = await me.json();
-    const expected = winningTeam === -1 ? 1000 : (p.seat % 2 === winningTeam ? 1050 : 900);
+    const expected = winningTeam === -1 ? 1000 : (seatPlayers.indexOf(p) % 2 === winningTeam ? 1050 : 900);
     assert.equal(data.chips, expected,
       winningTeam === -1
         ? 'A tied match refunds the 100-chip entry to every player'
