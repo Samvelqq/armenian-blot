@@ -293,3 +293,16 @@ test('admin config accepts 201 and 301 match targets', async t => {
  const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:'secure-admin-test-password'})});assert.equal(login.status,200);const token=(await login.json()).token;
  for(const targetScore of [201,301]){const response=await fetch(base+'/api/admin/config',{method:'PUT',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({targetScore})});assert.equal(response.status,200);assert.equal((await response.json()).config.targetScore,targetScore);}
 });
+
+
+test('admin uploads a 2.9 MB music file and the online music URL serves it', async t => {
+ const port=await freePort();const base='http://127.0.0.1:'+port;const dir=fs.mkdtempSync(path.join(os.tmpdir(),'armenian-blot-music-upload-'));
+ const child=spawn(process.execPath,['server.js'],{cwd:path.join(__dirname,'..'),env:{...process.env,PORT:String(port),JWT_SECRET:'music-test-secret-that-is-long-enough-for-integration',ADMIN_PASSWORD:'secure-admin-test-password',AB_DATA_DIR:dir,AB_MUSIC_DIR:path.join(dir,'music')},stdio:['ignore','pipe','pipe']});
+ t.after(async()=>{child.kill('SIGTERM');await new Promise(resolve=>{if(child.exitCode!==null)return resolve();const timer=setTimeout(()=>{child.kill('SIGKILL');resolve();},3000);child.once('exit',()=>{clearTimeout(timer);resolve();});});fs.rmSync(dir,{recursive:true,force:true});});
+ await waitHealth(base,child);
+ const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:'secure-admin-test-password'})});assert.equal(login.status,200);const token=(await login.json()).token;
+ const bytes=Buffer.alloc(2_900_000,7);const form=new FormData();form.append('track',new Blob([bytes],{type:'audio/mpeg'}),'armenian-test.mp3');
+ const upload=await fetch(base+'/api/admin/music',{method:'POST',headers:{authorization:'Bearer '+token},body:form});assert.equal(upload.status,201);const payload=await upload.json();assert.equal(payload.track.size,bytes.length);
+ const list=await fetch(base+'/api/admin/music',{headers:{authorization:'Bearer '+token}});assert.equal(list.status,200);assert.ok((await list.json()).tracks.some(track=>track.name===payload.track.name));
+ const served=await fetch(base+payload.track.url);assert.equal(served.status,200);assert.equal(Number(served.headers.get('content-length')),bytes.length);
+});
