@@ -32,7 +32,7 @@ function makeGame(room){
   recontraEnabled:inputRules.recontraEnabled!==false,
   specialRaiseEnabled:inputRules.specialRaiseEnabled!==false
  };
- return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,capotDeclaredTeam:-1,rules,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,announcements:[],announcedSeats:[],points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
+ return {phase:'bazaar',dealer:nextDealer,hands,turn:nextDealer,bid:0,bidder:-1,bidTeam:-1,trump:'♠',boy:false,openingBid:null,capotDeclaredTeam:-1,rules,passes:0,contra:0,trick:[],trickNo:0,leader:nextDealer,announcements:[],announcedSeats:[],points:[0,0],tricks:[0,0],scores:room.scores||[0,0],target:[51,101,151,201,301].includes(Number(room.targetScore))?Number(room.targetScore):101,lastMessage:'Карты розданы. Базар начинается с 8.',revision:1};
 }
 function comboEnabled(combo,rules){
  if(!rules)return true;
