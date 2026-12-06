@@ -74,7 +74,7 @@ test('real browser plays the local bot startup and a complete four-player online
     contexts.push(localContext);
     const localPage = await localContext.newPage();
     const pageErrors = [];
-    localPage.on('pageerror', error => pageErrors.push(error.message));
+    localPage.on('pageerror', error => pageErrors.push('LOCAL: ' + error.stack));
     const localResponse = await localPage.goto(baseUrl + '/game-local.html', { waitUntil: 'domcontentloaded' });
     try {
       await localPage.waitForFunction(() => document.querySelectorAll('#hand .card').length === 8, null, { timeout: 10000 });
@@ -173,7 +173,7 @@ test('real browser plays the local bot startup and a complete four-player online
       const context = await browser.newContext();
       contexts.push(context);
       const page = await context.newPage();
-      page.on('pageerror', error => pageErrors.push(error.message));
+      page.on('pageerror', error => pageErrors.push('ONLINE: ' + error.stack));
       await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
       await page.locator('#regTab').click();
       await page.locator('#username').fill('websmoke' + process.pid + '_' + i);
