@@ -617,7 +617,7 @@ function playCard(p,c){
  trick.push({p,c});playSound('card');turn=(p+1)%4;render();
  if(trick.length===4){setTimeout(finishTrick,950)}else{setStatus(NAMES[turn]+' ходит');setTimeout(playStep,450)}
 }
-function finishTrick(){if(phase!=='play')return;let win=trick[0];for(const x of trick.slice(1))if(beats(x,win))win=x;let t=team(win.p),v=trick.reduce((n,x)=>n+cardValue(x.c),0);points[t]+=v;tricks[t]++;if(trickNo===7)points[t]+=10;trickNo++;setStatus(`${NAMES[win.p]} взял взятку · ${v} очков`);playSound('trick');trick=[];leader=win.p;turn=win.p;if(trickNo===1){revealedDeclarations=true;setStatus('Начинается вторая взятка · объявления: '+declarations.map((a,p)=>declared[p]&&a.length?NAMES[p]+': '+declaredItems[p].map(x=>x.name).join(', '):'').filter(Boolean).join(' · '));}render();if(trickNo>=8){setTimeout(finishRound,900)}else{setTimeout(playStep,950)}}
+function finishTrick(){if(phase!=='play'||trick.length!==4)return;let win=trick[0];for(const x of trick.slice(1))if(beats(x,win))win=x;let t=team(win.p),v=trick.reduce((n,x)=>n+cardValue(x.c),0);points[t]+=v;tricks[t]++;if(trickNo===7)points[t]+=10;trickNo++;setStatus(`${NAMES[win.p]} взял взятку · ${v} очков`);playSound('trick');trick=[];leader=win.p;turn=win.p;if(trickNo===1){revealedDeclarations=true;setStatus('Начинается вторая взятка · объявления: '+declarations.map((a,p)=>declared[p]&&a.length?NAMES[p]+': '+declaredItems[p].map(x=>x.name).join(', '):'').filter(Boolean).join(' · '));}render();if(trickNo>=8){setTimeout(finishRound,900)}else{setTimeout(playStep,950)}}
 function finishRound(){
  phase='end';stopClock();const scoreBefore=scores.slice();const result=calculateRoundResult();
  scores[0]+=result.delta[0];scores[1]+=result.delta[1];
