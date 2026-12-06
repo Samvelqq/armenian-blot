@@ -146,7 +146,7 @@ test('real browser sees the local bot table and the four-player online table', {
       const until = Date.now() + 15000;
       while (Date.now() < until) {
         for (const page of onlinePages) {
-          if (await page.locator('#auctionControls').isVisible()) return page;
+          if (await page.locator('#passButton').isVisible()) return page;
         }
         await new Promise(resolve => setTimeout(resolve, 100));
       }
