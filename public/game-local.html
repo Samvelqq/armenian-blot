@@ -126,7 +126,7 @@ const NAMES=['Ты','Арам','Миша','Карен'];
 const $=id=>document.getElementById(id);
 let hands=[[],[],[],[]], scores=[0,0], target=101, trump='♠', noTrump=false;
 let phase='intro', turn=0, leader=0, dealer=-1, trick=[], trickNo=0, points=[0,0], tricks=[0,0];
-let bid=0,bidTeam=-1,bidder=-1,bidSuit='♠',selectedSuit='♠',selectedBid=8,passes=0,auctionTurn=0,contra=0,selected=null,clock=null,delay=850,rememberedTrumpSuit='♠';
+let bid=0,bidTeam=-1,bidder=-1,bidSuit='♠',selectedSuit='♠',selectedBid=8,passes=0,auctionTurn=0,contra=0,selected=null,clock=null,playStepTimer=null,delay=850,rememberedTrumpSuit='♠';
 let declarations=[[],[],[],[]], declaredTeam=[false,false], roundBonuses=[0,0], playedByPlayer=[[],[],[],[]];
 let capotDeclaredTeam=-1; // Команда, объявившая, что заберёт все 8 взяток.
 let declared=[false,false,false,false], declaredItems=[[],[],[],[]], revealedDeclarations=false, blotProgress=[0,0,0,0], turnTimer=null, secondsLeft=20, turnDuration=20, declarationHideTimer=null;
@@ -535,7 +535,7 @@ function openAdminPanel(){
 }
 function newMatch(){scores=[0,0];newDeal()}
 function newDeal(){stopClock();playSound('deal');dealer=(dealer+1)%4;hands=[[],[],[],[]];let d=makeDeck();for(let i=0;i<8;i++)for(let p=0;p<4;p++)hands[p].push(d.pop());hands.forEach(sortHand);trick=[];trickNo=0;points=[0,0];tricks=[0,0];roundBonuses=[0,0];declarations=hands.map(detectBonuses);playedByPlayer=[[],[],[],[]];capotDeclaredTeam=-1;declared=[false,false,false,false];declaredItems=[[],[],[],[]];revealedDeclarations=false;blotProgress=[0,0,0,0];declaredTeam=[false,false];bid=0;selectedBid=8;bidTeam=-1;bidder=-1;passes=0;contra=0;auctionTurn=(dealer+1)%4;phase='auction';selected=null;noTrump=false;trump='♠';rememberedTrumpSuit='♠';setStatus('Базар: выбери заявку или пас');render();setStatus('Карты розданы: 8 каждому. Базар начинается с 8.');auctionStep()}
-function stopClock(){if(clock){clearTimeout(clock);clock=null}stopTurnTimer()}
+function stopClock(){if(clock){clearTimeout(clock);clock=null}if(playStepTimer){clearTimeout(playStepTimer);playStepTimer=null}stopTurnTimer()}
 function auctionStep(){
  if(phase!=='auction')return;
  if(auctionTurn===0)selectedBid=Math.max(selectedBid,bid+1,8);
@@ -588,6 +588,7 @@ function beginPlay(){
  startPlayAfterDecision();
 }
 function startPlayAfterDecision(){phase='play';stopClock();hideDialog();turn=(dealer+1)%4;leader=turn;trick=[];trickNo=0;points=[0,0];tricks=[0,0];for(let p=1;p<4;p++)announceForPlayer(p);setStatus(`Контракт ${bid} ${noTrump?'Бой':trump}${contra===1?' · Контра':contra===2?' · Реконтра':''}. Розыгрыш`);render();playStep()}
+function schedulePlayStep(ms){if(playStepTimer)clearTimeout(playStepTimer);playStepTimer=setTimeout(()=>{playStepTimer=null;playStep()},ms)}
 function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},delay+Math.random()*Math.max(100,delay*.5))}
 function chooseBotCard(p,opts){
  if(!opts.length)return null;
@@ -615,9 +616,9 @@ function playCard(p,c){
  // Блот объявляется при первой карте пары K/Q, реблот — при второй.
  registerBlotCard(p,c);
  trick.push({p,c});playSound('card');turn=(p+1)%4;render();
- if(trick.length===4){setTimeout(finishTrick,950)}else{setStatus(NAMES[turn]+' ходит');setTimeout(playStep,450)}
+ if(trick.length===4){schedulePlayStep(950)}else{setStatus(NAMES[turn]+' ходит');schedulePlayStep(450)}
 }
-function finishTrick(){if(phase!=='play'||trick.length!==4)return;let win=trick[0];for(const x of trick.slice(1))if(beats(x,win))win=x;let t=team(win.p),v=trick.reduce((n,x)=>n+cardValue(x.c),0);points[t]+=v;tricks[t]++;if(trickNo===7)points[t]+=10;trickNo++;setStatus(`${NAMES[win.p]} взял взятку · ${v} очков`);playSound('trick');trick=[];leader=win.p;turn=win.p;if(trickNo===1){revealedDeclarations=true;setStatus('Начинается вторая взятка · объявления: '+declarations.map((a,p)=>declared[p]&&a.length?NAMES[p]+': '+declaredItems[p].map(x=>x.name).join(', '):'').filter(Boolean).join(' · '));}render();if(trickNo>=8){setTimeout(finishRound,900)}else{setTimeout(playStep,950)}}
+function finishTrick(){if(phase!=='play'||trick.length!==4)return;let win=trick[0];for(const x of trick.slice(1))if(beats(x,win))win=x;let t=team(win.p),v=trick.reduce((n,x)=>n+cardValue(x.c),0);points[t]+=v;tricks[t]++;if(trickNo===7)points[t]+=10;trickNo++;setStatus(`${NAMES[win.p]} взял взятку · ${v} очков`);playSound('trick');trick=[];leader=win.p;turn=win.p;if(trickNo===1){revealedDeclarations=true;setStatus('Начинается вторая взятка · объявления: '+declarations.map((a,p)=>declared[p]&&a.length?NAMES[p]+': '+declaredItems[p].map(x=>x.name).join(', '):'').filter(Boolean).join(' · '));}render();if(trickNo>=8){setTimeout(finishRound,900)}else{schedulePlayStep(950)}}
 function finishRound(){
  phase='end';stopClock();const scoreBefore=scores.slice();const result=calculateRoundResult();
  scores[0]+=result.delta[0];scores[1]+=result.delta[1];
