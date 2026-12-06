@@ -1,0 +1,137 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+const { chromium } = require('playwright');
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+async function waitForHealth(url, child) {
+  const until = Date.now() + 25000;
+  while (Date.now() < until) {
+    if (child.exitCode !== null) throw new Error('Game server exited before becoming healthy.');
+    try {
+      const response = await fetch(url + '/api/health');
+      if (response.ok) {
+        const body = await response.json();
+        if (body.ok) return body;
+      }
+    } catch (_error) {}
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw new Error('Game server did not become healthy in 25 seconds.');
+}
+
+test('real browser sees the local bot table and the four-player online table', { timeout: 120000 }, async t => {
+  const port = await freePort();
+  const baseUrl = 'http://127.0.0.1:' + port;
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-browser-data-'));
+  const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-browser-music-'));
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    cwd: path.join(__dirname, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      JWT_SECRET: 'browser-smoke-secret-long-enough-for-automated-tests-123',
+      ADMIN_PASSWORD: 'browser-smoke-admin-password',
+      AB_DATA_DIR: dataDir,
+      AB_MUSIC_DIR: musicDir
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  let browser;
+  const contexts = [];
+  let stderr = '';
+
+  try {
+    await waitForHealth(baseUrl, child);
+    browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+
+    // Local mode: the felt table must not be covered by the full-screen dialog.
+    const localContext = await browser.newContext();
+    contexts.push(localContext);
+    const localPage = await localContext.newPage();
+    const pageErrors = [];
+    localPage.on('pageerror', error => pageErrors.push(error.message));
+    await localPage.goto(baseUrl + '/game-local.html', { waitUntil: 'domcontentloaded' });
+    await localPage.waitForFunction(() => document.querySelectorAll('#hand .card').length === 8);
+    assert.match(await localPage.locator('#overlay').getAttribute('class'), /\bhidden\b/,
+      'The local game overlay must be hidden on first load.');
+    await localPage.waitForFunction(
+      () => !document.getElementById('auctionPanel').classList.contains('hidden'),
+      null,
+      { timeout: 15000 }
+    );
+    assert.equal(await localPage.locator('#hand .card').count(), 8,
+      'The human player must see all eight dealt cards.');
+    assert.equal(await localPage.locator('#overlay').isVisible(), false,
+      'No intro overlay may block the local game table.');
+
+    // Online mode: four isolated browser sessions register and use quick matchmaking.
+    const onlinePages = [];
+    for (let i = 0; i < 4; i++) {
+      const context = await browser.newContext();
+      contexts.push(context);
+      const page = await context.newPage();
+      page.on('pageerror', error => pageErrors.push(error.message));
+      await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+      await page.locator('#regTab').click();
+      await page.locator('#username').fill('websmoke' + process.pid + '_' + i);
+      await page.locator('#password').fill('browser-test-password-123');
+      await page.locator('#authSubmit').click();
+      await page.waitForFunction(
+        () => document.getElementById('lobbyError').textContent.startsWith('Вы вошли как'),
+        null,
+        { timeout: 15000 }
+      );
+      onlinePages.push(page);
+    }
+
+    await Promise.all(onlinePages.map(page => page.locator('#quick').click()));
+    for (const page of onlinePages) {
+      await page.waitForFunction(() => {
+        const panel = document.getElementById('gamePanel');
+        const round = document.getElementById('gameRound').textContent;
+        return !panel.classList.contains('hidden') &&
+          round.includes('Базар') &&
+          document.querySelectorAll('#playerHand .playingCard').length === 8 &&
+          document.querySelectorAll('#gamePlayers .seat').length === 4;
+      }, null, { timeout: 20000 });
+    }
+
+    const roomCodes = await Promise.all(onlinePages.map(page => page.locator('#gameCode').textContent()));
+    assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
+      'All four browsers must reach the same active online table.');
+    assert.equal(new Set(roomCodes).size, 1);
+    assert.deepEqual(pageErrors, [], 'The game pages must not throw uncaught browser JavaScript errors.');
+  } catch (error) {
+    if (stderr) error.message += '\nServer stderr:\n' + stderr;
+    throw error;
+  } finally {
+    for (const context of contexts) await context.close().catch(() => {});
+    if (browser) await browser.close().catch(() => {});
+    child.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (child.exitCode !== null) return resolve();
+      const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 3000);
+      child.once('exit', () => { clearTimeout(timer); resolve(); });
+    });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    fs.rmSync(musicDir, { recursive: true, force: true });
+  }
+});
