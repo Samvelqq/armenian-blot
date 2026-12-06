@@ -155,9 +155,22 @@ test('real browser sees the local bot table and the four-player online table', {
 
     const bidderPage = await activeAuctionPage();
     await bidderPage.locator('#bidButton').click();
+    // Wait for the old turn's controls to disappear before looking for the next
+    // player; otherwise a just-rendered stale control can be selected in the race.
+    await bidderPage.waitForFunction(
+      () => document.getElementById('auctionControls').classList.contains('hidden'),
+      null,
+      { timeout: 10000 }
+    );
     for (let pass = 0; pass < 3; pass++) {
       const page = await activeAuctionPage();
       await page.locator('#passButton').click();
+      await page.waitForFunction(
+        () => document.getElementById('auctionControls').classList.contains('hidden') ||
+          !document.getElementById('gameRound').textContent.includes('Базар'),
+        null,
+        { timeout: 10000 }
+      );
     }
 
     await bidderPage.waitForFunction(() =>
