@@ -165,6 +165,9 @@ test('real browser plays the local bot startup and a complete four-player online
       await localPage.locator('#again').isVisible();
     if (!localFinished) {
       const diagnostic = await localPage.evaluate(() => ({
+        internal: { phase, turn, trickNo, trickLength: trick.length,
+          trick: trick.map(play => ({ player: play.p, card: play.c?.r + play.c?.s })),
+          handLengths: hands.map(hand => hand.length), passes, bidder, bid, clockPending: !!clock },
         status: document.getElementById('status')?.textContent,
         handCount: document.querySelectorAll('#hand .card').length,
         enabledCards: document.querySelectorAll('#hand .card:not(:disabled)').length,
