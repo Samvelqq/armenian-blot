@@ -7,7 +7,11 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (_error) {
+  // The regular Node test suite does not install browser tooling; the dedicated
+  // browser workflow installs Playwright and runs this same test without skipping.
+}
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -36,7 +40,10 @@ async function waitForHealth(url, child) {
   throw new Error('Game server did not become healthy in 25 seconds.');
 }
 
-test('real browser sees the local bot table and the four-player online table', { timeout: 120000 }, async t => {
+test('real browser sees the local bot table and the four-player online table', {
+  timeout: 120000,
+  skip: !chromium && 'Playwright is installed only in the dedicated browser workflow.'
+}, async t => {
   const port = await freePort();
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-browser-data-'));
