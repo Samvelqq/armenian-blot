@@ -69,6 +69,36 @@ test('real browser plays the local bot startup and a complete four-player online
     await waitForHealth(baseUrl, child);
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 
+    // Exercise the actual admin music upload page with a 2.9 MB file.
+    const adminContext = await browser.newContext();
+    contexts.push(adminContext);
+    const adminPage = await adminContext.newPage();
+    adminPage.on('pageerror', error => pageErrors.push('ADMIN: ' + error.stack));
+    await adminPage.goto(baseUrl + '/admin/', { waitUntil: 'domcontentloaded' });
+    await adminPage.locator('#password').fill('browser-smoke-admin-password');
+    await adminPage.locator('#loginBtn').click();
+    await adminPage.waitForFunction(
+      () => !document.getElementById('dashboard').hidden,
+      null,
+      { timeout: 10000 }
+    );
+    await adminPage.locator('#track').setInputFiles({
+      name: 'browser-smoke-2-9mb.mp3',
+      mimeType: 'audio/mpeg',
+      buffer: Buffer.alloc(Math.round(2.9 * 1024 * 1024), 0x41)
+    });
+    await adminPage.locator('#uploadForm button').click();
+    await adminPage.waitForFunction(
+      () => document.getElementById('uploadStatus').textContent === 'Музыка загружена.',
+      null,
+      { timeout: 15000 }
+    );
+    await adminPage.waitForFunction(
+      () => document.getElementById('tracks').textContent.includes('browser-smoke-2-9mb.mp3'),
+      null,
+      { timeout: 10000 }
+    );
+
     // Local mode: the felt table must not be covered by the full-screen dialog.
     const localContext = await browser.newContext();
     contexts.push(localContext);
