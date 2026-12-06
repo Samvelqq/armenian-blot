@@ -36,3 +36,11 @@ jobs:
           grep -Fq "playOnlineCardSound()" /tmp/armenian-blot-index.html
           grep -Fq "unlockOnlineMusic" /tmp/armenian-blot-index.html
           echo "Live frontend contains matchmaking, online music and card sound code."
+      - name: Verify the local bot game route is served
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/game-local.html" -o /tmp/armenian-blot-local.html
+          grep -Fq "Карты розданы: 8 каждому. Базар начинается с 8." /tmp/armenian-blot-local.html
+          grep -Fq "function newDeal()" /tmp/armenian-blot-local.html
+          echo "Live local bot page contains the non-blocking game startup."
