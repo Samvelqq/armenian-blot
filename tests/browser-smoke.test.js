@@ -40,7 +40,7 @@ async function waitForHealth(url, child) {
   throw new Error('Game server did not become healthy in 25 seconds.');
 }
 
-test('real browser sees the local bot table and the four-player online table', {
+test('real browser plays the local bot startup and a complete four-player online deal', {
   timeout: 120000,
   skip: !chromium && 'Playwright is installed only in the dedicated browser workflow.'
 }, async t => {
