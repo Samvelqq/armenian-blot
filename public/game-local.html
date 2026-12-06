@@ -440,7 +440,7 @@ function showDialog(html){$('overlay').classList.remove('hidden');$('dialog').in
 function hideDialog(){$('overlay').classList.add('hidden')}
 function setStatus(s){$('status').textContent=s}
 function render(){ $('score').textContent=`${scores[0]} : ${scores[1]}`;for(let p=0;p<4;p++){$('count'+p).textContent=hands[p].length;$('seat'+p).classList.toggle('active',(phase==='play'&&turn===p)||(phase==='auction'&&auctionTurn===p))}
- $('hand').innerHTML='';hands[0].forEach(c=>{let b=document.createElement('button');b.className='card'+(selected===key(c)?' selected':'');b.disabled=phase!=='play'||turn!==0||!legalCards(0).some(x=>key(x)===key(c));b.innerHTML=`<span class="rank ${'♥♦'.includes(c.s)?'red':''}">${c.r}</span><span class="suit ${'♥♦'.includes(c.s)?'red':''}">${c.s}</span><span class="rank ${'♥♦'.includes(c.s)?'red':''}" style="align-self:flex-end;transform:rotate(180deg)">${c.r}</span>`;b.onclick=()=>{if(phase==='play'&&turn===0&&!b.disabled)playCard(0,c)};$('hand').append(b)});
+ $('hand').innerHTML='';hands[0].forEach(c=>{let b=document.createElement('button');b.className='card'+(selected===key(c)?' selected':'');b.disabled=phase!=='play'||turn!==0||trick.length>=4||!legalCards(0).some(x=>key(x)===key(c));b.innerHTML=`<span class="rank ${'♥♦'.includes(c.s)?'red':''}">${c.r}</span><span class="suit ${'♥♦'.includes(c.s)?'red':''}">${c.s}</span><span class="rank ${'♥♦'.includes(c.s)?'red':''}" style="align-self:flex-end;transform:rotate(180deg)">${c.r}</span>`;b.onclick=()=>{if(phase==='play'&&turn===0&&!b.disabled)playCard(0,c)};$('hand').append(b)});
  $('trick').innerHTML='';trick.forEach(t=>{let d=document.createElement('div');d.className='played'+(t.p===0?' enter':'');d.innerHTML=`<span class="${'♥♦'.includes(t.c.s)?'red':''}">${t.c.r}</span><span class="mid ${'♥♦'.includes(t.c.s)?'red':''}">${t.c.s}</span><small>${NAMES[t.p]}</small>`;$('trick').append(d)});renderMarks();updateActions()}
 function key(c){return c.s+c.r}
 function button(label,fn,secondary=false){let b=document.createElement('button');b.className='btn'+(secondary?' secondary':'');b.textContent=label;b.onclick=fn;$('actions').append(b)}
@@ -589,7 +589,7 @@ function beginPlay(){
 }
 function startPlayAfterDecision(){phase='play';stopClock();hideDialog();turn=(dealer+1)%4;leader=turn;trick=[];trickNo=0;points=[0,0];tricks=[0,0];for(let p=1;p<4;p++)announceForPlayer(p);setStatus(`Контракт ${bid} ${noTrump?'Бой':trump}${contra===1?' · Контра':contra===2?' · Реконтра':''}. Розыгрыш`);render();playStep()}
 function schedulePlayStep(ms){if(playStepTimer)clearTimeout(playStepTimer);playStepTimer=setTimeout(()=>{playStepTimer=null;playStep()},ms)}
-function playStep(){if(phase!=='play')return;if(trick.length===4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},delay+Math.random()*Math.max(100,delay*.5))}
+function playStep(){if(phase!=='play')return;if(trick.length>=4){finishTrick();return}render();if(turn===0){setStatus('Твой ход — выбери карту');startTurnTimer(0);return}let p=turn,opts=legalCards(p);startTurnTimer(p);let c=chooseBotCard(p,opts);clock=setTimeout(()=>{if(phase==='play'&&turn===p){playCard(p,c)}},delay+Math.random()*Math.max(100,delay*.5))}
 function chooseBotCard(p,opts){
  if(!opts.length)return null;
  if(gameSettings.botLevel==='easy')return opts[Math.floor(Math.random()*opts.length)];
@@ -609,7 +609,7 @@ function chooseBotCard(p,opts){
  return opts.slice().sort((a,b)=>cardValue(a)-cardValue(b))[0];
 }
 function playCard(p,c){
- if(phase!=='play'||turn!==p)return;
+ if(phase!=='play'||turn!==p||trick.length>=4)return;
  if(p===0&&trickNo===0&&declarations[0].length&&!declared[0]){stopClock();announceHuman();return;}
  stopClock();if(!legalCards(p).some(x=>key(x)===key(c)))return;
  const i=hands[p].findIndex(x=>key(x)===key(c));hands[p].splice(i,1);if(p===0)selected=null;playedByPlayer[p].push(c);
