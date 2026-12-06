@@ -102,6 +102,8 @@ test('real browser plays the local bot startup and a complete four-player online
       'The human player must see all eight dealt cards.');
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
+    // Keep bot decisions quick in the test; production timing is unchanged.
+    await localPage.evaluate(() => { delay = 60; });
 
     // Play one complete local deal against the three built-in bots.
     await localPage.waitForFunction(
