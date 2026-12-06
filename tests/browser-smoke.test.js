@@ -159,9 +159,24 @@ test('real browser plays the local bot startup and a complete four-player online
           await localPage.locator('#again').isVisible()) break;
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    assert.ok(await localPage.locator('#next').isVisible() ||
-      await localPage.locator('#again').isVisible(),
-      'The local bot game must complete a full eight-trick deal.');
+    const localFinished = await localPage.locator('#next').isVisible() ||
+      await localPage.locator('#again').isVisible();
+    if (!localFinished) {
+      const diagnostic = await localPage.evaluate(() => ({
+        status: document.getElementById('status')?.textContent,
+        handCount: document.querySelectorAll('#hand .card').length,
+        enabledCards: document.querySelectorAll('#hand .card:not(:disabled)').length,
+        playerCards: document.getElementById('count0')?.textContent,
+        auctionHidden: document.getElementById('auctionPanel')?.classList.contains('hidden'),
+        auctionHtml: document.getElementById('auctionPanel')?.innerHTML,
+        overlayVisible: !document.getElementById('overlay')?.classList.contains('hidden'),
+        dialog: document.getElementById('dialog')?.textContent,
+        seats: [...document.querySelectorAll('.seat')].map(el => ({ id: el.id, active: el.classList.contains('active'), count: el.querySelector('small')?.textContent })),
+        trick: document.getElementById('trick')?.textContent
+      }));
+      throw new Error('The local bot game did not finish its deal: ' + JSON.stringify(diagnostic) +
+        '; browser errors: ' + pageErrors.join(' | '));
+    }
     assert.equal(await localPage.locator('#count0').textContent(), '0',
       'The human hand must be empty after the local deal.');
     assert.notEqual(await localPage.locator('#score').textContent(), '0 : 0',
