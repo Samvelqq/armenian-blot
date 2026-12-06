@@ -49,6 +49,8 @@ app.use('/admin', express.static(path.join(__dirname, 'admin')));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: allowedOrigin ? allowedOrigin.split(',').map(x => x.trim()) : false, credentials: true } });
 const rooms = new Map();
+// Serialize quick-match joins so concurrent database writes cannot overwrite the fourth-player start.
+let matchmakingQueue = Promise.resolve();
 const socketsByUser = new Map();
 
 function cleanName(value) {
@@ -58,7 +60,7 @@ function issueToken(username) {
   return jwt.sign({ sub: username }, JWT_SECRET, { expiresIn: '7d' });
 }
 function publicRoom(room) {
-  return { code: room.code, host: room.host, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
+  return { code: room.code, host: room.host, matchmaking: !!room.matchmaking, status: room.game ? room.game.phase : (room.players.length === 4 ? 'full' : 'waiting'), players: room.players.map(p => ({ username: p.username, seat: p.seat, connected: p.connected })), capacity: 4 };
 }
 function broadcastGame(room) {
   if (!room.game) return;
@@ -425,6 +427,7 @@ io.on('connection', async socket => {
     }
   });
   safeOn('matchmaking:join', async () => {
+    const joinMatchmaking = async () => {
     await leaveRoom(socket);
     // Keep quick-search rooms separate from private rooms and active matches.
     let room = [...rooms.values()].find(r => r.matchmaking && !r.game && r.players.length < 4);
@@ -485,6 +488,10 @@ io.on('connection', async socket => {
       broadcastGame(room);
     }
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+    };
+    const queued = matchmakingQueue.then(joinMatchmaking, joinMatchmaking);
+    matchmakingQueue = queued.catch(() => {});
+    await queued;
   });
   safeOn('disconnect', async () => { await leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
 });
