@@ -103,6 +103,70 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
 
+    // Play one complete local deal against the three built-in bots.
+    await localPage.waitForFunction(
+      () => !document.getElementById('auctionPanel').classList.contains('hidden'),
+      null,
+      { timeout: 15000 }
+    );
+    let localBidPlaced = false;
+    const localDeadline = Date.now() + 90000;
+    while (Date.now() < localDeadline) {
+      if (await localPage.locator('#overlay').isVisible()) {
+        if (await localPage.locator('#declineDecl').isVisible()) {
+          await localPage.locator('#declineDecl').click();
+          continue;
+        }
+        if (await localPage.locator('#skipContra').isVisible()) {
+          await localPage.locator('#skipContra').click();
+          continue;
+        }
+        if (await localPage.locator('#skipRecontra').isVisible()) {
+          await localPage.locator('#skipRecontra').click();
+          continue;
+        }
+        if (await localPage.locator('#next').isVisible() ||
+            await localPage.locator('#again').isVisible()) break;
+      }
+
+      if (await localPage.locator('#bidTrump').isVisible()) {
+        if (!localBidPlaced) {
+          await localPage.locator('#bidTrump').click();
+          localBidPlaced = true;
+        } else {
+          await localPage.locator('#bidPass').click();
+        }
+        continue;
+      }
+
+      const enabledLocalCards = localPage.locator('#hand .card:not(:disabled)');
+      if (await enabledLocalCards.count()) {
+        const before = await localPage.locator('#count0').textContent();
+        await enabledLocalCards.first().click();
+        if (await localPage.locator('#declineDecl').isVisible()) {
+          await localPage.locator('#declineDecl').click();
+          continue;
+        }
+        await localPage.waitForFunction(previous =>
+          document.getElementById('count0').textContent !== previous ||
+          document.getElementById('next') !== null ||
+          document.getElementById('again') !== null,
+        before, { timeout: 10000 });
+        continue;
+      }
+
+      if (await localPage.locator('#next').isVisible() ||
+          await localPage.locator('#again').isVisible()) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.ok(await localPage.locator('#next').isVisible() ||
+      await localPage.locator('#again').isVisible(),
+      'The local bot game must complete a full eight-trick deal.');
+    assert.equal(await localPage.locator('#count0').textContent(), '0',
+      'The human hand must be empty after the local deal.');
+    assert.notEqual(await localPage.locator('#score').textContent(), '0 : 0',
+      'The local deal must update the match score.');
+
     // Online mode: four isolated browser sessions register and use quick matchmaking.
     const onlinePages = [];
     for (let i = 0; i < 4; i++) {
