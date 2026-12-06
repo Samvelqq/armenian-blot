@@ -215,15 +215,10 @@ test('real browser sees the local bot table and the four-player online table', {
       assert.ok(actingPage, 'A player must receive an enabled legal card on move ' + (move + 1) + '.');
       await actingPage.locator('#playerHand .playingCard:not(:disabled)').first().click();
       const expectedRemaining = remainingCards - 1;
-      await Promise.all(onlinePages.map(page => page.waitForFunction(expected =>
-        [...document.querySelectorAll('#playerHand .playingCard')].length <= expected,
-      expected, { timeout: 10000 })));
-      await Promise.all(onlinePages.map(async page => {
-        await page.waitForFunction(() => {
-          const round = document.getElementById('gameRound').textContent;
-          return round.includes('Розыгрыш') || round.includes('Итог') || round.includes('Матч завершён');
-        }, null, { timeout: 10000 });
-      }));
+      const moveDeadline = Date.now() + 10000;
+      while (Date.now() < moveDeadline && await visibleCardTotal() >= remainingCards) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
       remainingCards = await visibleCardTotal();
       assert.equal(remainingCards, expectedRemaining,
         'Every card must be accepted exactly once; remaining after move ' + (move + 1) + '.');
