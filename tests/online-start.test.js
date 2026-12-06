@@ -163,15 +163,13 @@ test('four separate online clients can start a deal and receive eight cards', { 
       await event(socket, 'connect');
     }
 
-    const createdPromise = event(clients[0], 'room:created');
-    clients[0].emit('room:create');
-    const room = await createdPromise;
-    assert.equal(room.players.length, 1);
-
+    // Quick matchmaking must automatically start as soon as the fourth player joins.
+    const joinedPromises = clients.map(client => event(client, 'room:joined'));
+    const stateEvents = clients.map(client => event(client, 'game:state', 15000));
     const fullRoomPromise = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Room did not reach four connected players.')), 10000);
+      const timer = setTimeout(() => reject(new Error('Quick-match room did not reach four connected players.')), 10000);
       const onUpdate = update => {
-        if (update.code === room.code && update.players.length === 4 && update.players.every(p => p.connected)) {
+        if (update.players.length === 4 && update.players.every(p => p.connected)) {
           clearTimeout(timer);
           clients[0].off('room:update', onUpdate);
           resolve(update);
@@ -179,18 +177,12 @@ test('four separate online clients can start a deal and receive eight cards', { 
       };
       clients[0].on('room:update', onUpdate);
     });
-
-    for (let i = 1; i < 4; i++) {
-      const joinedPromise = event(clients[i], 'room:joined');
-      clients[i].emit('room:join', room.code);
-      await joinedPromise;
-    }
-
+    for (const client of clients) client.emit('matchmaking:join');
+    const joinedRooms = await Promise.all(joinedPromises);
+    const room = joinedRooms[0];
+    assert.ok(room.code, 'Quick matchmaking must return a room code.');
     const fullRoom = await fullRoomPromise;
     assert.equal(fullRoom.players.length, 4);
-
-    const stateEvents = clients.map(client => event(client, 'game:state'));
-    clients[0].emit('game:start');
     const gameStates = await Promise.all(stateEvents);
 
     assert.equal(gameStates.length, 4);
