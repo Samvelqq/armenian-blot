@@ -426,17 +426,24 @@ io.on('connection', async socket => {
   });
   safeOn('matchmaking:join', async () => {
     await leaveRoom(socket);
-    // Quick matchmaking must never place a new player into an active deal.
-    let room = [...rooms.values()].find(r => !r.game && r.players.length < 4);
+    // Keep quick-search rooms separate from private rooms and active matches.
+    let room = [...rooms.values()].find(r => r.matchmaking && !r.game && r.players.length < 4);
     const createdRoom = !room;
     if (!room) {
-      let code; do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
-      room = { code, host: socket.user.username, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [] }; rooms.set(code, room);
+      let code;
+      do { code = Math.random().toString(36).slice(2, 8).toUpperCase(); } while (rooms.has(code));
+      room = { code, host: socket.user.username, matchmaking: true, dealer: -1, scores: [0,0], game: null, matchId: null, matchCharged: false, settled: false, players: [] };
+      rooms.set(code, room);
     }
     const previous = createdRoom ? null : JSON.parse(JSON.stringify(room));
     let player = room.players.find(p => p.username === socket.user.username);
-    if (!player) { const used = new Set(room.players.map(p => p.seat)); player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true }; room.players.push(player); }
+    if (!player) {
+      const used = new Set(room.players.map(p => p.seat));
+      player = { username: socket.user.username, seat: [0,1,2,3].find(n => !used.has(n)), connected: true };
+      room.players.push(player);
+    }
     player.connected = true;
+    player.reconnectUntil = null;
     try { await Storage.saveRoom(room); }
     catch (error) {
       if (createdRoom) rooms.delete(room.code);
@@ -446,8 +453,37 @@ io.on('connection', async socket => {
       }
       throw error;
     }
-    socket.join(room.code); socket.data.roomCode = room.code;
-    socket.emit('room:joined', publicRoom(room)); io.to(room.code).emit('room:update', publicRoom(room)); if(room.game) broadcastGame(room);
+
+    socket.join(room.code);
+    socket.data.roomCode = room.code;
+    socket.emit('room:joined', publicRoom(room));
+    io.to(room.code).emit('room:update', publicRoom(room));
+
+    // The fourth connected player starts the deal automatically; no host button is required.
+    if (!room.game && room.players.length === 4 && room.players.every(p => p.connected)) {
+      const beforeStart = JSON.parse(JSON.stringify(room));
+      room.game = makeRoomGame(room);
+      room.dealer = room.game.dealer;
+      const matchId = crypto.randomUUID();
+      try {
+        await Storage.startMatch({ matchId, usernames: room.players.map(p => p.username), room });
+      } catch (error) {
+        Object.keys(room).forEach(key => delete room[key]);
+        Object.assign(room, beforeStart);
+        try { await Storage.saveRoom(room); } catch (_saveError) { /* Keep the original start error. */ }
+        const message = error.message || 'Не удалось начать матч. Попробуйте быстрый поиск ещё раз.';
+        for (const member of room.players) {
+          const sid = socketsByUser.get(member.username);
+          if (sid) io.to(sid).emit('app:error', message);
+        }
+        io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
+        return;
+      }
+      broadcastGame(room);
+      await broadcastWallets(room);
+    } else if (room.game) {
+      broadcastGame(room);
+    }
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
   safeOn('disconnect', async () => { await leaveRoom(socket); if (socketsByUser.get(socket.user.username) === socket.id) socketsByUser.delete(socket.user.username); });
