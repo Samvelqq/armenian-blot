@@ -11,6 +11,7 @@ test('local bot game starts the bazaar immediately without a blocking intro over
   const newDeal = html.slice(start, end);
   assert.match(newDeal, /render\(\);setStatus\('Карты розданы: 8 каждому\. Базар начинается с 8\.'\);auctionStep\(\)/);
   assert.doesNotMatch(newDeal, /showDialog\(/, 'The first deal must not be blocked by an intro dialog');
+  assert.match(html, /<div class="overlay hidden" id="overlay">/, 'The full-screen overlay must be hidden on initial page load');
 });
 
 test('local bot game accepts every supported match target from server admin settings', () => {
