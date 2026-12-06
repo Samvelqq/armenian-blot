@@ -37,3 +37,22 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the published local game
+        shell: bash
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            if curl --connect-timeout 10 --max-time 20 -fsS "${PAGE_URL}game-local.html" -o /tmp/armenian-blot-pages.html; then
+              if grep -Fq "function schedulePlayStep" /tmp/armenian-blot-pages.html &&
+                 grep -Fq "trick.length>=4" /tmp/armenian-blot-pages.html; then
+                echo "GitHub Pages is serving the tested local bot game build."
+                exit 0
+              fi
+            fi
+            echo "Waiting for the new GitHub Pages build (attempt ${attempt}/30)."
+            sleep 5
+          done
+          echo "GitHub Pages did not serve the expected local game build."
+          exit 1
