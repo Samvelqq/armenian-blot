@@ -1,3 +1,4 @@
+(function () {
 'use strict';
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
@@ -282,3 +283,5 @@ function canDeclareRecontra(context) {
 const BlotRules = { SUITS, RANKS, team, rankValue, beats, legalCards, chooseBotCard, cardPoints, fourKindSai, findCombinations, getCapotRaise, calculateSai, comboStrength, compareCombo, getPartnerRaise, bidTargetPoints, isValidBid, canOutbid, createBazaarState, applyBazaarAction, compareBids, evaluateContractHand, chooseBotContract, canDeclareContra, canDeclareRecontra };
 if (typeof module !== 'undefined' && module.exports) module.exports = BlotRules;
 if (typeof window !== 'undefined') window.BlotRules = BlotRules;
+
+})();
