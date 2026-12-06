@@ -139,6 +139,44 @@ test('real browser sees the local bot table and the four-player online table', {
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
       'All four browsers must reach the same active online table.');
     assert.equal(new Set(roomCodes).size, 1);
+
+    // Exercise the browser controls: one player bids, the other three pass,
+    // then the contract owner plays a card and every client sees the trick.
+    async function activeAuctionPage() {
+      const until = Date.now() + 15000;
+      while (Date.now() < until) {
+        for (const page of onlinePages) {
+          if (await page.locator('#auctionControls').isVisible()) return page;
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      throw new Error('No browser displayed the auction controls for the player whose turn it is.');
+    }
+
+    const bidderPage = await activeAuctionPage();
+    await bidderPage.locator('#bidButton').click();
+    for (let pass = 0; pass < 3; pass++) {
+      const page = await activeAuctionPage();
+      await page.locator('#passButton').click();
+    }
+
+    await bidderPage.waitForFunction(() =>
+      document.getElementById('gameRound').textContent.includes('Розыгрыш') &&
+      [...document.querySelectorAll('#playerHand .playingCard')].some(card => !card.disabled),
+      null,
+      { timeout: 15000 }
+    );
+    await bidderPage.locator('#playerHand .playingCard:not(:disabled)').first().click();
+    for (const page of onlinePages) {
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll('#gameTrick .slot')].some((slot, index) =>
+          slot.textContent !== 'Место ' + (index + 1)
+        ),
+        null,
+        { timeout: 10000 }
+      );
+    }
+
     assert.deepEqual(pageErrors, [], 'The game pages must not throw uncaught browser JavaScript errors.');
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
