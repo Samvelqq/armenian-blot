@@ -638,6 +638,7 @@ function finishRound(){
 $('settingsBtn').onclick=openSettings;$('adminBtn').onclick=openAdminGate;
 $('soundToggle').onclick=()=>{if(!adminSoundEnabled){setStatus('Звук отключён главным администратором');return;}soundEnabled=!soundEnabled;try{localStorage.setItem('armenianBlotSound',soundEnabled?'on':'off')}catch(e){}refreshSoundButton();if(soundEnabled){audio();playSound('bid')}};refreshSoundButton();applyAdminDesign();
 $('newMatch').onclick=()=>{showDialog(`<h2>Начать новую игру?</h2><p>Текущий счёт будет сброшен.</p><button class="btn" id="yes">Начать</button><button class="btn secondary" id="no">Отмена</button>`);$('yes').onclick=()=>{hideDialog();newMatch()};$('no').onclick=hideDialog};
-loadAdminConfig().finally(()=>newDeal());
+newDeal();
+loadAdminConfig();
 document.addEventListener('pointerdown',async()=>{if(!adminConfigLoaded)await loadAdminConfig();if(soundEnabled&&adminSoundEnabled){audio();playSound('deal')}if(adminMusicEnabled&&adminMusicUrl)startAdminMusic();},{once:true,passive:true});
 </script></body></html>
