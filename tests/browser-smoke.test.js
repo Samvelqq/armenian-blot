@@ -40,7 +40,7 @@ async function waitForHealth(url, child) {
   throw new Error('Game server did not become healthy in 25 seconds.');
 }
 
-test('real browser sees the local bot table and the four-player online table', {
+test('real browser plays the local bot startup and a complete four-player online deal', {
   timeout: 120000,
   skip: !chromium && 'Playwright is installed only in the dedicated browser workflow.'
 }, async t => {
@@ -188,6 +188,51 @@ test('real browser sees the local bot table and the four-player online table', {
         null,
         { timeout: 10000 }
       );
+    }
+
+    // Finish all eight tricks using the legal cards exposed by the real client.
+    // Each move must reduce the total number of private cards across four clients.
+    async function visibleCardTotal() {
+      return (await Promise.all(onlinePages.map(page =>
+        page.locator('#playerHand .playingCard').count()
+      ))).reduce((sum, count) => sum + count, 0);
+    }
+
+    let remainingCards = await visibleCardTotal();
+    assert.equal(remainingCards, 31, 'The first played card must be removed from its owner hand.');
+    for (let move = 1; move < 32; move++) {
+      let actingPage = null;
+      const turnDeadline = Date.now() + 15000;
+      while (Date.now() < turnDeadline && !actingPage) {
+        for (const page of onlinePages) {
+          if (await page.locator('#playerHand .playingCard:not(:disabled)').count()) {
+            actingPage = page;
+            break;
+          }
+        }
+        if (!actingPage) await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.ok(actingPage, 'A player must receive an enabled legal card on move ' + (move + 1) + '.');
+      await actingPage.locator('#playerHand .playingCard:not(:disabled)').first().click();
+      const expectedRemaining = remainingCards - 1;
+      const moveDeadline = Date.now() + 10000;
+      while (Date.now() < moveDeadline && await visibleCardTotal() >= remainingCards) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      remainingCards = await visibleCardTotal();
+      assert.equal(remainingCards, expectedRemaining,
+        'Every card must be accepted exactly once; remaining after move ' + (move + 1) + '.');
+    }
+
+    for (const page of onlinePages) {
+      await page.waitForFunction(() => {
+        const round = document.getElementById('gameRound').textContent;
+        return round.includes('Итог') || round.includes('Матч завершён');
+      }, null, { timeout: 15000 });
+      assert.equal(await page.locator('#playerHand .playingCard').count(), 0,
+        'Each player hand must be empty after eight tricks.');
+      assert.notEqual(await page.locator('#gameScore').textContent(), '0 : 0',
+        'The completed deal must update the score.');
     }
 
     assert.deepEqual(pageErrors, [], 'The game pages must not throw uncaught browser JavaScript errors.');
