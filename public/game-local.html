@@ -368,6 +368,91 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .dialog p{font-size:10px;line-height:1.25;margin:4px 0}
 }
 
+
+/* 0.22 — landscape phone table: four clear player zones, centered trick, no vertical name stacks.
+   This block intentionally comes last so it overrides the older compact-landscape rules. */
+@media (orientation:landscape) and (max-height:600px){
+  #table{
+    margin:3px 5px 2px;
+    border-radius:48% / 31%;
+    min-height:150px;
+  }
+  .seat{
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    flex-wrap:nowrap !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    gap:4px !important;
+    padding:3px 6px !important;
+    max-width:36% !important;
+    min-height:27px;
+    font-size:9px;
+  }
+  .seat .avatar{width:21px;height:21px;flex:0 0 21px}
+  .seat .clock{width:18px;height:18px;min-width:18px;flex:0 0 18px}
+  .seat b{
+    display:block;min-width:0;max-width:14vw;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:9px;line-height:1.1;
+  }
+  .seat small{font-size:8px;flex:0 0 auto}
+  .seat .marks{
+    display:flex !important;flex:0 1 auto;flex-direction:row !important;
+    flex-wrap:nowrap !important;align-items:center;gap:2px !important;
+    min-width:0;max-width:13vw !important;overflow:hidden !important;
+  }
+  .seat .mark{font-size:7px;padding:2px 3px;white-space:nowrap}
+  .seat .trump-symbol{font-size:13px}
+  .seat .trump-label,.seat .trump-bid{font-size:6px}
+  .seat.p0,.seat.p2{max-width:38% !important}
+  .p0{left:50% !important;bottom:2px !important;top:auto !important;transform:translateX(-50%) !important}
+  .p2{left:50% !important;top:2px !important;bottom:auto !important;transform:translateX(-50%) !important}
+  .seat.p1,.seat.p3{width:max-content !important;max-width:34% !important}
+  .p1{left:3px !important;right:auto !important;top:43% !important;transform:translateY(-50%) !important}
+  .p3{right:3px !important;left:auto !important;top:43% !important;transform:translateY(-50%) !important}
+  #status{top:22% !important;max-width:42% !important;font-size:8px !important}
+  #declarationBoard{
+    top:2% !important;left:2% !important;right:auto !important;
+    width:24% !important;max-width:24% !important;
+    max-height:23% !important;font-size:7px !important;
+  }
+  #trick{
+    top:55% !important;left:50% !important;
+    width:min(116px,30vh,24vw) !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:4px !important;min-height:0 !important;
+    transform:translate(-50%,-50%) !important;
+  }
+  #trick .played{
+    width:100% !important;height:auto !important;
+    aspect-ratio:166.575 / 242.14 !important;
+  }
+  .opponent-hand-1{
+    left:25% !important;top:55% !important;
+    transform:translate(-50%,-50%) rotate(-90deg) !important;
+  }
+  .opponent-hand-2{
+    left:50% !important;top:15% !important;
+    transform:translateX(-50%) !important;
+  }
+  .opponent-hand-3{
+    right:25% !important;top:55% !important;
+    transform:translate(50%,-50%) rotate(90deg) !important;
+  }
+  .card-back{width:17px !important;height:25px !important;margin-left:-10px !important}
+  #bottom{padding:1px 4px max(2px,env(safe-area-inset-bottom)) !important}
+  .hand{
+    height:clamp(57px,16vh,66px) !important;
+    gap:clamp(1px,.45vw,4px) !important;
+    padding:0 2px 3px !important;
+  }
+  .card{width:clamp(31px,min(7.3vw,10.8vh),45px) !important}
+  .actions{min-height:24px !important;gap:3px !important}
+  .actions .btn{min-width:52px !important;padding:4px 5px !important;font-size:9px !important}
+}
+
 </style></head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.20</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
