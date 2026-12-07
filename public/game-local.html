@@ -242,7 +242,8 @@ async function loadAdminConfig(){
   if(['easy','smart'].includes(config.botLevel))gameSettings.botLevel=config.botLevel;
   if(Array.isArray(config.botNames)&&config.botNames.length===3)for(let i=0;i<3;i++)if(typeof config.botNames[i]==='string'&&config.botNames[i].trim())NAMES[i+1]=config.botNames[i].trim().slice(0,20);
   if([51,101,151,201,301].includes(Number(config.targetScore))){gameSettings.target=Number(config.targetScore);target=gameSettings.target;}
-  if([250,550,900].includes(Number(config.botSpeed)))delay=({250:1450,550:1750,900:2150})[Number(config.botSpeed)];
+  if([250,550,900].includes(Number(config.botSpeed)))delay=Number(config.botSpeed);
+  delay=({250:1450,550:1750,900:2150})[delay]||1750;
   if(typeof config.terz==='boolean')gameSettings.terz=config.terz;
   if(typeof config.fifty==='boolean')gameSettings.fifty=config.fifty;
   if(typeof config.hundred==='boolean')gameSettings.hundred=config.hundred;
