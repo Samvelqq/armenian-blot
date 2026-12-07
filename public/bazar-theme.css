@@ -25,8 +25,7 @@
   overflow:hidden;
   border:1px solid #a98242;
   border-radius:18px;
-  background:linear-gradient(145deg,rgba(24, sixty, 42, .98),#0b2e21 62%,#071c15);
-  background:linear-gradient(145deg,#17442f,#0b2e21 62%,#071c15);
+    background:linear-gradient(145deg,#17442f,#0b2e21 62%,#071c15);
   box-shadow:0 14px 42px #0008,inset 0 1px 0 #fff2,inset 0 0 0 3px #d5ad5b16;
 }
 .panel:before{
