@@ -960,7 +960,7 @@ input::placeholder{color:#a7b8a8}
  #gamePanel #gamePlayers .seat small{color:#e2eadb;font-size:8px;white-space:nowrap}
  #gamePanel #gamePlayers .seat.p0{left:12px;right:auto;bottom:clamp(112px,23vh,132px);transform:none}
  #gamePanel #gamePlayers .seat.p1{left:12px;top:43%;transform:translateY(-50%)}
- #gamePanel #gamePlayers .seat.p1{left:12px;top:51%;transform:translateY(-50%)}
+ #gamePanel #gamePlayers .seat.p1{left:12px;top:43%;transform:translateY(-50%)}
  #gamePanel #gamePlayers .seat.p2{left:50%;top:76px;transform:translateX(-50%)}
  #gamePanel #gamePlayers .seat.p3{right:12px;top:51%;transform:translateY(-50%)}
  #gamePanel #gamePlayers .seat.called-trump{border:2px solid #ffe08b!important;box-shadow:0 0 0 2px #f5cf6d33,0 0 12px #ffca4f66}
@@ -1008,7 +1008,7 @@ input::placeholder{color:#a7b8a8}
  #gamePanel>.gameRow:nth-child(2)>strong:before{content:"ОЧКИ";font-size:8px;letter-spacing:1px;color:#f1d18b}
  #gamePanel>.gameRow:nth-child(2) #gameRound{display:flex;align-items:center;gap:7px;font-size:11px}
  #gamePanel>.gameRow:nth-child(2) #gameRound:before{content:"ВЗЯТКА / ПАРТИЯ";font-size:8px;letter-spacing:.65px;color:#f1d18b}
- #gamePanel #gamePlayers .seat.p0{left:50%;right:auto;bottom:clamp(112px,23vh,132px);transform:translateX(-50%)}
+ #gamePanel #gamePlayers .seat.p0{left:12px;right:auto;bottom:clamp(112px,23vh,132px);transform:none}
  /* Preserve the app's hidden state: inactive action panels must stay hidden. */
  #gamePanel #auctionControls.hidden,
  #gamePanel #specialControls.hidden,
