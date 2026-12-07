@@ -237,45 +237,131 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
 .card:disabled .card-face-svg{filter:brightness(1.18) contrast(1.10) saturate(1.16)}
 
 
-/* Landscape phone layout: keep the full table, hand and controls visible. */
+/* Unified landscape-phone layout: compact seats, readable cards and a clear center. */
 @media (orientation:landscape) and (max-height:600px){
-  #app{height:100dvh;min-height:0}
-  header{height:34px;min-height:34px;padding:0 6px;gap:4px;font-size:10px}
-  header b{font-size:10px;letter-spacing:.4px}
-  .smallbtn{padding:4px 7px;font-size:10px;border-radius:7px}
-  #table{margin:3px 5px 2px;border-width:4px;border-radius:30% / 34%;overflow:hidden}
-  #table:before{font-size:clamp(11px,2.4vw,17px);letter-spacing:1px}
-  #table:after{top:54%;font-size:clamp(42px,10vh,68px)}
-  #status{top:13%;max-width:65%;font-size:9px;padding:3px 7px;white-space:normal}
-  #trick{top:53%;width:34%;grid-template-columns:repeat(2,minmax(34px,44px));gap:4px;min-height:0}
-  .played{width:100%;height:clamp(48px,14vh,64px);padding:3px;font-size:10px}
-  .played .mid{font-size:18px}
-  .seat{padding:2px 5px;gap:3px;font-size:9px}
-  .seat .clock{min-width:17px;width:17px;height:17px;font-size:8px}
-  .avatar{width:21px;height:21px;font-size:10px}
-  .seat.p0,.seat.p2{max-width:36%;gap:3px;padding:2px 5px}
+  html,body,#app{height:100dvh;min-height:0}
+  #app{overflow:hidden}
+  header{
+    height:34px;min-height:34px;flex:0 0 34px;
+    padding:0 6px;gap:4px;font-size:10px
+  }
+  header b{font-size:10px;letter-spacing:.35px;white-space:nowrap}
+  .smallbtn{
+    max-width:22vw;padding:4px 7px;font-size:10px;
+    border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+
+  #table{
+    flex:1 1 auto;min-height:145px;
+    margin:3px 5px 2px;border-width:4px;
+    border-radius:30% / 33%;overflow:hidden
+  }
+  #table:before{font-size:clamp(11px,2.2vw,17px);letter-spacing:1px}
+  #table:after{top:51%;font-size:clamp(42px,10vh,68px)}
+
+  /* Top-left declarations, top-center partner, status below both. */
+  #declarationBoard{
+    top:2% !important;left:2% !important;right:auto !important;
+    width:min(29%,240px) !important;max-width:29% !important;
+    max-height:22% !important;overflow:auto !important;
+    padding:3px 5px !important;font-size:8px !important;
+    line-height:1.2;z-index:6 !important
+  }
+  #declarationBoard>.decl-row{gap:3px;padding:2px 0}
+  #declarationBoard>.decl-row>b{min-width:42px}
+  #declarationBoard .decl-card{width:14px;height:20px;padding:1px}
+  #declarationBoard .decl-card strong{font-size:9px}
+  #status{
+    top:21%;max-width:56%;padding:3px 6px;
+    font-size:9px;line-height:1.2;white-space:normal
+  }
+
+  /* Player seats stay in their own side/top/bottom zones. */
+  .seat{padding:2px 4px;gap:3px;font-size:9px;max-width:32%}
+  .seat .clock{min-width:17px;width:17px;height:17px;flex:0 0 17px;font-size:8px}
+  .avatar{width:21px;height:21px;flex:0 0 21px;font-size:10px}
+  .seat.p0,.seat.p2{max-width:34%;gap:3px;padding:2px 5px}
   .p0{bottom:1px;left:50%;transform:translateX(-50%)}
-  .p2{top:1px;left:50%;transform:translateX(-50%)}
-  .seat.p1,.seat.p3{max-width:29% !important;min-height:27px;padding:2px 4px !important;gap:3px !important}
-  .seat.p1 .avatar,.seat.p3 .avatar{width:20px;height:20px;flex-basis:20px}
-  .seat.p1 .trump-symbol,.seat.p3 .trump-symbol{font-size:14px}
+  .p2{top:2px;left:50%;transform:translateX(-50%)}
+  .seat.p1,.seat.p3{
+    width:max-content !important;max-width:24% !important;
+    min-height:26px;padding:2px 4px !important;gap:3px !important;
+    white-space:normal;overflow:hidden
+  }
+  .seat.p1 b,.seat.p3 b{font-size:8px;line-height:1;white-space:nowrap}
+  .seat.p1 small:not(.trump-bid),.seat.p3 small:not(.trump-bid){font-size:7px}
+  .seat.p1 .avatar,.seat.p3 .avatar{width:19px;height:19px;flex-basis:19px}
+  .seat.p1 .marks,.seat.p3 .marks{
+    display:flex !important;flex-direction:row !important;
+    flex-wrap:wrap !important;align-items:center;
+    max-width:100%;overflow:visible;gap:1px !important
+  }
+  .seat.p1 .mark,.seat.p3 .mark{font-size:7px;padding:1px 3px}
+  .seat.p1 .trump-mark,.seat.p3 .trump-mark{gap:2px;padding:2px 3px}
+  .seat.p1 .trump-symbol,.seat.p3 .trump-symbol{font-size:13px}
   .seat.p1 .trump-label,.seat.p3 .trump-label{font-size:6px}
   .seat.p1 .trump-bid,.seat.p3 .trump-bid{font-size:6px}
-  .seat.p1 .mark,.seat.p3 .mark{font-size:7px;padding:1px 3px}
-  .p1{left:2px !important;top:48% !important;transform:translateY(-50%) !important}
-  .p3{right:2px !important;top:48% !important;transform:translateY(-50%) !important}
-  #declarationBoard{top:2% !important;right:2% !important;width:min(42%,270px) !important;max-height:24% !important;padding:3px 5px !important;font-size:8px !important}
-  #declarationBoard .decl-card{width:16px;height:23px}
-  #declarationBoard .decl-card strong{font-size:10px}
-  #bottom{padding:2px 4px max(3px,env(safe-area-inset-bottom))}
-  .hand{height:clamp(58px,17vh,76px);gap:2px;padding:1px 0 2px}
-  .card{width:clamp(31px,5.7vw,43px);height:clamp(52px,15vh,68px);padding:2px}
+  .p1{left:3px !important;top:39% !important;transform:translateY(-50%) !important}
+  .p3{right:3px !important;top:39% !important;transform:translateY(-50%) !important}
+
+  /* Opponent card backs sit between their seats and the center play area. */
+  .opponent-hand-1{
+    left:27% !important;top:61% !important;
+    transform:translate(-50%,-50%) rotate(-90deg) !important
+  }
+  .opponent-hand-2{
+    left:50% !important;top:15% !important;
+    transform:translateX(-50%) !important
+  }
+  .opponent-hand-3{
+    right:27% !important;top:61% !important;
+    transform:translate(50%,-50%) rotate(90deg) !important
+  }
+  .card-back{width:19px;height:28px;margin-left:-11px}
+
+  /* Keep the four played cards in a compact, unobstructed center. */
+  #trick{
+    top:57%;left:50%;transform:translate(-50%,-50%);
+    width:min(96px,34%);grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px;min-height:0;z-index:3
+  }
+  .played{
+    width:100%;height:auto;aspect-ratio:166.575 / 242.14;
+    padding:0;border:0;border-radius:4px;overflow:hidden
+  }
+  .played .card-face-svg{width:100%;height:100%}
+  .played .mid{font-size:16px}
+
+  /* Eight bright cards and all controls fit in the lower strip. */
+  #bottom{flex:0 0 auto;padding:1px 4px max(3px,env(safe-area-inset-bottom))}
+  .hand{
+    height:clamp(54px,16vh,64px);gap:clamp(1px,.45vw,4px);
+    padding:0 2px 3px;align-items:flex-end;justify-content:center
+  }
+  .card{
+    width:clamp(29px,min(7.5vw,10.8vh),44px);
+    height:auto;aspect-ratio:166.575 / 242.14;
+    flex:0 1 auto;padding:0;border:0;border-radius:4px
+  }
   .card .rank{font-size:9px}
   .card .suit{font-size:16px}
-  .card.selected{transform:translateY(-6px)}
-  .actions{min-height:27px;gap:4px}
-  .actions .btn{min-width:58px;padding:4px 6px;font-size:9px}
+  .card.selected{transform:translateY(-5px)}
+  .actions{
+    min-height:25px;gap:3px;flex-wrap:nowrap;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none
+  }
+  .actions::-webkit-scrollbar{display:none}
+  .actions .btn{flex:0 1 auto;min-width:54px;padding:4px 5px;font-size:9px}
   #hint{display:none}
+
+  #auctionPanel{
+    top:55%;width:min(250px,52%);max-height:92%;
+    padding:7px 8px 9px
+  }
+  #auctionPanel .suits{gap:4px;margin:5px 0}
+  #auctionPanel .suitbtn{height:30px;font-size:19px}
+  #auctionPanel .auctionBtns button{padding:6px 2px;font-size:10px}
+
   .overlay{padding:5px}
   .dialog{max-height:94%;padding:9px;width:min(340px,96%)}
   .dialog h2{font-size:15px;margin-bottom:4px}
