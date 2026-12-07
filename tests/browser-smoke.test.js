@@ -319,6 +319,46 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
       'All four browsers must reach the same active online table.');
     assert.equal(new Set(roomCodes).size, 1);
+
+    // Verify the online table's landscape composition, not just that the
+    // players and cards exist. The own badge must not sit on the card fan.
+    for (const page of onlinePages) {
+      const layout = await page.evaluate(() => {
+        const box = selector => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const r = element.getBoundingClientRect();
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+        };
+        return {
+          own: box('#gamePlayers .seat.p0'),
+          left: box('#gamePlayers .seat.p1'),
+          top: box('#gamePlayers .seat.p2'),
+          right: box('#gamePlayers .seat.p3'),
+          trick: box('#gameTrick'),
+          firstCard: box('#playerHand .playingCard:first-child'),
+          hand: box('#playerHand'),
+          score: box('#gamePanel>.gameRow:nth-child(2)')
+        };
+      });
+      assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
+        'All four online player seats, trick area and hand cards must have visible layout boxes.');
+      assert.ok(layout.own.right < layout.firstCard.left,
+        'The own player badge must stay clear of the fan of cards.');
+      assert.ok(layout.left.bottom < layout.own.top,
+        'The left opponent and own player badge must not overlap.');
+      assert.ok(layout.left.right < layout.trick.left,
+        'The left opponent must not cover the trick.');
+      assert.ok(layout.right.left > layout.trick.right,
+        'The right opponent must not cover the trick.');
+      assert.ok(layout.score.bottom < layout.top.top + 1,
+        'The score bar must remain above the top player badge.');
+    }
+    const visibleAuctionPanels = await Promise.all(onlinePages.map(page =>
+      page.locator('#auctionControls').isVisible()
+    ));
+    assert.equal(visibleAuctionPanels.filter(Boolean).length, 1,
+      'Only the player whose turn it is may see the auction controls.');
     await onlinePages[0].screenshot({ path: path.join(artifactDir, 'online-four-player-table.png'), fullPage: true });
     for (const page of onlinePages) {
       assert.equal(await page.locator('#playerHand .online-card-svg').count(), 8,
