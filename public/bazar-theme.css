@@ -712,3 +712,30 @@ input::placeholder{color:#a7b8a8}
     font-size:10px;
   }
 }
+
+
+/* Four played cards sit around the center like a real four-seat Bazar table. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gameTrick{
+    display:block;
+    width:clamp(150px,25vh,220px);
+    height:clamp(150px,25vh,220px);
+    min-height:0;
+    padding:0;
+    border:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  #gamePanel #gameTrick .slot:not(.played-slot){display:none}
+  #gamePanel #gameTrick .played-slot{
+    position:absolute;
+    width:clamp(48px,7vh,66px);
+    min-width:0;
+    height:auto;
+    aspect-ratio:166.575 / 242.14;
+  }
+  #gamePanel #gameTrick .played-slot.pos0{left:50%;bottom:0;transform:translateX(-50%)}
+  #gamePanel #gameTrick .played-slot.pos1{left:0;top:50%;transform:translateY(-50%)}
+  #gamePanel #gameTrick .played-slot.pos2{left:50%;top:0;transform:translateX(-50%)}
+  #gamePanel #gameTrick .played-slot.pos3{right:0;top:50%;transform:translateY(-50%)}
+}
