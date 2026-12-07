@@ -30,7 +30,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-game-screenshots-${{ github.run_id }}
+          name: browser-game-screenshots-${{ github.run_id }}-${{ github.sha }}
           path: test-artifacts/
           if-no-files-found: warn
           retention-days: 7
