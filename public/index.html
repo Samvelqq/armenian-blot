@@ -90,6 +90,20 @@
  #gamePanel .playingCard{width:min(12.7vw,50px)}
  #gamePanel #gameTrick .played-slot{width:60px;min-width:60px}
 }
+
+/* Persistent, unmistakable trump contract indicator */
+#gamePanel .trump-indicator{display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,430px);margin:12px auto 14px;padding:10px 16px;border:2px solid #e4c477;border-radius:14px;background:linear-gradient(135deg,#0b3b29,#176b43 55%,#0b3b29);box-shadow:0 3px 12px #001c10aa,inset 0 0 0 1px #fff2;color:#fff8e8;text-align:left}
+#gamePanel .trump-indicator.hidden{display:none}
+#gamePanel .trump-suit-symbol{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#fffaf0;color:#171717;font:bold 34px/1 Georgia,serif;box-shadow:0 2px 5px #0006,inset 0 0 0 2px #d7c18c}
+#gamePanel .trump-suit-symbol.red{color:#c51f32}
+#gamePanel .trump-suit-symbol.black{color:#171717}
+#gamePanel .trump-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+#gamePanel .trump-title{font-size:12px;font-weight:900;letter-spacing:1.5px;color:#f4d88e}
+#gamePanel .trump-detail{font-size:20px;font-weight:900;line-height:1.1}
+#gamePanel .trump-caller{font-size:12px;color:#e8f2df}
+#gamePanel .seat.called-trump{border:2px solid #f0cf72!important;box-shadow:0 0 0 2px #f0cf7233,0 0 15px #e5bd4c66;background:linear-gradient(145deg,#234b30,#173b29)!important}
+#gamePanel .seat.called-trump:after{content:"КОЗЫРЬ ОБЪЯВИЛ";display:block;margin-top:5px;color:#f4d88e;font-size:10px;font-weight:900;letter-spacing:.6px}
+@media(max-width:450px){#gamePanel .trump-indicator{padding:8px 11px;gap:9px}#gamePanel .trump-suit-symbol{width:43px;height:43px;font-size:30px}#gamePanel .trump-detail{font-size:18px}}
 </style></head><body><main class="wrap"><header><h1>ARMENIAN BLOT</h1><p>Армянский Блот · Онлайн · версия 0.20</p></header>
 <section id="auth" class="panel"><div class="tabs"><button id="loginTab">Войти</button><button class="secondary" id="regTab">Регистрация</button></div><h2 id="authTitle">Вход в игру</h2><label>Имя игрока</label><input id="username" minlength="3" maxlength="20" autocomplete="username" placeholder="Ваш игровой ник"><label>Пароль</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"><button id="authSubmit" style="width:100%">Войти</button><p class="muted">Аккаунт создаётся по имени и паролю. Телефон не нужен.</p><div id="authError" class="error"></div></section>
 <section id="lobby" class="panel hidden">
@@ -125,6 +139,7 @@
 <section id="gamePanel" class="panel hidden">
  <div class="row" style="justify-content:space-between;align-items:center"><h2>ARMENIAN BLOT · <span class="gold" id="gameCode"></span></h2><button class="secondary" id="backRoom">Комната</button></div>
  <div class="gameRow"><strong>Счёт: <span id="gameScore">0 : 0</span></strong><span id="gameRound" class="muted"></span></div>
+ <div id="trumpIndicator" class="trump-indicator hidden" role="status" aria-live="polite"><span id="trumpSuitSymbol" class="trump-suit-symbol"></span><span class="trump-info"><span class="trump-title">КОЗЫРЬ</span><strong id="trumpDetail" class="trump-detail"></strong><span id="trumpCaller" class="trump-caller"></span></span></div>
  <div class="gameRow" id="gamePlayers"></div>
  <div class="gameStatus" id="gameStatus">Ожидание…</div>
  <div id="announcements" class="gameStatus" aria-live="polite"></div><div class="gameRow" id="gameTrick"><div class="slot">Игрок 1</div><div class="slot">Игрок 2</div><div class="slot">Игрок 3</div><div class="slot">Игрок 4</div></div>
@@ -256,9 +271,18 @@ function renderGame(g){
  $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');
  $('gameRound').textContent='Взятка '+Math.min(g.trickNo+(g.trickComplete?0:1),8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':g.phase==='finished'?'Матч завершён':'Пересдача');
  $('gameStatus').textContent=g.lastMessage+(g.phase==='finished'?'':' · '+(g.turn===mySeat?'ТВОЙ ХОД':'Ожидание хода'));
+ const trumpBox=$('trumpIndicator'),trumpSuit=g.trump||'',trumpNames={'♠':'ПИКИ','♥':'ЧЕРВИ','♦':'БУБНЫ','♣':'ТРЕФЫ'};
+ const caller=(g.players||[]).find(p=>p.seat===g.bidder);
+ if(g.bidTeam>=0&&g.bidder>=0){
+  trumpBox.classList.remove('hidden');
+  $('trumpSuitSymbol').textContent=g.boy?'—':(trumpSuit||'—');
+  $('trumpSuitSymbol').className='trump-suit-symbol'+('♥♦'.includes(trumpSuit)?' red':' black');
+  $('trumpDetail').textContent=g.boy?'БОЙ · БЕЗ КОЗЫРЯ':(trumpNames[trumpSuit]||'КОЗЫРНАЯ МАСТЬ');
+  $('trumpCaller').textContent='Объявил: '+(caller?.username||('Игрок '+(g.bidder+1)))+' · контракт '+g.bid;
+ }else{trumpBox.classList.add('hidden');}
  $('gamePlayers').innerHTML='';
  g.players.forEach(p=>{
-  const el=document.createElement('div');el.className='seat';
+  const el=document.createElement('div');el.className='seat'+(p.seat===g.bidder&&g.bidTeam>=0?' called-trump':'');
   el.innerHTML='<strong></strong><br><small></small>';
   el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;
   el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];
