@@ -307,6 +307,7 @@ button:disabled{filter:grayscale(.35);box-shadow:none}
   .wrap{width:100vw;max-width:none;height:100dvh;padding:4px}
   .wrap>header{display:none}
   .panel:not(#gamePanel){max-height:calc(100dvh - 8px);overflow:auto}
+  #gamePanel.hidden{display:none!important}
   #gamePanel{
     display:block;
     width:100%;
