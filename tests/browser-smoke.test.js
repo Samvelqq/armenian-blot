@@ -138,7 +138,7 @@ test('real browser plays the local bot startup and a complete four-player online
       filter: getComputedStyle(svg).filter,
       cardOpacity: getComputedStyle(svg.closest('.card')).opacity
     }));
-    assert.match(localCardAppearance.filter, /brightness\\(1\\.18\\)/,
+    assert.match(localCardAppearance.filter, /brightness\(1\.18\)/,
       'Local card artwork must be brighter and easier to read.');
     assert.equal(localCardAppearance.cardOpacity, '1',
       'Cards must not be darkened merely because they are not currently playable.');
@@ -232,7 +232,7 @@ test('real browser plays the local bot startup and a complete four-player online
     await localPage.waitForFunction(() =>
       document.getElementById('overlay').classList.contains('hidden') &&
       document.querySelectorAll('#hand .card').length === 8 &&
-      window.phase === 'auction',
+      phase === 'auction',
       null,
       { timeout: 10000 }
     );
