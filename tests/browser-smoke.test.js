@@ -103,9 +103,45 @@ test('real browser plays the local bot startup and a complete four-player online
     const localContext = await browser.newContext();
     contexts.push(localContext);
     const localPage = await localContext.newPage();
+    await localPage.setViewportSize({ width: 886, height: 393 });
     const pageErrors = [];
     localPage.on('pageerror', error => pageErrors.push('LOCAL: ' + error.stack));
     const localResponse = await localPage.goto(baseUrl + '/game-local.html', { waitUntil: 'domcontentloaded' });
+
+    const landscapeLayout = await localPage.evaluate(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height };
+      };
+      return {
+        width: innerWidth, height: innerHeight,
+        header: rect('header'), table: rect('#table'), bottom: rect('#bottom'),
+        p1: rect('#seat1'), p3: rect('#seat3'), trick: rect('#trick'),
+        cards: [...document.querySelectorAll('#hand .card')].map(el => {
+          const r=el.getBoundingClientRect();
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+        })
+      };
+    });
+    assert.ok(landscapeLayout.table.top >= landscapeLayout.header.bottom - 1,
+      'Landscape table must begin below the header.');
+    assert.ok(landscapeLayout.table.bottom <= landscapeLayout.bottom.top + 1,
+      'Landscape table must not overlap the player hand and controls.');
+    assert.ok(landscapeLayout.bottom.bottom <= landscapeLayout.height + 1,
+      'Landscape hand and controls must remain inside the viewport.');
+    assert.equal(landscapeLayout.cards.length, 8,
+      'All eight cards must be present in landscape mode.');
+    assert.ok(landscapeLayout.cards.every(card =>
+      card.left >= -1 && card.right <= landscapeLayout.width + 1 &&
+      card.top >= landscapeLayout.bottom.top - 1 &&
+      card.bottom <= landscapeLayout.bottom.bottom + 1
+    ), 'All eight hand cards must remain visible inside the bottom game area.');
+    assert.ok(landscapeLayout.p1.right <= landscapeLayout.trick.left + 1,
+      'The left opponent seat must not cover the center play area.');
+    assert.ok(landscapeLayout.p3.left >= landscapeLayout.trick.right - 1,
+      'The right opponent seat must not cover the center play area.');
     try {
       await localPage.waitForFunction(() => document.querySelectorAll('#hand .card').length === 8, null, { timeout: 10000 });
     } catch (error) {
