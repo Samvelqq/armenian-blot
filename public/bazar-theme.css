@@ -1014,3 +1014,29 @@ input::placeholder{color:#a7b8a8}
  #gamePanel #specialControls.hidden,
  #gamePanel #capotControls.hidden { display:none!important; }
 }
+
+
+/* Final auction HUD alignment: keep status text away from the top seat and
+   stack optional actions instead of letting them cover one another. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+ #gamePanel #gameStatus{
+   top:21%;left:4%;right:auto;width:23%;max-width:23%;
+   min-height:14px;text-align:left;font-size:8px;line-height:1.2;
+ }
+ #gamePanel #announcements{
+   top:27%;left:4%;right:auto;width:23%;max-width:23%;
+   min-height:12px;text-align:left;font-size:8px;line-height:1.2;
+ }
+ #gamePanel #capotControls{
+   top:42%;left:50%;width:min(250px,38vw);
+ }
+ #gamePanel #auctionControls{
+   top:50%;left:50%;width:min(340px,47vw);
+ }
+ #gamePanel #specialControls{
+   top:calc(50% + 55px);left:50%;width:min(220px,34vw);
+ }
+ #gamePanel #auctionControls.hidden,
+ #gamePanel #specialControls.hidden,
+ #gamePanel #capotControls.hidden{display:none!important}
+}
