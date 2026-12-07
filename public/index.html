@@ -297,12 +297,13 @@ function renderGame(g){
  const nextTrickKeys=new Set();let hasFreshCard=false;
  for(let i=0;i<4;i++){
   const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');
+  const visualTrickSeat=mySeat>=0?(i-mySeat+4)%4:i;
   if(p){
    const k=p.seat+':'+p.card.s+p.card.r,fresh=!onlineTrickKeys.has(k);
    nextTrickKeys.add(k);if(fresh)hasFreshCard=true;
-   el.className='slot played-slot'+(fresh?' card-arrive':'');
+   el.className='slot played-slot pos'+visualTrickSeat+(fresh?' card-arrive':'');
    el.innerHTML=onlineCardFaceMarkup(p.card)+'<small class="trick-player-label">Игрок '+(p.seat+1)+'</small>';
-  }else{el.className='slot';el.textContent='Место '+(i+1);}
+  }else{el.className='slot pos'+visualTrickSeat;el.textContent='';}
   $('gameTrick').append(el);
  }
  onlineTrickKeys=nextTrickKeys;
