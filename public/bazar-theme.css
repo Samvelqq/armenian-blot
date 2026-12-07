@@ -582,3 +582,110 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #playerHand .playingCard{margin-left:-5px}
   #gamePanel #playerHand .playingCard:first-child{margin-left:0}
 }
+
+
+/* BAZAR CLUB-LIKE BOT TABLE: richer felt, round player badges and a real card fan */
+#app{background:#041b13}
+#app>header{
+  background:linear-gradient(180deg,#164b32,#06281c);
+  border-bottom:2px solid #c99b4d;
+}
+#table{
+  border:7px solid #c99b4d;
+  border-radius:48% / 30%;
+  background-color:#087044!important;
+  background-image:
+    radial-gradient(ellipse at 50% 44%,#17834f 0%,#0a7044 46%,#075334 78%,#043d29 100%),
+    repeating-linear-gradient(35deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px)!important;
+  box-shadow:inset 0 0 0 3px #762438,inset 0 0 0 7px #e9c979,
+    inset 0 0 0 12px #4b2919,inset 0 0 48px #00170e,0 7px 22px #000b;
+}
+#table:before{opacity:.07;letter-spacing:3px}
+#table:after{opacity:.07}
+.seat{
+  border:1px solid #f1d18a;
+  border-radius:22px;
+  background:linear-gradient(145deg,#06432e,#032318);
+  box-shadow:0 3px 9px #00160eaa,inset 0 1px 0 #fff3;
+}
+.seat.active{
+  outline:2px solid #ffe09a;
+  box-shadow:0 0 0 3px #ffcf6a44,0 0 17px #ffc85c;
+}
+.seat .avatar{
+  width:31px;height:31px;border:2px solid #f4d994;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#fff0be,#d5a34d 65%,#815023);
+  color:#38210e;font-weight:1000;
+}
+.seat .clock{
+  border:1px solid #f4d38b;
+  background:conic-gradient(#f4c66b var(--progress,100%),#263c33 0);
+}
+#bottom{
+  background:linear-gradient(180deg,#063b28,#031b13);
+  border-top:2px solid #c99b4d;
+  box-shadow:0 -4px 13px #0008;
+}
+#bottom .hand{
+  height:clamp(98px,18vh,140px);
+  display:flex;align-items:flex-end;justify-content:center;
+  flex-wrap:nowrap;gap:0;padding:4px 10px 6px;
+  overflow:visible;
+}
+#bottom .hand .card{
+  position:relative;flex:0 1 auto;
+  width:clamp(42px,6.9vw,62px);
+  height:auto;aspect-ratio:166.575 / 242.14;
+  margin-left:clamp(-16px,-1.6vw,-5px);
+  border:1px solid #eee0bd;border-radius:5px;
+  box-shadow:0 4px 10px #00140eaa;
+  transform-origin:50% 100%;
+  transition:transform .18s ease,filter .18s ease;
+}
+#bottom .hand .card:first-child{margin-left:0}
+#bottom .hand .card:nth-child(1){transform:rotate(-12deg) translateY(6px)}
+#bottom .hand .card:nth-child(2){transform:rotate(-9deg) translateY(3px)}
+#bottom .hand .card:nth-child(3){transform:rotate(-6deg) translateY(1px)}
+#bottom .hand .card:nth-child(4){transform:rotate(-3deg)}
+#bottom .hand .card:nth-child(5){transform:rotate(3deg)}
+#bottom .hand .card:nth-child(6){transform:rotate(6deg) translateY(1px)}
+#bottom .hand .card:nth-child(7){transform:rotate(9deg) translateY(3px)}
+#bottom .hand .card:nth-child(8){transform:rotate(12deg) translateY(6px)}
+#bottom .hand .card.selected,#bottom .hand .card:active{
+  z-index:8;transform:translateY(-13px) scale(1.04);
+  outline:2px solid #ffe09a;filter:brightness(1.08);
+}
+#bottom .hand .card:disabled{opacity:1;filter:none}
+#bottom .actions .btn{
+  border:1px solid #f0d18a;
+  background:linear-gradient(180deg,#f4d18a,#c48a3c);
+  color:#24180d;
+  box-shadow:0 3px 7px #0007,inset 0 1px 0 #fff8;
+}
+#bottom .actions .btn.secondary{
+  background:linear-gradient(180deg,#285b42,#103a29);
+  color:#fff5df;border-color:#9bc7a6;
+}
+#auctionPanel{
+  border:2px solid #d7b56d;
+  border-radius:12px;
+  background:linear-gradient(145deg,#38251b,#17110f);
+  box-shadow:0 8px 24px #000c,inset 0 1px 0 #fff2;
+}
+#declarationBoard{
+  border:1px solid #edcf86;
+  background:linear-gradient(145deg,#073e2bf5,#032318f7);
+  box-shadow:0 4px 14px #000a;
+}
+@media (orientation:landscape) and (max-height:520px){
+  #app>header{height:34px;padding:0 6px}
+  #app>header b{font-size:11px}
+  #app>header .smallbtn{padding:5px 7px;font-size:9px}
+  #table{margin:3px 5px 2px;border-width:5px;border-radius:35% / 31%}
+  #bottom .hand{height:clamp(70px,16vh,100px);padding:0 5px 3px}
+  #bottom .hand .card{width:clamp(34px,6.4vw,49px)}
+  #bottom .actions{min-height:30px;gap:4px}
+  #bottom .actions .btn{min-width:58px;padding:5px 7px;font-size:10px}
+  #hint{display:none}
+}
