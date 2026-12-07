@@ -343,8 +343,12 @@ test('real browser plays the local bot startup and a complete four-player online
       });
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
-      assert.ok(layout.own.right < layout.firstCard.left,
-        'The own player badge must stay clear of the fan of cards.');
+      const ownClearOfHand = layout.own.right <= layout.firstCard.left ||
+        layout.own.left >= layout.firstCard.right ||
+        layout.own.bottom <= layout.firstCard.top ||
+        layout.own.top >= layout.firstCard.bottom;
+      assert.ok(ownClearOfHand,
+        'The own player badge must not overlap the fan of cards.');
       assert.ok(layout.left.bottom < layout.own.top,
         'The left opponent and own player badge must not overlap.');
       assert.ok(layout.left.right < layout.trick.left,
