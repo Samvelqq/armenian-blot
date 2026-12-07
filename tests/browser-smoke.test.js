@@ -134,6 +134,14 @@ test('real browser plays the local bot startup and a complete four-player online
       'All local cards must use the classic illustrated SVG card faces.');
     assert.equal(await localPage.locator('#hand .card-face-svg use').count(), 8,
       'Every local card must reference the shared card sprite.');
+    const localCardAppearance = await localPage.locator('#hand .card-face-svg').first().evaluate(svg => ({
+      filter: getComputedStyle(svg).filter,
+      cardOpacity: getComputedStyle(svg.closest('.card')).opacity
+    }));
+    assert.match(localCardAppearance.filter, /brightness\\(1\\.18\\)/,
+      'Local card artwork must be brighter and easier to read.');
+    assert.equal(localCardAppearance.cardOpacity, '1',
+      'Cards must not be darkened merely because they are not currently playable.');
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
     // Keep bot decisions quick in the test; production timing is unchanged.
@@ -217,6 +225,21 @@ test('real browser plays the local bot startup and a complete four-player online
       'The human hand must be empty after the local deal.');
     assert.notEqual(await localPage.locator('#score').textContent(), '0 : 0',
       'The local deal must update the match score.');
+
+    // Continue to a second local deal: the result dialog must close and the
+    // next eight cards plus the bazaar controls must be visible to the player.
+    await localPage.locator('#next').click();
+    await localPage.waitForFunction(() =>
+      document.getElementById('overlay').classList.contains('hidden') &&
+      document.querySelectorAll('#hand .card').length === 8 &&
+      window.phase === 'auction',
+      null,
+      { timeout: 10000 }
+    );
+    assert.equal(await localPage.locator('#overlay').isVisible(), false,
+      'The old result dialog must not cover the second bot deal.');
+    assert.equal(await localPage.locator('#hand .card').count(), 8,
+      'The second local deal must distribute eight cards to the human player.');
 
     // Online mode: four isolated browser sessions register and use quick matchmaking.
     const onlinePages = [];
