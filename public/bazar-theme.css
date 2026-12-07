@@ -1000,6 +1000,7 @@ input::placeholder{color:#a7b8a8}
 }
 
 
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
  /* Compact two-part score HUD: score and current trick/phase stay readable */
  #gamePanel>.gameRow:nth-child(2){min-height:34px;gap:clamp(9px,2vw,22px);padding:5px 16px}
  #gamePanel>.gameRow:nth-child(2)>strong{display:flex;align-items:center;gap:8px;font-size:12px}
@@ -1007,10 +1008,8 @@ input::placeholder{color:#a7b8a8}
  #gamePanel>.gameRow:nth-child(2) #gameRound{display:flex;align-items:center;gap:7px;font-size:11px}
  #gamePanel>.gameRow:nth-child(2) #gameRound:before{content:"ВЗЯТКА / ПАРТИЯ";font-size:8px;letter-spacing:.65px;color:#f1d18b}
  #gamePanel #gamePlayers .seat.p0{left:50%;right:auto;bottom:clamp(112px,23vh,132px);transform:translateX(-50%)}
-
-
-
- /* Preserve the app's hidden state: layout selectors must never reveal inactive actions. */
+ /* Preserve the app's hidden state: inactive action panels must stay hidden. */
  #gamePanel #auctionControls.hidden,
  #gamePanel #specialControls.hidden,
  #gamePanel #capotControls.hidden { display:none!important; }
+}
