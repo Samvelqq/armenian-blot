@@ -130,6 +130,10 @@ test('real browser plays the local bot startup and a complete four-player online
     );
     assert.equal(await localPage.locator('#hand .card').count(), 8,
       'The human player must see all eight dealt cards.');
+    assert.equal(await localPage.locator('#hand .card-face-svg').count(), 8,
+      'All local cards must use the classic illustrated SVG card faces.');
+    assert.equal(await localPage.locator('#hand .card-face-svg use').count(), 8,
+      'Every local card must reference the shared card sprite.');
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
     // Keep bot decisions quick in the test; production timing is unchanged.
@@ -234,6 +238,7 @@ test('real browser plays the local bot startup and a complete four-player online
       onlinePages.push(page);
     }
 
+    const onlineUsernames = Array.from({ length: 4 }, (_, i) => 'websmoke' + process.pid + '_' + i);
     await Promise.all(onlinePages.map(page => page.locator('#quick').click()));
     for (const page of onlinePages) {
       await page.waitForFunction(() => {
@@ -250,6 +255,12 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
       'All four browsers must reach the same active online table.');
     assert.equal(new Set(roomCodes).size, 1);
+    for (const page of onlinePages) {
+      assert.equal(await page.locator('#playerHand .online-card-svg').count(), 8,
+        'All online cards must use the classic illustrated SVG card faces.');
+      assert.equal(await page.locator('#playerHand .online-card-svg use').count(), 8,
+        'Every online card must reference the shared card sprite.');
+    }
 
     // Exercise the browser controls: one player bids, the other three pass,
     // then the contract owner plays a card and every client sees the trick.
@@ -266,6 +277,19 @@ test('real browser plays the local bot startup and a complete four-player online
 
     const bidderPage = await activeAuctionPage();
     await bidderPage.locator('#bidButton').click();
+    const bidderIndex = onlinePages.indexOf(bidderPage);
+    const bidderUsername = onlineUsernames[bidderIndex];
+    for (const page of onlinePages) {
+      await page.waitForFunction(() => !document.getElementById('trumpIndicator').classList.contains('hidden'), null, { timeout: 10000 });
+      assert.equal(await page.locator('#trumpSuitSymbol').textContent(), '♠',
+        'The declared spade trump must be shown with its large symbol for every player.');
+      assert.equal(await page.locator('#trumpDetail').textContent(), 'ПИКИ',
+        'The trump suit must have a clear text label.');
+      assert.equal(await page.locator('#trumpCaller').textContent(), 'Объявил: ' + bidderUsername + ' · контракт 8',
+        'Every player must see the name of the player who declared trump.');
+      assert.equal(await page.locator('#gamePlayers .called-trump').count(), 1,
+        'The player who declared trump must be highlighted at the table.');
+    }
     // Wait for the old turn's controls to disappear before looking for the next
     // player; otherwise a just-rendered stale control can be selected in the race.
     await bidderPage.waitForFunction(
@@ -292,6 +316,8 @@ test('real browser plays the local bot startup and a complete four-player online
     );
     await bidderPage.locator('#playerHand .playingCard:not(:disabled)').first().click();
     for (const page of onlinePages) {
+      assert.equal(await page.locator('#trumpIndicator').isVisible(), true,
+        'The trump indicator must remain visible after play begins.');
       await page.waitForFunction(() =>
         [...document.querySelectorAll('#gameTrick .slot')].some((slot, index) =>
           slot.textContent !== 'Место ' + (index + 1)
