@@ -49,7 +49,13 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
 .seat{max-width:39%;gap:4px;padding:4px 6px;font-size:10px;z-index:4}
 .seat .clock{min-width:20px;height:20px;font-size:9px}
 .avatar{width:26px;height:26px;flex:none}
-.seat .marks{max-width:78px;overflow:hidden}
+.seat .marks{max-width:145px;overflow:visible;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mark.trump-mark{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1px solid #ffe5a0;background:linear-gradient(145deg,#fff0bd,#d99d45);color:#24180d;white-space:normal;line-height:1.05;box-shadow:0 1px 5px #0008}
+.trump-symbol{font-size:22px;font-weight:1000;line-height:1;text-shadow:0 1px 1px #fff8}
+.trump-symbol.red-suit{color:#c51f35}
+.trump-label{font-size:9px;font-weight:1000;letter-spacing:.2px}
+.trump-bid{font-size:8px;font-weight:900;white-space:nowrap;opacity:.9}
+.boy-label{font-size:11px;color:#4a210c}
 .mark{font-size:9px;padding:3px 4px}
 .p0{bottom:8px;left:50%;transform:translateX(-50%)}
 .p2{top:8px;left:50%;transform:translateX(-50%)}
@@ -470,7 +476,7 @@ function startTurnTimer(p){stopTurnTimer();secondsLeft=turnDuration;for(let i=0;
  },1000)}
 function renderMarks(){for(let p=0;p<4;p++){
  const bm=$('bidmark'+p),dm=$('declmark'+p);
- if(bm){const hasBid=bidder===p&&bid>0;bm.classList.toggle('hidden',!hasBid);bm.textContent=hasBid?((noTrump?'БОЙ':('Козырь '+bidSuit))+' · '+bid+(contra===1?' · КОНТРА':contra===2?' · РЕКОНТРА':'')):''}
+ if(bm){const hasBid=bidder===p&&bid>0;bm.classList.toggle('hidden',!hasBid);bm.classList.toggle('trump-mark',hasBid);const suitNames={'♠':'ПИКИ','♥':'ЧЕРВЫ','♦':'БУБНЫ','♣':'ТРЕФЫ'};const redSuit='♥♦'.includes(bidSuit);bm.innerHTML=hasBid?(noTrump?'<span class="trump-label boy-label">БОЙ</span>':'<span class="trump-symbol '+(redSuit?'red-suit':'')+'">'+bidSuit+'</span><span class="trump-label">КОЗЫРЬ '+(suitNames[bidSuit]||bidSuit)+'</span>')+'<small class="trump-bid">'+bid+(contra===1?' · КОНТРА':contra===2?' · РЕКОНТРА':'')+'</small>':''}
  if(dm){const items=declaredItems[p];dm.classList.toggle('hidden',!items.length);dm.textContent=items.map(x=>x.name+' '+(x.suit||'')).join(' / ')}
   const cm=$('caputmark'+p);if(cm){const show=capotDeclaredTeam===team(p);cm.classList.toggle('hidden',!show);cm.textContent=show?'КАПУТ':'';}
  }
