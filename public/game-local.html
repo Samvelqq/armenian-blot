@@ -113,6 +113,46 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   #declarationBoard{right:2% !important;width:min(58%,300px) !important;max-height:24% !important}
 }
 
+/* Compact opponent seats: keep portrait, name and trump marker on one line. */
+.seat.p1,.seat.p3{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  width:max-content !important;
+  max-width:32% !important;
+  min-height:34px;
+  padding:3px 6px !important;
+  gap:4px !important;
+  white-space:nowrap;
+}
+.seat.p1 .avatar,.seat.p3 .avatar{width:24px;height:24px;flex:0 0 24px}
+.seat.p1 b,.seat.p3 b{display:inline-block;white-space:nowrap;line-height:1}
+.seat.p1 small:not(.trump-bid),.seat.p3 small:not(.trump-bid){font-size:9px}
+.seat.p1 .clock,.seat.p3 .clock{min-width:18px;width:18px;height:18px;flex:0 0 18px}
+.seat.p1 .marks,.seat.p3 .marks{
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  max-width:none !important;
+  overflow:visible !important;
+  gap:2px !important;
+}
+.seat.p1 .mark,.seat.p3 .mark{font-size:8px;padding:2px 4px;white-space:nowrap}
+.seat.p1 .trump-mark,.seat.p3 .trump-mark{gap:2px;padding:2px 4px}
+.seat.p1 .trump-symbol,.seat.p3 .trump-symbol{font-size:16px}
+.seat.p1 .trump-label,.seat.p3 .trump-label{font-size:7px}
+.seat.p1 .trump-bid,.seat.p3 .trump-bid{font-size:7px}
+.p1{left:4px !important;top:43% !important;transform:translateY(-50%) !important}
+.p3{right:4px !important;top:43% !important;transform:translateY(-50%) !important}
+@media(max-width:390px){
+  .seat.p1,.seat.p3{max-width:34% !important;padding:2px 4px !important;gap:3px !important}
+  .seat.p1 .avatar,.seat.p3 .avatar{width:21px;height:21px;flex-basis:21px}
+  .seat.p1 .marks,.seat.p3 .marks{gap:1px !important}
+  .seat.p1 .trump-label,.seat.p3 .trump-label{font-size:6px}
+}
+
 /* 0.20 — classic ivory faces, illustrated court cards and ornamental card backs */
 :root{--card-ivory:#fbf6e9;--card-gold:#b48b4e;--card-black:#20232a;--card-red:#a51f32}
 .card{
