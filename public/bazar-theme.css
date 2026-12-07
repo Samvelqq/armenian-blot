@@ -798,3 +798,142 @@ input::placeholder{color:#a7b8a8}
     text-overflow:ellipsis;
   }
 }
+
+
+/* Clear, persistent score + trick header and a usable hand zone. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel{
+    border-radius:36% / 21%;
+    padding:0;
+  }
+  #gamePanel> .row:first-child{
+    position:absolute;
+    z-index:12;
+    top:8px;
+    left:6%;
+    right:6%;
+    height:27px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin:0;
+    padding:0 10px;
+    border:0;
+  }
+  #gamePanel> .row:first-child h2{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:none;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    text-align:left;
+    font:900 13px/1 system-ui,sans-serif;
+    letter-spacing:1px;
+  }
+  #gamePanel> .row:first-child button{
+    flex:0 0 auto;
+    padding:5px 10px;
+    font-size:10px;
+  }
+  #gamePanel>.gameRow:nth-child(2){
+    position:absolute;
+    z-index:11;
+    top:39px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    width:max-content;
+    max-width:74%;
+    min-height:27px;
+    margin:0;
+    padding:5px 16px;
+    border:1px solid #f0d28b;
+    border-radius:18px;
+    background:linear-gradient(180deg,#082d20f5,#031b13f5);
+    color:#fff1ca;
+    box-shadow:0 3px 10px #00170eaa;
+    font-size:12px;
+    white-space:nowrap;
+  }
+  #gamePanel>.gameRow:nth-child(2) strong{
+    font-size:13px;
+    letter-spacing:.3px;
+  }
+  #gamePanel>.gameRow:nth-child(2) #gameRound{
+    color:#f6d78e;
+    font-size:11px;
+    font-weight:800;
+  }
+  #gamePanel>#trumpIndicator{
+    top:72px;
+    right:17%;
+    left:auto;
+    z-index:10;
+    max-width:190px;
+    padding:4px 8px;
+  }
+  #gamePanel #gamePlayers .seat.p2{
+    top:83px;
+  }
+  #gamePanel #gameStatus{
+    top:25%;
+    left:28%;
+    right:28%;
+    z-index:6;
+  }
+  #gamePanel #announcements{
+    top:31%;
+    left:27%;
+    right:27%;
+    z-index:6;
+  }
+  #gamePanel #playerHand{
+    z-index:12;
+    left:50%;
+    bottom:17px;
+    transform:translateX(-50%);
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:flex-end;
+    justify-content:center;
+    width:min(78%,720px);
+    min-height:112px;
+    margin:0;
+    padding:13px 12px 5px;
+    gap:clamp(3px,.75vw,9px);
+    border:1px solid #e7c777;
+    border-bottom:0;
+    border-radius:18px 18px 5px 5px;
+    background:linear-gradient(180deg,#062b1edb,#02170ff2);
+    box-shadow:0 -4px 18px #00170e88,inset 0 1px 0 #fff2;
+  }
+  #gamePanel #playerHand .playingCard{
+    display:block;
+    flex:0 1 58px;
+    width:clamp(42px,5.9vw,58px);
+    min-width:0;
+    max-width:58px;
+    height:auto;
+    aspect-ratio:166.575 / 242.14;
+    opacity:1!important;
+    visibility:visible!important;
+  }
+  #gamePanel #playerHand .playingCard:disabled{
+    opacity:1!important;
+    filter:none;
+  }
+  #gamePanel #auctionControls,#gamePanel #specialControls,#gamePanel #capotControls{
+    top:48%;
+    z-index:13;
+    width:min(320px,48vw);
+  }
+  #gamePanel>.gameRow:nth-last-child(2){
+    z-index:14;
+    bottom:3px;
+  }
+}
