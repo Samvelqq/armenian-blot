@@ -739,3 +739,19 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #gameTrick .played-slot.pos2{left:50%;top:0;transform:translateX(-50%)}
   #gamePanel #gameTrick .played-slot.pos3{right:0;top:50%;transform:translateY(-50%)}
 }
+
+
+/* Keep the optional capot declaration above the auction strip so it cannot
+   intercept the bid/pass buttons while both controls are available. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #capotControls{
+    top:36%;
+    width:min(250px,34%);
+    max-height:none;
+    padding:5px 7px;
+  }
+  #gamePanel #capotControls button{
+    padding:5px 8px;
+    font-size:10px;
+  }
+}
