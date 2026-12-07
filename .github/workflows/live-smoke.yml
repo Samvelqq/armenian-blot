@@ -35,7 +35,13 @@ jobs:
           grep -Fq "renderRooms(d.rooms||[]);const invite=" /tmp/armenian-blot-index.html
           grep -Fq "playOnlineCardSound()" /tmp/armenian-blot-index.html
           grep -Fq "unlockOnlineMusic" /tmp/armenian-blot-index.html
-          echo "Live frontend contains matchmaking, online music and card sound code."
+          grep -Fq "ONLINE_CARD_SPRITE='/cards/card-sprite.svg';" /tmp/armenian-blot-index.html
+          grep -Fq 'id="trumpIndicator"' /tmp/armenian-blot-index.html
+          grep -Fq "trumpCaller" /tmp/armenian-blot-index.html
+          echo "Live frontend contains matchmaking, online music, classic card sprites and the persistent trump indicator."
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/cards/card-sprite.svg" -o /tmp/armenian-blot-card-sprite.svg
+          grep -Fq "SVG-cards 2.0.2" /tmp/armenian-blot-card-sprite.svg
+          echo "The classic SVG card sprite is served successfully."
       - name: Verify the local bot game route is served
         shell: bash
         run: |
