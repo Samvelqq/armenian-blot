@@ -879,11 +879,7 @@ io.on('connection', socket => {
   socket.on('game:next', () => {
     const room = getRoomForSocket(socket);
     if (!room || !room.game || !['roundEnd','redeal'].includes(room.game.phase)) return socket.emit('app:error', 'Текущая раздача ещё не завершена.');
-    if (room.tournamentId) return socket.emit('app:error', 'В турнире следующая раздача запускается автоматически.');
-    const player = room.players.find(p => p.username === socket.user.username && p.connected);
-    if (!player) return socket.emit('app:error', 'Только игрок за этим столом может продолжить матч.');
-    // Any of the four seated players can continue a normal match. This avoids
-    // leaving three friends stuck when the original room creator is unavailable.
+    if (room.host !== socket.user.username) return socket.emit('app:error', 'Следующую раздачу запускает создатель комнаты.');
     room.game = makeRoomGame(room);
     room.dealer = room.game.dealer;
     broadcastGame(room);
