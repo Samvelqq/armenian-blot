@@ -48,6 +48,8 @@ test('real browser plays the local bot startup and a complete four-player online
   const baseUrl = 'http://127.0.0.1:' + port;
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-browser-data-'));
   const musicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'armenian-blot-browser-music-'));
+  const artifactDir = path.join(__dirname, '..', 'test-artifacts');
+  fs.mkdirSync(artifactDir, { recursive: true });
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     cwd: path.join(__dirname, '..'),
     env: {
@@ -181,6 +183,7 @@ test('real browser plays the local bot startup and a complete four-player online
       'Cards must not be darkened merely because they are not currently playable.');
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
+    await localPage.screenshot({ path: path.join(artifactDir, 'local-bot-table.png'), fullPage: true });
     // Keep bot decisions quick in the test; production timing is unchanged.
     await localPage.evaluate(() => { delay = 60; });
 
@@ -284,6 +287,7 @@ test('real browser plays the local bot startup and a complete four-player online
       const context = await browser.newContext();
       contexts.push(context);
       const page = await context.newPage();
+      await page.setViewportSize({ width: 886, height: 393 });
       page.on('pageerror', error => pageErrors.push('ONLINE: ' + error.stack));
       await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
       await page.locator('#regTab').click();
@@ -315,6 +319,7 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
       'All four browsers must reach the same active online table.');
     assert.equal(new Set(roomCodes).size, 1);
+    await onlinePages[0].screenshot({ path: path.join(artifactDir, 'online-four-player-table.png'), fullPage: true });
     for (const page of onlinePages) {
       assert.equal(await page.locator('#playerHand .online-card-svg').count(), 8,
         'All online cards must use the classic illustrated SVG card faces.');
@@ -357,8 +362,13 @@ test('real browser plays the local bot startup and a complete four-player online
       null,
       { timeout: 10000 }
     );
+    let capotControlsScreenshotTaken = false;
     for (let pass = 0; pass < 3; pass++) {
       const page = await activeAuctionPage();
+      if (!capotControlsScreenshotTaken && await page.locator('#capotControls').isVisible()) {
+        await page.screenshot({ path: path.join(artifactDir, 'online-auction-capot-controls.png'), fullPage: true });
+        capotControlsScreenshotTaken = true;
+      }
       await page.locator('#passButton').click();
       await page.waitForFunction(
         () => document.getElementById('auctionControls').classList.contains('hidden') ||
