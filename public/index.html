@@ -7,7 +7,79 @@
 #gamePanel .slot{border:1px dashed var(--slotBorder);border-radius:12px;min-width:65px;min-height:88px;padding:8px;text-align:center;background:#0a2b1d88}
 #gamePanel .gameStatus{min-height:26px;text-align:center;color:#ffe4a8;font-weight:700}
 #gamePanel select{background:#14271c;color:white;border:1px solid #bca16b;border-radius:8px;padding:10px}@media(max-width:450px){.panel{padding:16px}.seats{grid-template-columns:1fr 1fr}}
-</style></head><body><main class="wrap"><header><h1>ARMENIAN BLOT</h1><p>Армянский Блот · Онлайн · версия 0.19</p></header>
+
+/* Classic ivory cards, court illustrations, patterned backs and slower table motion */
+#gamePanel .playingCard{
+ position:relative;display:block;overflow:hidden;width:54px;height:92px;min-width:54px;
+ padding:3px;border:1px solid #c7b994;border-radius:var(--cardRadius);
+ background:linear-gradient(135deg,#fffdf4 0%,#fbf6e9 56%,#eee4cd 100%);
+ color:#20232a;box-shadow:0 3px 8px #0009,inset 0 0 0 1px #fffdf6;
+ font-size:14px;transition:transform .35s,box-shadow .35s;
+}
+#gamePanel .playingCard:before,#gamePanel .played-slot:before{
+ content:"";position:absolute;inset:3px;border:1px solid rgba(171,132,69,.48);
+ border-radius:4px;pointer-events:none;z-index:4;
+}
+#gamePanel .playingCard:active{transform:translateY(-8px)}
+#gamePanel .playingCard.red{color:#a51f32}
+.online-card-corner{
+ position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;
+ line-height:.92;font-family:Georgia,serif;font-weight:900;
+}
+.online-card-corner.top{top:5px;left:5px}
+.online-card-corner.bottom{right:5px;bottom:5px;transform:rotate(180deg)}
+.online-card-corner b{font-size:12px}
+.online-card-corner i{font-style:normal;font-family:Arial,sans-serif;font-size:10px;margin-top:2px}
+.online-card-corner.red{color:#a51f32}
+.online-card-corner.black{color:#20232a}
+.online-card-art{position:absolute;z-index:2;inset:20% 12% 19%;display:grid;place-items:center}
+.online-card-art svg{width:100%;height:100%;max-height:68px;display:block;filter:drop-shadow(0 1px 1px #8b7448)}
+.online-ace{font:36px Georgia,serif;line-height:1}
+.online-number{font:26px Georgia,serif;line-height:1}
+.online-ace.red,.online-number.red{color:#a51f32}
+.online-ace.black,.online-number.black{color:#20232a}
+.online-ace small,.online-number small{display:block;margin-top:3px;font:9px Georgia,serif;color:#b48b4e;text-align:center}
+#gamePanel #gameTrick .played-slot{
+ position:relative;overflow:hidden;display:block;flex:none;width:68px;min-width:68px;
+ height:96px;min-height:96px;padding:3px;border:1px solid #c7b994;border-radius:7px;
+ background:linear-gradient(135deg,#fffdf4 0%,#fbf6e9 56%,#eee4cd 100%);
+ box-shadow:0 3px 8px #0009;color:#20232a;
+}
+#gamePanel .played-slot .online-card-art{inset:19% 10% 18%}
+#gamePanel .played-slot .online-card-art svg{max-height:60px}
+#gamePanel .played-slot .online-ace{font-size:30px}
+#gamePanel .played-slot .online-number{font-size:23px}
+.trick-player-label{
+ position:absolute;z-index:6;bottom:1px;left:0;right:0;padding:1px 0;
+ background:#fffaf0e8;color:#574833;text-align:center;font-size:8px;line-height:1.1;
+}
+#gamePanel .card-arrive{animation:onlineCardLand .75s cubic-bezier(.2,.75,.25,1) both}
+@keyframes onlineCardLand{
+ from{opacity:.15;transform:translateY(-24px) scale(.82);filter:blur(1px)}
+ to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+.online-card-back-stack{display:flex;justify-content:center;align-items:center;height:24px;margin-top:5px;pointer-events:none}
+.online-card-back{
+ display:block;position:relative;width:16px;height:23px;margin-left:-8px;border:1px solid #e6d3a5;
+ border-radius:3px;background:
+  radial-gradient(circle at 50% 50%,transparent 0 3px,#e2c27a 3.5px 4px,transparent 4.5px),
+  repeating-linear-gradient(45deg,#6d1d31 0 2px,#8d2940 2px 4px,#6d1d31 4px 6px);
+ box-shadow:0 1px 3px #0008,inset 0 0 0 1px #f4e3b8;
+}
+.online-card-back:first-child{margin-left:0}
+.online-card-back:after{content:"✥";position:absolute;inset:2px;display:grid;place-items:center;border:1px solid #e8d09a;color:#f3dfaa;font:9px Georgia,serif}
+#gamePanel .seat{position:relative;min-width:112px;padding:10px 12px 7px}
+#gamePanel #gameTrick{align-items:center;min-height:105px}
+@media(max-width:450px){
+ #gamePanel .playingCard{width:47px;height:82px;min-width:47px;padding:2px}
+ #gamePanel .playingCard .online-card-corner.top{top:4px;left:4px}
+ #gamePanel .playingCard .online-card-corner b{font-size:11px}
+ #gamePanel .playingCard .online-card-corner i{font-size:9px}
+ #gamePanel #gameTrick .played-slot{width:60px;min-width:60px;height:86px;min-height:86px}
+ #gamePanel .played-slot .online-card-art{inset:19% 8% 18%}
+ #gamePanel .seat{min-width:100px;padding:8px 9px 6px}
+}
+</style></head><body><main class="wrap"><header><h1>ARMENIAN BLOT</h1><p>Армянский Блот · Онлайн · версия 0.20</p></header>
 <section id="auth" class="panel"><div class="tabs"><button id="loginTab">Войти</button><button class="secondary" id="regTab">Регистрация</button></div><h2 id="authTitle">Вход в игру</h2><label>Имя игрока</label><input id="username" minlength="3" maxlength="20" autocomplete="username" placeholder="Ваш игровой ник"><label>Пароль</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"><button id="authSubmit" style="width:100%">Войти</button><p class="muted">Аккаунт создаётся по имени и паролю. Телефон не нужен.</p><div id="authError" class="error"></div></section>
 <section id="lobby" class="panel hidden">
  <div id="lobbyAnnouncement" class="hidden" style="border:1px solid var(--accent);border-radius:10px;padding:12px;margin:0 0 14px;background:#0a2b1d88;color:#ffe4a8" role="status" aria-live="polite"></div>
@@ -58,6 +130,7 @@
 </main><script src="/socket.io/socket.io.js"></script><script>
 let mode='login',token=localStorage.getItem('ab_token'),socket=null,currentRoom=null,gameState=null,mySeat=-1,currentUsername='';
 let onlineMusic=null,onlineMusicUrl='',onlineMusicEnabled=true,onlineSoundEnabled=true;
+let onlineTrickKeys=new Set(),onlineTurnUnlockAt=0,onlineUnlockTimer=null;
 function unlockOnlineMusic(){if(onlineMusicEnabled&&onlineMusic&&onlineMusic.paused)onlineMusic.play().catch(()=>{});}
 function playOnlineCardSound(){if(!onlineSoundEnabled)return;try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(620,ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(260,ctx.currentTime+0.075);gain.gain.setValueAtTime(0.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+0.095);osc.onended=()=>ctx.close();}catch(_error){/* Sound is optional; gameplay must continue if audio is unavailable. */}}
 document.addEventListener('pointerdown',unlockOnlineMusic);document.addEventListener('keydown',unlockOnlineMusic);
@@ -157,13 +230,88 @@ function renderMatchmakingWait(r){
 }
 function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('roomError').textContent='';if(r.status&&!['waiting','full'].includes(r.status)){return;}if(r.matchmaking){renderMatchmakingWait(r);return;}localStorage.setItem('ab_room',r.code);$('code').textContent=r.code;$('seats').innerHTML='';const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i);const el=document.createElement('div');el.className='seat';el.innerHTML='<div class="gold">Место '+(i+1)+'</div><strong></strong><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'свободно';$('seats').append(el)}$('roomStatus').textContent=r.tournament?'Турнирный матч. Раздача запускается автоматически.':(r.players.length===4?'Все 4 игрока на месте. Создатель комнаты может начать раздачу.':'Ожидаем игроков: '+r.players.length+'/4');$('startRoom').classList.toggle('hidden',!!r.tournament||!(r.host===currentUsername&&r.players.length===4));$('gameCode').textContent=r.code;show('room')}
 
+function onlineCourtArtwork(c){
+ const ink='♥♦'.includes(c.s)?'#a51f32':'#20252c';
+ const coat=c.r==='J'?'#b48a35':(c.r==='Q'?'#8f2940':'#263f63');
+ const crown=c.r==='J'
+  ? '<path d="M22 19 L25 10 L31 16 L35 8 L39 16 L45 10 L47 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/>'
+  : (c.r==='Q'
+   ? '<path d="M22 20 L24 11 L31 17 L35 8 L39 17 L46 11 L48 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/><circle cx="24" cy="10" r="2.2" fill="#a51f32"/><circle cx="35" cy="7" r="2.2" fill="#a51f32"/><circle cx="46" cy="10" r="2.2" fill="#a51f32"/>'
+   : '<path d="M21 20 L25 9 L31 16 L35 6 L40 16 L46 9 L49 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/><path d="M25 11 L45 11" stroke="#fff0b7" stroke-width="1.5"/>');
+ const figure=`<g>
+  <path d="M10 66 Q13 48 25 44 L35 50 L45 44 Q57 48 60 66 Z" fill="${coat}" stroke="${ink}" stroke-width="1.8"/>
+  <path d="M25 45 L35 55 L45 45 L42 68 L28 68 Z" fill="#f5e9cb" stroke="${ink}" stroke-width="1.4"/>
+  <circle cx="35" cy="30" r="11" fill="#e7c39a" stroke="#5d4031" stroke-width="1.6"/>
+  <path d="M24 29 Q22 14 35 14 Q48 14 46 29 L42 25 Q35 20 28 26 Z" fill="${coat}" stroke="${ink}" stroke-width="1.5"/>
+  ${crown}
+  <path d="M31 31 Q35 34 39 31" fill="none" stroke="#6a4235" stroke-width="1.3"/>
+  <circle cx="31" cy="29" r="1" fill="#30231d"/><circle cx="39" cy="29" r="1" fill="#30231d"/>
+  <path d="M32 37 Q35 39 38 37" fill="none" stroke="#9c5449" stroke-width="1"/>
+  <path d="M14 52 L23 46 L27 61 L19 65 Z M56 52 L47 46 L43 61 L51 65 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1"/>
+ </g>`;
+ return `<svg viewBox="0 0 70 78" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="67" height="75" rx="4" fill="#f6ecd5" stroke="#b38a4c" stroke-width="1.8"/>
+  <rect x="5" y="5" width="60" height="68" rx="3" fill="none" stroke="${ink}" stroke-opacity=".38" stroke-width="1" stroke-dasharray="2 2"/>
+  <path d="M8 9 Q16 13 10 21 M62 9 Q54 13 60 21 M8 69 Q16 65 10 57 M62 69 Q54 65 60 57" fill="none" stroke="#b38a4c" stroke-width="1.5"/>
+  ${figure}<g transform="translate(70 78) rotate(180)">${figure}</g>
+  <text x="35" y="40" text-anchor="middle" font-size="7" font-family="Georgia,serif" font-weight="bold" fill="${ink}">${c.r}</text>
+  <text x="35" y="73" text-anchor="middle" font-size="8" fill="${ink}">${c.s}</text>
+ </svg>`;
+}
+function onlineCardFaceMarkup(c){
+ const red='♥♦'.includes(c.s),tone=red?'red':'black';
+ let art='';
+ if(['J','Q','K'].includes(c.r))art=onlineCourtArtwork(c);
+ else if(c.r==='A')art=`<span class="online-ace ${tone}">${c.s}<small>✥</small></span>`;
+ else art=`<span class="online-number ${tone}">${c.s}<small>✥</small></span>`;
+ return `<span class="online-card-corner top ${tone}"><b>${c.r}</b><i>${c.s}</i></span><span class="online-card-art">${art}</span><span class="online-card-corner bottom ${tone}"><b>${c.r}</b><i>${c.s}</i></span>`;
+}
 function renderGame(g){
- gameState=g;$('backRoom').textContent='Комната';mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;$('announcements').textContent=(g.announcements||[]).map(a=>'Игрок '+(a.seat+1)+': '+a.combos.map(c=>c.label+(c.suit?' '+c.suit:'')+(c.rank?' '+c.rank:'')).join(', ')).join(' · ');
- $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');$('gameRound').textContent='Взятка '+Math.min(g.trickNo+1,8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':g.phase==='finished'?'Матч завершён':'Пересдача');
+ gameState=g;$('backRoom').textContent='Комната';mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;
+ $('announcements').textContent=(g.announcements||[]).map(a=>'Игрок '+(a.seat+1)+': '+a.combos.map(c=>c.label+(c.suit?' '+c.suit:'')+(c.rank?' '+c.rank:'')).join(', ')).join(' · ');
+ $('gameCode').textContent=currentRoom?.code||'';$('bidLevel').value=String(Math.min(40,Math.max(8,g.bid+1)));$('gameScore').textContent=g.scores.join(' : ');
+ $('gameRound').textContent='Взятка '+Math.min(g.trickNo+(g.trickComplete?0:1),8)+'/8 · '+(g.phase==='bazaar'?'Базар':g.phase==='play'?'Розыгрыш':g.phase==='roundEnd'?'Итог':g.phase==='finished'?'Матч завершён':'Пересдача');
  $('gameStatus').textContent=g.lastMessage+(g.phase==='finished'?'':' · '+(g.turn===mySeat?'ТВОЙ ХОД':'Ожидание хода'));
- $('gamePlayers').innerHTML='';g.players.forEach(p=>{const el=document.createElement('div');el.className='seat';el.innerHTML='<strong></strong><br><small></small>';el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];$('gamePlayers').append(el)});
- $('gameTrick').innerHTML='';for(let i=0;i<4;i++){const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');el.className='slot';el.textContent=p?(p.card.r+p.card.s):('Место '+(i+1));$('gameTrick').append(el)}
- $('playerHand').innerHTML='';(g.hand||[]).forEach(c=>{const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');b.textContent=c.r+c.s;b.disabled=g.phase!=='play'||g.turn!==mySeat||!(g.legalCardKeys||[]).includes(c.s+c.r);b.onclick=()=>{playOnlineCardSound();socket.emit('game:action',{type:'play',card:c});};$('playerHand').append(b)});
+ $('gamePlayers').innerHTML='';
+ g.players.forEach(p=>{
+  const el=document.createElement('div');el.className='seat';
+  el.innerHTML='<strong></strong><br><small></small>';
+  el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;
+  el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];
+  if(p.seat!==mySeat&&g.counts[p.seat]>0){
+   const backs=document.createElement('span');backs.className='online-card-back-stack';
+   for(let i=0;i<Math.min(3,g.counts[p.seat]);i++){const back=document.createElement('i');back.className='online-card-back';backs.append(back);}
+   el.append(backs);
+  }
+  $('gamePlayers').append(el);
+ });
+ $('gameTrick').innerHTML='';
+ const nextTrickKeys=new Set();let hasFreshCard=false;
+ for(let i=0;i<4;i++){
+  const p=g.trick.find(x=>x.seat===i),el=document.createElement('div');
+  if(p){
+   const k=p.seat+':'+p.card.s+p.card.r,fresh=!onlineTrickKeys.has(k);
+   nextTrickKeys.add(k);if(fresh)hasFreshCard=true;
+   el.className='slot played-slot'+(fresh?' card-arrive':'');
+   el.innerHTML=onlineCardFaceMarkup(p.card)+'<small class="trick-player-label">Игрок '+(p.seat+1)+'</small>';
+  }else{el.className='slot';el.textContent='Место '+(i+1);}
+  $('gameTrick').append(el);
+ }
+ onlineTrickKeys=nextTrickKeys;
+ if(hasFreshCard&&g.phase==='play'){
+  onlineTurnUnlockAt=Date.now()+850;
+  if(onlineUnlockTimer)clearTimeout(onlineUnlockTimer);
+  onlineUnlockTimer=setTimeout(()=>{if(gameState)renderGame(gameState)},875);
+ }
+ $('playerHand').innerHTML='';
+ (g.hand||[]).forEach(c=>{
+  const b=document.createElement('button');b.className='playingCard'+('♥♦'.includes(c.s)?' red':'');
+  b.innerHTML=onlineCardFaceMarkup(c);
+  b.setAttribute('aria-label',c.r+' '+c.s);
+  b.disabled=g.phase!=='play'||g.turn!==mySeat||!(g.legalCardKeys||[]).includes(c.s+c.r)||Date.now()<onlineTurnUnlockAt;
+  b.onclick=()=>{playOnlineCardSound();socket.emit('game:action',{type:'play',card:c});};
+  $('playerHand').append(b);
+ });
  $('auctionControls').classList.toggle('hidden',g.phase!=='bazaar'||g.turn!==mySeat);$('specialRaiseButton').classList.toggle('hidden',!g.canSpecialRaise);$('capotBidButton').classList.toggle('hidden',!g.canBidCapot);
  $('specialControls').classList.toggle('hidden',g.phase!=='bazaar');$('capotControls').classList.toggle('hidden',!g.canDeclareCapot);$('capotDeclareButton').textContent=g.capotDeclaredTeam===g.bidTeam?'Снять КАПУТ':'Объявить КАПУТ — взять все 8 взяток';
  $('contraButton').disabled=!g.canContra;
