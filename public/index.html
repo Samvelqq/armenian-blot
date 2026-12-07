@@ -79,6 +79,17 @@
  #gamePanel .played-slot .online-card-art{inset:19% 8% 18%}
  #gamePanel .seat{min-width:100px;padding:8px 9px 6px}
 }
+
+/* Real classic French-pattern 32-card deck from the bundled SVG sprite */
+#gamePanel .playingCard{width:min(13vw,54px);height:auto;aspect-ratio:166.575 / 242.14;min-width:0;padding:0;border:0;border-radius:5px;background:transparent;color:inherit;overflow:hidden;box-shadow:0 2px 5px #0008;flex:none}
+#gamePanel .online-card-svg{display:block;width:100%;height:100%;overflow:visible}
+#gamePanel #gameTrick .played-slot{width:68px;min-width:68px;height:auto;min-height:0;aspect-ratio:166.575 / 242.14;padding:0;border:0;border-radius:6px;background:transparent;overflow:hidden;box-shadow:0 3px 8px #0009}
+#gamePanel .played-slot .online-card-svg{width:100%;height:100%;display:block}
+#gamePanel .played-slot:before,#gamePanel .playingCard:before{display:none}
+@media(max-width:450px){
+ #gamePanel .playingCard{width:min(12.7vw,50px)}
+ #gamePanel #gameTrick .played-slot{width:60px;min-width:60px}
+}
 </style></head><body><main class="wrap"><header><h1>ARMENIAN BLOT</h1><p>Армянский Блот · Онлайн · версия 0.20</p></header>
 <section id="auth" class="panel"><div class="tabs"><button id="loginTab">Войти</button><button class="secondary" id="regTab">Регистрация</button></div><h2 id="authTitle">Вход в игру</h2><label>Имя игрока</label><input id="username" minlength="3" maxlength="20" autocomplete="username" placeholder="Ваш игровой ник"><label>Пароль</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="Не менее 8 символов"><button id="authSubmit" style="width:100%">Войти</button><p class="muted">Аккаунт создаётся по имени и паролю. Телефон не нужен.</p><div id="authError" class="error"></div></section>
 <section id="lobby" class="panel hidden">
@@ -230,41 +241,14 @@ function renderMatchmakingWait(r){
 }
 function renderRoom(r){if(!r||!r.code)return;currentRoom=r;$('roomError').textContent='';if(r.status&&!['waiting','full'].includes(r.status)){return;}if(r.matchmaking){renderMatchmakingWait(r);return;}localStorage.setItem('ab_room',r.code);$('code').textContent=r.code;$('seats').innerHTML='';const bySeat=[...r.players].sort((a,b)=>a.seat-b.seat);for(let i=0;i<4;i++){const p=bySeat.find(x=>x.seat===i);const el=document.createElement('div');el.className='seat';el.innerHTML='<div class="gold">Место '+(i+1)+'</div><strong></strong><small></small>';el.querySelector('strong').textContent=p?p.username:'Ожидание игрока…';el.querySelector('small').textContent=p?(p.connected?'● в сети':'○ переподключение'):'свободно';$('seats').append(el)}$('roomStatus').textContent=r.tournament?'Турнирный матч. Раздача запускается автоматически.':(r.players.length===4?'Все 4 игрока на месте. Создатель комнаты может начать раздачу.':'Ожидаем игроков: '+r.players.length+'/4');$('startRoom').classList.toggle('hidden',!!r.tournament||!(r.host===currentUsername&&r.players.length===4));$('gameCode').textContent=r.code;show('room')}
 
-function onlineCourtArtwork(c){
- const ink='♥♦'.includes(c.s)?'#a51f32':'#20252c';
- const coat=c.r==='J'?'#b48a35':(c.r==='Q'?'#8f2940':'#263f63');
- const crown=c.r==='J'
-  ? '<path d="M22 19 L25 10 L31 16 L35 8 L39 16 L45 10 L47 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/>'
-  : (c.r==='Q'
-   ? '<path d="M22 20 L24 11 L31 17 L35 8 L39 17 L46 11 L48 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/><circle cx="24" cy="10" r="2.2" fill="#a51f32"/><circle cx="35" cy="7" r="2.2" fill="#a51f32"/><circle cx="46" cy="10" r="2.2" fill="#a51f32"/>'
-   : '<path d="M21 20 L25 9 L31 16 L35 6 L40 16 L46 9 L49 20 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1.5"/><path d="M25 11 L45 11" stroke="#fff0b7" stroke-width="1.5"/>');
- const figure=`<g>
-  <path d="M10 66 Q13 48 25 44 L35 50 L45 44 Q57 48 60 66 Z" fill="${coat}" stroke="${ink}" stroke-width="1.8"/>
-  <path d="M25 45 L35 55 L45 45 L42 68 L28 68 Z" fill="#f5e9cb" stroke="${ink}" stroke-width="1.4"/>
-  <circle cx="35" cy="30" r="11" fill="#e7c39a" stroke="#5d4031" stroke-width="1.6"/>
-  <path d="M24 29 Q22 14 35 14 Q48 14 46 29 L42 25 Q35 20 28 26 Z" fill="${coat}" stroke="${ink}" stroke-width="1.5"/>
-  ${crown}
-  <path d="M31 31 Q35 34 39 31" fill="none" stroke="#6a4235" stroke-width="1.3"/>
-  <circle cx="31" cy="29" r="1" fill="#30231d"/><circle cx="39" cy="29" r="1" fill="#30231d"/>
-  <path d="M32 37 Q35 39 38 37" fill="none" stroke="#9c5449" stroke-width="1"/>
-  <path d="M14 52 L23 46 L27 61 L19 65 Z M56 52 L47 46 L43 61 L51 65 Z" fill="#d6ad52" stroke="#6d4e24" stroke-width="1"/>
- </g>`;
- return `<svg viewBox="0 0 70 78" aria-hidden="true">
-  <rect x="1.5" y="1.5" width="67" height="75" rx="4" fill="#f6ecd5" stroke="#b38a4c" stroke-width="1.8"/>
-  <rect x="5" y="5" width="60" height="68" rx="3" fill="none" stroke="${ink}" stroke-opacity=".38" stroke-width="1" stroke-dasharray="2 2"/>
-  <path d="M8 9 Q16 13 10 21 M62 9 Q54 13 60 21 M8 69 Q16 65 10 57 M62 69 Q54 65 60 57" fill="none" stroke="#b38a4c" stroke-width="1.5"/>
-  ${figure}<g transform="translate(70 78) rotate(180)">${figure}</g>
-  <text x="35" y="40" text-anchor="middle" font-size="7" font-family="Georgia,serif" font-weight="bold" fill="${ink}">${c.r}</text>
-  <text x="35" y="73" text-anchor="middle" font-size="8" fill="${ink}">${c.s}</text>
- </svg>`;
-}
+const ONLINE_CARD_SPRITE='/cards/card-sprite.svg';
+const ONLINE_CARD_SUIT_ROWS={'♣':0,'♦':243.137,'♥':486.275,'♠':729.412};
+const ONLINE_CARD_RANK_COLUMNS={'A':0,'6':837.875,'7':1005.45,'8':1173.02,'9':1340.6,'10':1508.17,'J':1675.75,'Q':1843.32,'K':2010.9};
 function onlineCardFaceMarkup(c){
- const red='♥♦'.includes(c.s),tone=red?'red':'black';
- let art='';
- if(['J','Q','K'].includes(c.r))art=onlineCourtArtwork(c);
- else if(c.r==='A')art=`<span class="online-ace ${tone}">${c.s}<small>✥</small></span>`;
- else art=`<span class="online-number ${tone}">${c.s}<small>✥</small></span>`;
- return `<span class="online-card-corner top ${tone}"><b>${c.r}</b><i>${c.s}</i></span><span class="online-card-art">${art}</span><span class="online-card-corner bottom ${tone}"><b>${c.r}</b><i>${c.s}</i></span>`;
+ const suit={'♠':'spade','♥':'heart','♦':'diamond','♣':'club'}[c.s];
+ const rank=c.r==='A'?'1':({'J':'jack','Q':'queen','K':'king'}[c.r]||c.r);
+ const id=rank+'_'+suit,x=ONLINE_CARD_RANK_COLUMNS[c.r],y=ONLINE_CARD_SUIT_ROWS[c.s];
+ return `<svg class="online-card-svg" viewBox="${x} ${y-235.27} 166.575 242.14" role="img" aria-label="${c.r} ${c.s}"><use href="${ONLINE_CARD_SPRITE}#${id}" xlink:href="${ONLINE_CARD_SPRITE}#${id}"></use></svg>`;
 }
 function renderGame(g){
  gameState=g;$('backRoom').textContent='Комната';mySeat=g.players.find(p=>p.username===currentUsername)?.seat??-1;
