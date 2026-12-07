@@ -108,6 +108,22 @@ test('real browser plays the local bot startup and a complete four-player online
     localPage.on('pageerror', error => pageErrors.push('LOCAL: ' + error.stack));
     const localResponse = await localPage.goto(baseUrl + '/game-local.html', { waitUntil: 'domcontentloaded' });
 
+
+    try {
+      await localPage.waitForFunction(() => document.querySelectorAll('#hand .card').length === 8, null, { timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await localPage.evaluate(() => ({
+        title: document.title,
+        handCards: document.querySelectorAll('#hand .card').length,
+        overlayClass: document.getElementById('overlay')?.className,
+        status: document.getElementById('status')?.textContent,
+        scripts: [...document.scripts].map(script => script.src)
+      })).catch(e => ({ evaluateError: e.message }));
+      throw new Error('Local browser startup failed. HTTP ' + localResponse.status() +
+        '; page errors: ' + pageErrors.join(' | ') +
+        '; diagnostic: ' + JSON.stringify(diagnostic) +
+        '; original: ' + error.message);
+    }
     const landscapeLayout = await localPage.evaluate(() => {
       const rect = selector => {
         const el = document.querySelector(selector);
@@ -142,21 +158,6 @@ test('real browser plays the local bot startup and a complete four-player online
       'The left opponent seat must not cover the center play area.');
     assert.ok(landscapeLayout.p3.left >= landscapeLayout.trick.right - 1,
       'The right opponent seat must not cover the center play area.');
-    try {
-      await localPage.waitForFunction(() => document.querySelectorAll('#hand .card').length === 8, null, { timeout: 10000 });
-    } catch (error) {
-      const diagnostic = await localPage.evaluate(() => ({
-        title: document.title,
-        handCards: document.querySelectorAll('#hand .card').length,
-        overlayClass: document.getElementById('overlay')?.className,
-        status: document.getElementById('status')?.textContent,
-        scripts: [...document.scripts].map(script => script.src)
-      })).catch(e => ({ evaluateError: e.message }));
-      throw new Error('Local browser startup failed. HTTP ' + localResponse.status() +
-        '; page errors: ' + pageErrors.join(' | ') +
-        '; diagnostic: ' + JSON.stringify(diagnostic) +
-        '; original: ' + error.message);
-    }
     assert.match(await localPage.locator('#overlay').getAttribute('class'), /\bhidden\b/,
       'The local game overlay must be hidden on first load.');
     await localPage.waitForFunction(
