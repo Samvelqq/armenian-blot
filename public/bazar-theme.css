@@ -755,3 +755,46 @@ input::placeholder{color:#a7b8a8}
     font-size:10px;
   }
 }
+
+
+/* Final mobile landscape polish based on captured browser screenshots. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel> .row:first-child{
+    left:20%;
+    right:20%;
+    justify-content:space-between;
+  }
+  #gamePanel> .row:first-child h2{
+    max-width:62%;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    font:800 11px/1 system-ui,sans-serif;
+    letter-spacing:.6px;
+  }
+  #gamePanel> .row:first-child button{
+    flex:0 0 auto;
+    min-width:0;
+    padding:5px 8px;
+    font-size:9px;
+  }
+  #gamePanel #gameStatus{
+    top:29%;
+  }
+  #gamePanel #announcements{
+    top:34%;
+  }
+  #gamePanel #gamePlayers .seat.p0{
+    left:auto;
+    right:14px;
+    bottom:clamp(38px,9vh,54px);
+    transform:none;
+    max-width:20%;
+    z-index:7;
+  }
+  #gamePanel #gamePlayers .seat.p0 strong{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+}
