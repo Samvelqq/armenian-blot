@@ -282,7 +282,7 @@ function renderGame(g){
  }else{trumpBox.classList.add('hidden');}
  $('gamePlayers').innerHTML='';
  g.players.forEach(p=>{
-  const el=document.createElement('div');el.className='seat'+(p.seat===g.bidder&&g.bidTeam>=0?' called-trump':'');
+  const el=document.createElement('div');el.className='seat p'+p.seat+(p.seat===g.bidder&&g.bidTeam>=0?' called-trump':'');
   el.innerHTML='<strong></strong><br><small></small>';
   el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;
   el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];
