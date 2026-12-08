@@ -1408,3 +1408,155 @@ input::placeholder{color:#a7b8a8}
   #gamePanel .live-points-cloud small { font-size:8px !important; }
   #gamePanel > .row:first-child { z-index:12 !important; }
 }
+
+
+/* DECEMBER 08 — definitive compact Bazar table composition.
+   This block intentionally overrides the earlier experimental layouts.
+   Game state, card logic, scoring and network events are untouched. */
+@media (orientation:landscape) and (max-height:700px), (min-width:760px) {
+  html, body { width:100%; height:100%; }
+  body {
+    display:block !important; min-height:100dvh !important; height:100dvh !important;
+    overflow:hidden !important; padding:0 !important;
+    background:
+      radial-gradient(ellipse at 50% 48%,#153d2b 0%,#082419 58%,#03130d 100%) !important;
+  }
+  .wrap { width:100vw !important; max-width:none !important; height:100dvh !important; padding:7px !important; }
+  .wrap>header { display:none !important; }
+  #gamePanel {
+    position:relative !important; display:block !important;
+    width:100% !important; height:calc(100dvh - 14px) !important;
+    min-height:0 !important; max-height:none !important;
+    margin:0 !important; padding:0 !important; overflow:hidden !important;
+    border:0 !important; border-radius:0 !important;
+    background:transparent !important; box-shadow:none !important;
+    isolation:isolate;
+  }
+  /* Small, clearly bounded oval felt — leaves dedicated space for all seats. */
+  #gamePanel:before {
+    content:"" !important; position:absolute !important; z-index:0 !important;
+    inset:29% 30% 31% !important;
+    border:6px solid #bd9149 !important; border-radius:50% / 43% !important;
+    background:
+      radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.10),transparent 52%),
+      repeating-linear-gradient(28deg,rgba(255,255,255,.018) 0 1px,transparent 1px 5px),
+      radial-gradient(ellipse at 50% 48%,#16804d 0%,#0b6b40 56%,#06432e 100%) !important;
+    box-shadow:inset 0 0 0 2px #702438,inset 0 0 0 6px #edce80,
+      inset 0 0 35px #00170e,0 7px 22px #000b !important;
+    pointer-events:none;
+  }
+  #gamePanel:after { content:"✥" !important; position:absolute !important; z-index:1 !important;
+    top:50% !important; left:50% !important; transform:translate(-50%,-50%) !important;
+    display:block !important; color:#f4d58e !important; opacity:.11 !important;
+    font:clamp(75px,14vh,125px) Georgia,serif !important; pointer-events:none; }
+  #gamePanel>.row:first-child {
+    position:absolute !important; z-index:25 !important; top:5px !important;
+    left:12px !important; right:12px !important; height:26px !important;
+    display:flex !important; align-items:center !important; justify-content:space-between !important;
+    margin:0 !important; padding:0 4px !important; border:0 !important;
+  }
+  #gamePanel>.row:first-child h2 {
+    margin:0 !important; color:#f9e8bf !important;
+    font:900 12px/1 system-ui,sans-serif !important; letter-spacing:1px !important;
+    white-space:nowrap !important; text-shadow:0 2px 5px #00150d !important;
+  }
+  #gamePanel>.row:first-child button { padding:4px 9px !important; font-size:9px !important; }
+  #gamePanel>.gameRow:nth-child(2) {
+    position:absolute !important; z-index:23 !important; top:36px !important;
+    left:50% !important; transform:translateX(-50%) !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    gap:12px !important; width:max-content !important; max-width:66% !important;
+    min-height:28px !important; margin:0 !important; padding:4px 13px !important;
+    border:1px solid #e8c879 !important; border-radius:18px !important;
+    background:linear-gradient(180deg,#0b3525f5,#031b13f5) !important;
+    color:#fff0c9 !important; box-shadow:0 3px 9px #00170eaa !important;
+    font-size:11px !important; white-space:nowrap !important;
+  }
+  #gamePanel>.gameRow:nth-child(2)>strong { color:#ffe5a5 !important; font-size:12px !important; }
+  #gamePanel>.gameRow:nth-child(2) #gameRound { color:#f3d58f !important; font-size:10px !important; }
+  /* The score cloud is in its own upper-left zone and cannot cover the title. */
+  #gamePanel .live-points-cloud {
+    position:absolute !important; z-index:22 !important; top:40px !important; left:9px !important;
+    display:flex !important; flex-direction:column !important; align-items:center !important;
+    justify-content:center !important; min-width:98px !important; padding:5px 9px 6px !important;
+    border:1px solid #c6a45f !important; border-radius:15px !important;
+    background:linear-gradient(180deg,#fffef2,#eee0bd) !important;
+    color:#24301f !important; box-shadow:0 3px 9px #00170e88,inset 0 1px 0 #fff !important;
+    clip-path:none !important; pointer-events:none !important;
+  }
+  #gamePanel .live-points-cloud .cloud-title { color:#71552c !important; font-size:7px !important; font-weight:900 !important; letter-spacing:.7px !important; }
+  #gamePanel .live-points-cloud strong { color:#183d2b !important; font-size:17px !important; line-height:1.12 !important; }
+  #gamePanel .live-points-cloud small { color:#765a31 !important; font-size:8px !important; font-weight:800 !important; }
+  #gamePanel>#trumpIndicator { position:absolute !important; z-index:22 !important; top:38px !important; right:12px !important; left:auto !important; width:auto !important; max-width:155px !important; margin:0 !important; padding:3px 7px !important; gap:5px !important; }
+  #gamePanel .trump-suit-symbol { width:25px !important; height:25px !important; font-size:18px !important; }
+  #gamePanel .trump-title { font-size:7px !important; }
+  #gamePanel .trump-detail { font-size:11px !important; }
+  #gamePanel .trump-caller { font-size:7px !important; }
+  #gamePanel #gamePlayers { position:absolute !important; z-index:12 !important; inset:0 !important; display:block !important; margin:0 !important; pointer-events:none !important; }
+  #gamePanel #gamePlayers .seat {
+    position:absolute !important; display:flex !important; flex-direction:row !important;
+    flex-wrap:nowrap !important; align-items:center !important; justify-content:center !important;
+    width:max-content !important; max-width:29% !important; min-width:0 !important;
+    min-height:29px !important; max-height:42px !important; height:auto !important;
+    padding:4px 8px !important; gap:5px !important; overflow:hidden !important;
+    border:1px solid #f0d48d !important; border-radius:17px !important;
+    background:linear-gradient(145deg,#08432e,#031d15) !important;
+    color:#fff8e8 !important; box-shadow:0 3px 9px #00150eaa,inset 0 1px 0 #fff3 !important;
+    text-align:center !important; pointer-events:auto !important;
+  }
+  #gamePanel #gamePlayers .seat br { display:none !important; }
+  #gamePanel #gamePlayers .seat .seat-avatar {
+    display:inline-flex !important; flex:0 0 22px !important; width:22px !important; height:22px !important;
+    align-items:center !important; justify-content:center !important; border-radius:50% !important;
+    border:1px solid #fff0bd !important; background:radial-gradient(circle at 35% 28%,#fff0bd,#d8a84e 70%,#805222) !important;
+    color:#183322 !important; font-size:10px !important; font-weight:900 !important;
+  }
+  #gamePanel #gamePlayers .seat strong { max-width:19vw !important; font:800 10px/1.1 system-ui,sans-serif !important; white-space:nowrap !important; }
+  #gamePanel #gamePlayers .seat small { color:#e5ecd9 !important; font-size:8px !important; white-space:nowrap !important; }
+  #gamePanel #gamePlayers .seat .online-card-back-stack { display:none !important; }
+  /* North and south players remain horizontal, outside the oval. */
+  #gamePanel #gamePlayers .seat.p2 { left:50% !important; right:auto !important; top:72px !important; bottom:auto !important; transform:translateX(-50%) !important; max-width:30% !important; }
+  #gamePanel #gamePlayers .seat.p0 { left:50% !important; right:auto !important; top:auto !important; bottom:clamp(92px,23vh,112px) !important; transform:translateX(-50%) !important; max-width:32% !important; }
+  /* Only west/east players have vertical names and labels, outside the felt. */
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    flex-direction:column !important; width:38px !important; min-width:38px !important;
+    max-width:38px !important; min-height:116px !important; max-height:150px !important;
+    padding:5px 3px !important; gap:4px !important; border-radius:18px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 { left:4px !important; right:auto !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p3 { left:auto !important; right:4px !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small {
+    display:block !important; writing-mode:vertical-rl !important; text-orientation:mixed !important;
+    max-width:none !important; max-height:82px !important; overflow:hidden !important;
+    text-overflow:clip !important; white-space:nowrap !important; line-height:1 !important;
+    font-size:8px !important; flex:0 0 auto !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .seat-avatar,
+  #gamePanel #gamePlayers .seat.p3 .seat-avatar { flex:0 0 22px !important; }
+  #gamePanel #gamePlayers .seat.p1.called-trump:after,
+  #gamePanel #gamePlayers .seat.p3.called-trump:after { writing-mode:vertical-rl !important; font-size:7px !important; margin:0 !important; }
+  #gamePanel #gamePlayers .seat.p2 strong,
+  #gamePanel #gamePlayers .seat.p2 small,
+  #gamePanel #gamePlayers .seat.p0 strong,
+  #gamePanel #gamePlayers .seat.p0 small { writing-mode:horizontal-tb !important; text-orientation:mixed !important; }
+  #gamePanel #gameStatus { position:absolute !important; z-index:8 !important; top:27% !important; left:8% !important; right:auto !important; width:22% !important; max-width:22% !important; font-size:8px !important; line-height:1.2 !important; text-align:left !important; }
+  #gamePanel #announcements { position:absolute !important; z-index:8 !important; top:36% !important; left:8% !important; right:auto !important; width:22% !important; max-width:22% !important; font-size:8px !important; line-height:1.2 !important; text-align:left !important; }
+  #gamePanel #gameTrick { position:absolute !important; z-index:9 !important; top:50% !important; left:50% !important; transform:translate(-50%,-50%) !important; width:clamp(112px,18vh,145px) !important; height:clamp(112px,18vh,145px) !important; min-height:0 !important; margin:0 !important; padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
+  #gamePanel #gameTrick .slot:not(.played-slot) { display:none !important; }
+  #gamePanel #gameTrick .played-slot { position:absolute !important; width:clamp(38px,6.4vh,52px) !important; min-width:0 !important; height:auto !important; aspect-ratio:166.575 / 242.14 !important; }
+  #gamePanel #gameTrick .played-slot.pos0 { left:50% !important; bottom:0 !important; transform:translateX(-50%) !important; }
+  #gamePanel #gameTrick .played-slot.pos1 { left:0 !important; top:50% !important; transform:translateY(-50%) !important; }
+  #gamePanel #gameTrick .played-slot.pos2 { left:50% !important; top:0 !important; transform:translateX(-50%) !important; }
+  #gamePanel #gameTrick .played-slot.pos3 { right:0 !important; top:50% !important; transform:translateY(-50%) !important; }
+  #gamePanel #playerHand { position:absolute !important; z-index:18 !important; left:50% !important; bottom:8px !important; transform:translateX(-50%) !important; width:min(70%,650px) !important; height:clamp(88px,19vh,112px) !important; min-height:0 !important; margin:0 !important; padding:0 6px 2px !important; display:flex !important; align-items:flex-end !important; justify-content:center !important; flex-wrap:nowrap !important; gap:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
+  #gamePanel #playerHand .playingCard { flex:0 1 54px !important; width:clamp(36px,6vw,54px) !important; max-width:54px !important; min-width:0 !important; margin-left:clamp(-12px,-1.2vw,-4px) !important; opacity:1 !important; visibility:visible !important; }
+  #gamePanel #playerHand .playingCard:first-child { margin-left:0 !important; }
+  #gamePanel #auctionControls,#gamePanel #specialControls,#gamePanel #capotControls { z-index:30 !important; }
+  #gamePanel #auctionControls.hidden,#gamePanel #specialControls.hidden,#gamePanel #capotControls.hidden { display:none !important; }
+  #gamePanel>.gameRow:nth-last-child(2) { position:absolute !important; z-index:31 !important; left:0 !important; right:0 !important; bottom:1px !important; justify-content:center !important; height:19px !important; margin:0 !important; }
+  #gamePanel>p.muted { display:none !important; }
+}
