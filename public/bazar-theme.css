@@ -1242,7 +1242,7 @@ input::placeholder{color:#a7b8a8}
     border-width:5px !important;
   }
   #gamePanel #gamePlayers .seat.p2 {
-    top:42px !important;
+    top:clamp(88px,23vh,104px) !important;
     left:50% !important;
     right:auto !important;
     bottom:auto !important;
