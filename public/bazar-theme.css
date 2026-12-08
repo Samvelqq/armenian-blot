@@ -1289,3 +1289,35 @@ input::placeholder{color:#a7b8a8}
  #gamePanel .live-points-cloud strong{font-size:16px;line-height:1.1;color:#183d2b}
  #gamePanel .live-points-cloud small{font-size:8px;font-weight:800;color:#765a31}
 }
+
+
+/* Opponent names run vertically so their badges stay outside the felt. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat:not(.p0) strong {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    display:block !important;
+    max-width:none !important;
+    max-height:clamp(42px,11vh,66px) !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+    font-size:10px !important;
+    line-height:1 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    padding:5px 4px !important;
+    max-width:44px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 small {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    font-size:7px !important;
+  }
+}
