@@ -1153,12 +1153,14 @@ input::placeholder{color:#a7b8a8}
     background:radial-gradient(circle at 35% 28%,#fff0bd 0%,#e7c879 42%,#a8752d 100%);
     border:1px solid #fff0bd;box-shadow:0 1px 4px #00170eaa,inset 0 1px 1px #fff8;
   }
-  #gamePanel #gamePlayers .seat { max-width:27%; padding:5px 10px; }
-  #gamePanel #gamePlayers .seat strong { max-width:18vw; font-size:11px; }
+  /* Give player names and team/card count their own readable space. */
+  #gamePanel #gamePlayers .seat { max-width:34%; width:max-content; padding:5px 9px; gap:5px; }
+  #gamePanel #gamePlayers .seat strong { max-width:16vw; font-size:11px; }
+  #gamePanel #gamePlayers .seat small { font-size:8px; }
+  #gamePanel #gamePlayers .seat .online-card-back-stack { display:none !important; }
   #gamePanel #gamePlayers .seat.p0,
-  #gamePanel #gamePlayers .seat.p2 { max-width:31%; }
+  #gamePanel #gamePlayers .seat.p2 { max-width:38%; }
   #gamePanel #gamePlayers .seat.p0 strong,
-  #gamePanel #gamePlayers .seat.p2 strong { max-width:22vw; }
-  #gamePanel #gamePlayers .seat small { font-size:9px; }
+  #gamePanel #gamePlayers .seat.p2 strong { max-width:23vw; }
   #gamePanel #gameStatus { font-size:10px !important; }
 }
