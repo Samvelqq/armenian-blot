@@ -1050,3 +1050,95 @@ input::placeholder{color:#a7b8a8}
     transform:translateY(-50%) !important;
   }
 }
+
+
+/* Bazar Blot reference layout: rectangular full-width felt, four compact seats,
+   centered trick and a fanned hand. Keep game logic and card assets unchanged. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel{
+    border-radius:24px !important;
+    background:
+      radial-gradient(ellipse at 50% 44%,#16814e 0%,#0b7043 58%,#075033 100%) !important;
+    border:5px solid #b98a42 !important;
+    box-shadow:inset 0 0 0 2px #742438,inset 0 0 0 5px #e7c879,
+      inset 0 0 28px #00180e,0 5px 20px #000a !important;
+  }
+  #gamePanel:before{border-radius:16px !important;inset:7px !important}
+  #gamePanel:after{content:none !important}
+  #gamePanel #gamePlayers .seat{
+    top:auto;
+    bottom:auto;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:42px;
+    width:max-content;
+    max-width:22%;
+    padding:4px 8px;
+    border-radius:20px;
+    gap:5px;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:flex-start;
+    overflow:hidden;
+  }
+  #gamePanel #gamePlayers .seat.p0{
+    left:50% !important;
+    right:auto !important;
+    top:auto !important;
+    bottom:clamp(126px,24vh,150px) !important;
+    transform:translateX(-50%) !important;
+    max-width:26%;
+    z-index:8;
+  }
+  #gamePanel #gamePlayers .seat.p1{
+    left:14px !important;
+    right:auto !important;
+    top:49% !important;
+    bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p2{
+    left:50% !important;
+    right:auto !important;
+    top:76px !important;
+    bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p3{
+    left:auto !important;
+    right:14px !important;
+    top:49% !important;
+    bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat strong{
+    max-width:14vw;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  #gamePanel #gamePlayers .seat small{white-space:nowrap}
+  #gamePanel #gamePlayers .seat .online-card-back-stack{display:none}
+  #gamePanel>.gameRow:nth-child(2){
+    top:38px !important;
+    left:50% !important;
+    transform:translateX(-50%) !important;
+    max-width:68%;
+    gap:clamp(10px,2vw,22px);
+  }
+  #gamePanel #gameTrick{
+    top:53% !important;
+    left:50% !important;
+    transform:translate(-50%,-50%) !important;
+  }
+  #gamePanel #playerHand{
+    bottom:14px !important;
+    width:min(78%,720px) !important;
+    height:clamp(94px,19vh,126px) !important;
+    min-height:0 !important;
+    padding:0 8px 3px !important;
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+  }
+}
