@@ -349,7 +349,7 @@ test('real browser plays the local bot startup and a complete four-player online
           trick: box('#gameTrick'),
           firstCard: box('#playerHand .playingCard:first-child'),
           hand: box('#playerHand'),
-          score: box('#gamePanel>.gameRow:nth-child(2)')
+          score: box('#gameScore')
         };
       });
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
