@@ -1321,3 +1321,51 @@ input::placeholder{color:#a7b8a8}
     font-size:7px !important;
   }
 }
+
+
+/* Only the left and right opponents use vertical labels; top stays horizontal. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p2 strong,
+  #gamePanel #gamePlayers .seat.p2 small {
+    writing-mode:horizontal-tb !important;
+    text-orientation:mixed !important;
+    max-height:none !important;
+    white-space:nowrap !important;
+  }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    width:42px !important;
+    max-width:42px !important;
+    min-width:42px !important;
+    padding:5px 3px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    display:block !important;
+    max-width:none !important;
+    max-height:clamp(42px,12vh,70px) !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+    line-height:1 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .seat-avatar,
+  #gamePanel #gamePlayers .seat.p3 .seat-avatar {
+    flex:0 0 auto !important;
+  }
+  #gamePanel #gamePlayers .seat.p1.called-trump:after,
+  #gamePanel #gamePlayers .seat.p3.called-trump:after {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    margin:0 !important;
+    font-size:7px !important;
+  }
+}
