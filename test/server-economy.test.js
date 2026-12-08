@@ -417,10 +417,11 @@ test('administrator closing an active paid match refunds all entries exactly onc
   players[0].socket.emit('room:create');
   const room = await created;
   const joins = players.slice(1).map(p => waitFor(p.socket, 'room:joined'));
+  // Register state listeners before the fourth player joins: a full room now
+  // starts automatically as soon as that final join is accepted.
+  const started = players.map(p => waitFor(p.socket, 'game:state'));
   for (const p of players.slice(1)) p.socket.emit('room:join', room.code);
   await Promise.all(joins);
-  const started = players.map(p => waitFor(p.socket, 'game:state'));
-  players[0].socket.emit('game:start');
   const states = await Promise.all(started);
   assert.ok(states.every(g => g.phase === 'bazaar'));
   for (const p of players) {
