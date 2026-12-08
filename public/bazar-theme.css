@@ -1392,3 +1392,19 @@ input::placeholder{color:#a7b8a8}
     flex:0 0 auto !important;
   }
 }
+
+
+/* Score cloud must not cover the game title or leave the top player hidden. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel .live-points-cloud {
+    top:44px !important;
+    left:10px !important;
+    min-width:100px !important;
+    padding:5px 10px 6px !important;
+    z-index:6 !important;
+  }
+  #gamePanel .live-points-cloud strong { font-size:17px !important; }
+  #gamePanel .live-points-cloud .cloud-title { font-size:7px !important; }
+  #gamePanel .live-points-cloud small { font-size:8px !important; }
+  #gamePanel > .row:first-child { z-index:12 !important; }
+}
