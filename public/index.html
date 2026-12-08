@@ -284,6 +284,7 @@ function renderGame(g){
  g.players.forEach(p=>{
   const el=document.createElement('div');const visualSeat=mySeat>=0?(p.seat-mySeat+4)%4:p.seat;el.className='seat p'+visualSeat+(p.seat===g.bidder&&g.bidTeam>=0?' called-trump':'');el.dataset.seat=String(p.seat);
   el.innerHTML='<strong></strong><br><small></small>';
+  const avatar=document.createElement('span');avatar.className='seat-avatar';avatar.textContent=(p.username||'?').trim().slice(0,1).toUpperCase();el.insertBefore(avatar,el.firstChild);
   el.querySelector('strong').textContent=(p.seat===mySeat?'Ты · ':'')+p.username;
   el.querySelector('small').textContent=(p.seat%2===0?'Команда 1':'Команда 2')+(g.capotDeclaredTeam===p.seat%2?' · КАПУТ':'')+' · карт: '+g.counts[p.seat];
   if(p.seat!==mySeat&&g.counts[p.seat]>0){
