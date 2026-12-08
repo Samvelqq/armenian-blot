@@ -1100,3 +1100,11 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #playerHand .playingCard:disabled{opacity:1 !important;filter:brightness(1.08) saturate(1.06)}
   #gamePanel #auctionControls.hidden,#gamePanel #specialControls.hidden,#gamePanel #capotControls.hidden{display:none !important}
 }
+
+/* Keep the north player badge below the score HUD on short landscape screens.
+   The previous 15vh offset could place it inside the score strip at 393px height. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p2 {
+    top: clamp(88px, 23vh, 104px) !important;
+  }
+}
