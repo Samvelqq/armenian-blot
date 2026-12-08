@@ -1639,3 +1639,109 @@ input::placeholder{color:#a7b8a8}
     filter:drop-shadow(0 7px 8px #000b) !important;
   }
 }
+
+
+/* DEC 08 — rebuilt landscape game composition (layout, not a color-only pass).
+   Existing game DOM and handlers are retained; only their presentation is rearranged. */
+@media (orientation:landscape) and (max-height:700px), (min-width:760px) {
+  .wrap { padding:0 !important; }
+  #gamePanel {
+    height:100dvh !important;width:100vw !important;
+    background:
+      radial-gradient(ellipse at 50% 48%,#174b34 0%,#0b3021 48%,#04170f 100%) !important;
+  }
+  /* Table is now a broad central playing surface with a three-part inlaid rail. */
+  #gamePanel:before {
+    inset:23% 24% 26% !important;
+    border:0 !important;border-radius:50% / 46% !important;
+    background:
+      radial-gradient(ellipse at 50% 44%,#167448 0%,#0d603b 58%,#08442e 100%) !important;
+    box-shadow:
+      0 0 0 3px #3a1d19,0 0 0 7px #d7b66f,0 0 0 10px #5d3024,
+      0 0 0 12px #a77a3c,0 12px 28px #000c,
+      inset 0 0 0 2px #f0d79b,inset 0 0 0 5px #0b3927,
+      inset 0 0 42px #00180f !important;
+  }
+  #gamePanel:after {
+    content:"" !important;top:50% !important;left:50% !important;
+    width:36% !important;height:1px !important;transform:translate(-50%,-50%) !important;
+    background:linear-gradient(90deg,transparent,#e8c98288,transparent) !important;
+    border-top:1px solid #e8c98244 !important;opacity:1 !important;
+  }
+  #gamePanel>.row:first-child {
+    top:0 !important;left:0 !important;right:0 !important;height:32px !important;
+    padding:0 14px !important;background:linear-gradient(90deg,#03130eee,#103c29ee,#03130eee) !important;
+    border-bottom:1px solid #b88d4d !important;
+  }
+  #gamePanel>.gameRow:nth-child(2) {
+    top:38px !important;left:50% !important;transform:translateX(-50%) !important;
+    min-width:170px !important;max-width:32% !important;
+    justify-content:space-evenly !important;
+    border-radius:8px !important;border:1px solid #c8a767 !important;
+    background:linear-gradient(180deg,#f7e8c4,#dfc38b) !important;
+    color:#243a2b !important;box-shadow:0 4px 12px #0008 !important;
+  }
+  #gamePanel>.gameRow:nth-child(2)>strong,
+  #gamePanel>.gameRow:nth-child(2) #gameRound { color:#263e2e !important; }
+  #gamePanel .live-points-cloud {
+    top:39px !important;left:14px !important;min-width:112px !important;
+    border-radius:8px 8px 16px 16px !important;
+    border:1px solid #c7a35d !important;
+    box-shadow:0 5px 12px #0008 !important;
+  }
+  #gamePanel>#trumpIndicator {
+    top:39px !important;right:14px !important;
+    border:1px solid #c7a35d !important;border-radius:8px !important;
+    background:linear-gradient(180deg,#fff0cf,#e5c995) !important;
+    color:#203a2a !important;box-shadow:0 4px 10px #0007 !important;
+  }
+  /* Player plaques are placed on four clear compass points beyond the felt. */
+  #gamePanel #gamePlayers .seat.p2 {
+    top:77px !important;left:50% !important;transform:translateX(-50%) !important;
+    min-width:130px !important;max-width:22% !important;
+  }
+  #gamePanel #gamePlayers .seat.p0 {
+    bottom:clamp(96px,24vh,122px) !important;left:50% !important;
+    transform:translateX(-50%) !important;min-width:130px !important;max-width:24% !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 { left:8px !important;top:48% !important;transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p3 { right:8px !important;top:48% !important;transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    width:46px !important;min-width:46px !important;max-width:46px !important;
+    min-height:142px !important;max-height:160px !important;
+    border-radius:8px !important;
+    background:linear-gradient(180deg,#174c34,#062518) !important;
+    box-shadow:0 5px 14px #000a,0 0 0 2px #b38b4c,inset 0 1px 0 #fff4 !important;
+  }
+  #gamePanel #gameStatus {
+    top:32% !important;left:50% !important;right:auto !important;
+    width:auto !important;max-width:34% !important;transform:translateX(-50%) !important;
+    padding:5px 12px !important;border-radius:20px !important;
+    border:1px solid #e4c47c !important;background:#052b1de8 !important;
+    color:#fff1cf !important;text-align:center !important;font-size:9px !important;
+    box-shadow:0 3px 9px #00170e88 !important;
+  }
+  #gamePanel #announcements {
+    top:39% !important;left:50% !important;right:auto !important;
+    width:auto !important;max-width:34% !important;transform:translateX(-50%) !important;
+    padding:3px 9px !important;border-radius:14px !important;
+    background:#f4e4bded !important;color:#263c2c !important;
+    text-align:center !important;font-size:9px !important;
+  }
+  #gamePanel #gameTrick {
+    top:57% !important;width:clamp(120px,22vh,166px) !important;
+    height:clamp(120px,22vh,166px) !important;
+  }
+  #gamePanel #gameTrick .played-slot { width:clamp(40px,7vh,56px) !important; }
+  #gamePanel #playerHand {
+    bottom:6px !important;width:min(76%,700px) !important;
+    height:clamp(100px,24vh,128px) !important;
+    padding-bottom:3px !important;
+  }
+  #gamePanel #playerHand .playingCard {
+    flex-basis:clamp(45px,6.5vw,61px) !important;
+    width:clamp(45px,6.5vw,61px) !important;max-width:61px !important;
+    margin-left:clamp(-14px,-1.35vw,-7px) !important;
+  }
+}
