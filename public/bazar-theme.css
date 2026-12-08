@@ -1560,3 +1560,12 @@ input::placeholder{color:#a7b8a8}
   #gamePanel>.gameRow:nth-last-child(2) { position:absolute !important; z-index:31 !important; left:0 !important; right:0 !important; bottom:1px !important; justify-content:center !important; height:19px !important; margin:0 !important; }
   #gamePanel>p.muted { display:none !important; }
 }
+
+
+/* Final seat clearance: side badges end above the south player's badge. */
+@media (orientation:landscape) and (max-height:700px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    top:44% !important;
+  }
+}
