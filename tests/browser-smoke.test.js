@@ -354,6 +354,32 @@ test('real browser plays the local bot startup and a complete four-player online
       });
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
+      const seatTextModes = await page.evaluate(() => {
+        const mode = selector => {
+          const element = document.querySelector(selector);
+          return element ? getComputedStyle(element).writingMode : null;
+        };
+        return {
+          leftName: mode('#gamePlayers .seat.p1 strong'),
+          leftMeta: mode('#gamePlayers .seat.p1 small'),
+          rightName: mode('#gamePlayers .seat.p3 strong'),
+          rightMeta: mode('#gamePlayers .seat.p3 small'),
+          topName: mode('#gamePlayers .seat.p2 strong'),
+          ownName: mode('#gamePlayers .seat.p0 strong')
+        };
+      });
+      assert.equal(seatTextModes.leftName, 'vertical-rl',
+        'The left opponent name must be vertical.');
+      assert.equal(seatTextModes.leftMeta, 'vertical-rl',
+        'The left opponent labels must be vertical.');
+      assert.equal(seatTextModes.rightName, 'vertical-rl',
+        'The right opponent name must be vertical.');
+      assert.equal(seatTextModes.rightMeta, 'vertical-rl',
+        'The right opponent labels must be vertical.');
+      assert.equal(seatTextModes.topName, 'horizontal-tb',
+        'The top opponent name must remain horizontal.');
+      assert.equal(seatTextModes.ownName, 'horizontal-tb',
+        'The local player name must remain horizontal.');
       const ownClearOfHand = layout.own.right <= layout.firstCard.left ||
         layout.own.left >= layout.firstCard.right ||
         layout.own.bottom <= layout.firstCard.top ||
