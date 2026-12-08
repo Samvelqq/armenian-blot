@@ -852,7 +852,31 @@ io.on('connection', socket => {
     socket.join(code); socket.data.roomCode = code;
     socket.emit('room:joined', publicRoom(room));
     io.to(code).emit('room:update', publicRoom(room));
-    if (room.game) broadcastGame(room);
+    if (!room.game && room.players.length === 4 && room.players.every(p => p.connected)) {
+      // Start a regular invite-code room as soon as its fourth player is connected.
+      // This mirrors quick matchmaking and avoids leaving all four players on the waiting screen.
+      try {
+        if (chargeMatchEntry(room)) {
+          room.game = makeRoomGame(room);
+          room.dealer = room.game.dealer;
+          broadcastGame(room);
+        }
+      } catch (error) {
+        room.game = null;
+        try {
+          refundMatch(room, 'refunded_start_failure', 'Не удалось запустить раздачу. Входные фишки возвращены.');
+        } catch (refundError) {
+          console.error('Room start refund failed:', refundError);
+        }
+        console.error('Room auto-start failed:', error);
+        for (const player of room.players) {
+          const sid = socketsByUser.get(player.username);
+          if (sid) io.to(sid).emit('app:error', 'Не удалось запустить игру. Входные фишки возвращены. Создатель комнаты может попробовать начать раздачу ещё раз.');
+        }
+      }
+    } else if (room.game) {
+      broadcastGame(room);
+    }
     io.emit('lobby:rooms', [...rooms.values()].map(publicRoom));
   });
 

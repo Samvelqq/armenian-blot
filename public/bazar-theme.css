@@ -1040,3 +1040,355 @@ input::placeholder{color:#a7b8a8}
  #gamePanel #specialControls.hidden,
  #gamePanel #capotControls.hidden{display:none!important}
 }
+
+
+/* Fix the left opponent sitting too low beside the bottom-left player on landscape phones. */
+@media (orientation:landscape) and (max-height:600px) {
+  #gamePanel #gamePlayers .seat.p1 {
+    top:33% !important;
+    left:12px !important;
+    transform:translateY(-50%) !important;
+  }
+}
+
+
+/* Reblot-inspired Bazar table: oval felt, curved four-seat arrangement,
+   bright fan of cards and a compact score strip. Presentation only. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel{
+    border-radius:50% / 43% !important;
+    background:
+      radial-gradient(ellipse at 50% 46%,#16814e 0%,#0b7043 58%,#075033 100%) !important;
+    border:6px solid #b98a42 !important;
+    box-shadow:inset 0 0 0 2px #742438,inset 0 0 0 5px #e7c879,
+      inset 0 0 30px #00180e,0 5px 20px #000a !important;
+  }
+  #gamePanel:before{border-radius:50% / 43% !important;inset:9px !important;border-color:#e9cd8a88 !important}
+  #gamePanel:after{content:none !important}
+  #gamePanel #gamePlayers .seat{
+    top:auto;bottom:auto;height:auto !important;min-height:0 !important;
+    max-height:42px;width:max-content;max-width:22%;min-width:0;
+    padding:5px 9px;border-radius:22px;gap:6px;flex-wrap:nowrap;
+    align-items:center;justify-content:flex-start;overflow:hidden;
+    background:linear-gradient(145deg,#073d2bf5,#032319f5);
+    border:1px solid #e7cb89;box-shadow:0 2px 8px #00170eaa,inset 0 1px 0 #fff2;
+  }
+  #gamePanel #gamePlayers .seat strong{max-width:14vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+  #gamePanel #gamePlayers .seat small{white-space:nowrap;font-size:8px;color:#e2eadb}
+  #gamePanel #gamePlayers .seat br{display:none}
+  #gamePanel #gamePlayers .seat.p0{
+    left:50% !important;right:auto !important;top:auto !important;
+    bottom:clamp(126px,24vh,150px) !important;transform:translateX(-50%) !important;
+    max-width:26%;z-index:8;
+  }
+  #gamePanel #gamePlayers .seat.p1{left:clamp(18px,5vw,54px) !important;right:auto !important;top:49% !important;bottom:auto !important;transform:translateY(-50%) !important}
+  #gamePanel #gamePlayers .seat.p2{left:50% !important;right:auto !important;top:clamp(58px,15vh,76px) !important;bottom:auto !important;transform:translateX(-50%) !important}
+  #gamePanel #gamePlayers .seat.p3{left:auto !important;right:clamp(18px,5vw,54px) !important;top:49% !important;bottom:auto !important;transform:translateY(-50%) !important}
+  #gamePanel #gamePlayers .seat.called-trump{border:2px solid #ffe08b !important;box-shadow:0 0 0 2px #f5cf6d33,0 0 12px #ffca4f66}
+  #gamePanel .seat.called-trump:after{content:"КОЗЫРЬ";color:#ffdf91;font-size:8px;font-weight:900}
+  #gamePanel .online-card-back-stack{height:18px;margin:0}
+  #gamePanel .online-card-back{width:12px;height:17px;margin-left:-6px}
+  #gamePanel>.gameRow:nth-child(2){top:38px !important;left:50% !important;transform:translateX(-50%) !important;max-width:68%;gap:clamp(10px,2vw,22px)}
+  #gamePanel #gameTrick{top:53% !important;left:50% !important;transform:translate(-50%,-50%) !important}
+  #gamePanel #playerHand{
+    bottom:14px !important;width:min(78%,720px) !important;
+    height:clamp(94px,19vh,126px) !important;min-height:0 !important;
+    padding:0 8px 3px !important;border:0 !important;
+    background:transparent !important;box-shadow:none !important;
+  }
+  #gamePanel #playerHand .playingCard{filter:brightness(1.08) saturate(1.06);box-shadow:0 4px 10px #00140ecc}
+  #gamePanel #playerHand .playingCard:disabled{opacity:1 !important;filter:brightness(1.08) saturate(1.06)}
+  #gamePanel #auctionControls.hidden,#gamePanel #specialControls.hidden,#gamePanel #capotControls.hidden{display:none !important}
+}
+
+/* Keep the north player badge below the score HUD on short landscape screens.
+   The previous 15vh offset could place it inside the score strip at 393px height. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p2 {
+    top: clamp(88px, 23vh, 104px) !important;
+  }
+}
+
+
+/* Keep live deal messages inside the felt and away from the north player's badge. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gameStatus {
+    top:29% !important;
+    left:8% !important;
+    right:auto !important;
+    width:25% !important;
+    max-width:25% !important;
+    padding:4px 7px !important;
+    border:1px solid #e6c77988;
+    border-radius:8px;
+    background:#04291dd9;
+    text-align:left !important;
+    font-size:9px !important;
+    line-height:1.25 !important;
+    overflow-wrap:anywhere;
+  }
+  #gamePanel #announcements {
+    top:37% !important;
+    left:8% !important;
+    right:auto !important;
+    width:25% !important;
+    max-width:25% !important;
+    padding:3px 6px;
+    border-radius:7px;
+    background:#04291db8;
+    text-align:left !important;
+    font-size:8px !important;
+    line-height:1.2 !important;
+  }
+}
+
+
+/* Player identity badges: clearer seat hierarchy without changing game logic. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat { gap:7px; }
+  #gamePanel #gamePlayers .seat .seat-avatar {
+    display:inline-flex;flex:0 0 24px;width:24px;height:24px;
+    align-items:center;justify-content:center;border-radius:50%;
+    color:#183322;font-size:11px;font-weight:900;line-height:1;
+    background:radial-gradient(circle at 35% 28%,#fff0bd 0%,#e7c879 42%,#a8752d 100%);
+    border:1px solid #fff0bd;box-shadow:0 1px 4px #00170eaa,inset 0 1px 1px #fff8;
+  }
+  /* Give player names and team/card count their own readable space. */
+  #gamePanel #gamePlayers .seat { max-width:34%; width:max-content; padding:5px 9px; gap:5px; }
+  #gamePanel #gamePlayers .seat strong { max-width:16vw; font-size:11px; }
+  #gamePanel #gamePlayers .seat small { font-size:8px; }
+  #gamePanel #gamePlayers .seat .online-card-back-stack { display:none !important; }
+  #gamePanel #gamePlayers .seat.p0,
+  #gamePanel #gamePlayers .seat.p2 { max-width:38%; }
+  #gamePanel #gamePlayers .seat.p0 strong,
+  #gamePanel #gamePlayers .seat.p2 strong { max-width:23vw; }
+  #gamePanel #gameStatus { font-size:10px !important; }
+}
+
+
+/* Corrected seating: the felt is a smaller central oval; all four players sit
+   around its outside edge, never on top of the playing surface. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel {
+    border:0 !important;
+    border-radius:0 !important;
+    padding:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+  }
+  #gamePanel:before {
+    content:"";
+    position:absolute;
+    z-index:0;
+    inset:17% 13% 23% !important;
+    border:6px solid #b98a42 !important;
+    border-radius:50% / 43% !important;
+    background:
+      radial-gradient(ellipse at 50% 42%,#16814e 0%,#0b7043 58%,#075033 100%) !important;
+    box-shadow:inset 0 0 0 2px #742438,inset 0 0 0 5px #e7c879,
+      inset 0 0 30px #00180e,0 5px 20px #000a !important;
+    pointer-events:none;
+  }
+  #gamePanel:after { content:none !important; }
+  #gamePanel #gamePlayers .seat {
+    z-index:9 !important;
+    max-width:30% !important;
+    min-height:28px !important;
+    max-height:38px !important;
+    padding:4px 8px !important;
+    gap:5px !important;
+    overflow:hidden !important;
+  }
+  #gamePanel #gamePlayers .seat strong { max-width:17vw !important; }
+  /* North and south seats are centered beyond the short ends of the felt. */
+  #gamePanel #gamePlayers .seat.p2 {
+    left:50% !important; right:auto !important;
+    top:62px !important; bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p0 {
+    left:50% !important; right:auto !important;
+    top:auto !important; bottom:clamp(112px,25vh,132px) !important;
+    transform:translateX(-50%) !important;
+  }
+  /* East and west seats sit beside the oval, not over the cards. */
+  #gamePanel #gamePlayers .seat.p1 {
+    left:0 !important; right:auto !important;
+    top:49% !important; bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p3 {
+    left:auto !important; right:0 !important;
+    top:49% !important; bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gameTrick {
+    top:49% !important;
+    width:clamp(130px,22vh,170px) !important;
+    height:clamp(130px,22vh,170px) !important;
+  }
+  #gamePanel #playerHand {
+    bottom:12px !important;
+    width:min(72%,660px) !important;
+  }
+}
+
+
+/* Compact Bazar layout: keep the oval clearly separated from all four seats. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel:before {
+    inset:27% 27% 30% !important;
+    border-width:5px !important;
+  }
+  #gamePanel #gamePlayers .seat.p2 {
+    top:55px !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p0 {
+    top:auto !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:3px !important;
+    transform:translateX(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 {
+    left:0 !important;
+    right:auto !important;
+    top:50% !important;
+    bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p3 {
+    left:auto !important;
+    right:0 !important;
+    top:50% !important;
+    bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gameTrick {
+    top:50% !important;
+    width:clamp(112px,18vh,145px) !important;
+    height:clamp(112px,18vh,145px) !important;
+  }
+}
+
+/* Live score cloud in the upper-left corner, updated after each trick. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+ #gamePanel .live-points-cloud{position:absolute;z-index:20;top:7px;left:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:112px;padding:7px 13px 8px;color:#24301f;text-align:center;background:linear-gradient(180deg,#fffef0 0%,#f0e5c6 100%);border:1px solid #c6a45f;border-radius:18px 18px 15px 15px;box-shadow:0 3px 9px #00170e88,inset 0 1px 0 #fff;clip-path:polygon(0 15%,8% 5%,20% 0,80% 0,92% 6%,100% 17%,97% 82%,88% 92%,78% 100%,20% 100%,9% 93%,2% 82%);pointer-events:none}
+ #gamePanel .live-points-cloud .cloud-title{font-size:8px;font-weight:900;letter-spacing:.8px;color:#71552c}
+ #gamePanel .live-points-cloud strong{font-size:19px;line-height:1.15;color:#183d2b;font-weight:900}
+ #gamePanel .live-points-cloud small{font-size:9px;font-weight:800;color:#765a31}
+}
+@media (orientation:portrait) and (max-width:759px) {
+ #gamePanel .live-points-cloud{position:absolute;z-index:20;top:6px;left:6px;display:flex;flex-direction:column;align-items:center;min-width:96px;padding:5px 10px;color:#24301f;background:linear-gradient(180deg,#fffef0,#f0e5c6);border:1px solid #c6a45f;border-radius:16px;box-shadow:0 2px 7px #00170e88;pointer-events:none}
+ #gamePanel .live-points-cloud .cloud-title{font-size:7px;font-weight:900;color:#71552c}
+ #gamePanel .live-points-cloud strong{font-size:16px;line-height:1.1;color:#183d2b}
+ #gamePanel .live-points-cloud small{font-size:8px;font-weight:800;color:#765a31}
+}
+
+
+/* Opponent names run vertically so their badges stay outside the felt. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat:not(.p0) strong {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    display:block !important;
+    max-width:none !important;
+    max-height:clamp(42px,11vh,66px) !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+    font-size:10px !important;
+    line-height:1 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    padding:5px 4px !important;
+    max-width:44px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 small {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    font-size:7px !important;
+  }
+}
+
+
+/* Only the left and right opponents use vertical labels; top stays horizontal. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p2 strong,
+  #gamePanel #gamePlayers .seat.p2 small {
+    writing-mode:horizontal-tb !important;
+    text-orientation:mixed !important;
+    max-height:none !important;
+    white-space:nowrap !important;
+  }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:3px !important;
+    width:42px !important;
+    max-width:42px !important;
+    min-width:42px !important;
+    padding:5px 3px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    display:block !important;
+    max-width:none !important;
+    max-height:clamp(42px,12vh,70px) !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+    white-space:nowrap !important;
+    line-height:1 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .seat-avatar,
+  #gamePanel #gamePlayers .seat.p3 .seat-avatar {
+    flex:0 0 auto !important;
+  }
+  #gamePanel #gamePlayers .seat.p1.called-trump:after,
+  #gamePanel #gamePlayers .seat.p3.called-trump:after {
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    margin:0 !important;
+    font-size:7px !important;
+  }
+}
+
+
+/* Ensure vertical side labels are not clipped by the older compact-seat height. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    height:auto !important;
+    min-height:112px !important;
+    max-height:none !important;
+    overflow:visible !important;
+    align-items:center !important;
+    justify-content:center !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small {
+    max-height:82px !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    flex:0 0 auto !important;
+  }
+}

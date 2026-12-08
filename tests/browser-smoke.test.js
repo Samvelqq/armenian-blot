@@ -205,8 +205,19 @@ test('real browser plays the local bot startup and a complete four-player online
           await localPage.locator('#skipContra').click();
           continue;
         }
+        // A contra prompt can appear between the auction controls and the
+        // next render. Handle either choice explicitly so the browser smoke
+        // test never tries to click a covered bid button underneath the modal.
+        if (await localPage.locator('#sayContra').isVisible()) {
+          await localPage.locator('#sayContra').click();
+          continue;
+        }
         if (await localPage.locator('#skipRecontra').isVisible()) {
           await localPage.locator('#skipRecontra').click();
+          continue;
+        }
+        if (await localPage.locator('#sayRecontra').isVisible()) {
+          await localPage.locator('#sayRecontra').click();
           continue;
         }
         if (await localPage.locator('#next').isVisible() ||
@@ -338,11 +349,37 @@ test('real browser plays the local bot startup and a complete four-player online
           trick: box('#gameTrick'),
           firstCard: box('#playerHand .playingCard:first-child'),
           hand: box('#playerHand'),
-          score: box('#gamePanel>.gameRow:nth-child(2)')
+          score: box('#gamePanel > .gameRow:not(#gamePlayers)')
         };
       });
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
+      const seatTextModes = await page.evaluate(() => {
+        const mode = selector => {
+          const element = document.querySelector(selector);
+          return element ? getComputedStyle(element).writingMode : null;
+        };
+        return {
+          leftName: mode('#gamePlayers .seat.p1 strong'),
+          leftMeta: mode('#gamePlayers .seat.p1 small'),
+          rightName: mode('#gamePlayers .seat.p3 strong'),
+          rightMeta: mode('#gamePlayers .seat.p3 small'),
+          topName: mode('#gamePlayers .seat.p2 strong'),
+          ownName: mode('#gamePlayers .seat.p0 strong')
+        };
+      });
+      assert.equal(seatTextModes.leftName, 'vertical-rl',
+        'The left opponent name must be vertical.');
+      assert.equal(seatTextModes.leftMeta, 'vertical-rl',
+        'The left opponent labels must be vertical.');
+      assert.equal(seatTextModes.rightName, 'vertical-rl',
+        'The right opponent name must be vertical.');
+      assert.equal(seatTextModes.rightMeta, 'vertical-rl',
+        'The right opponent labels must be vertical.');
+      assert.equal(seatTextModes.topName, 'horizontal-tb',
+        'The top opponent name must remain horizontal.');
+      assert.equal(seatTextModes.ownName, 'horizontal-tb',
+        'The local player name must remain horizontal.');
       const ownClearOfHand = layout.own.right <= layout.firstCard.left ||
         layout.own.left >= layout.firstCard.right ||
         layout.own.bottom <= layout.firstCard.top ||
@@ -350,7 +387,7 @@ test('real browser plays the local bot startup and a complete four-player online
       assert.ok(ownClearOfHand,
         'The own player badge must not overlap the fan of cards.');
       assert.ok(layout.left.bottom < layout.own.top,
-        'The left opponent and own player badge must not overlap.');
+        'The left opponent and own player badge must not overlap. Layout: ' + JSON.stringify(layout));
       assert.ok(layout.left.right < layout.trick.left,
         'The left opponent must not cover the trick.');
       assert.ok(layout.right.left > layout.trick.right,
