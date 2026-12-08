@@ -1242,7 +1242,7 @@ input::placeholder{color:#a7b8a8}
     border-width:5px !important;
   }
   #gamePanel #gamePlayers .seat.p2 {
-    top:clamp(88px,23vh,104px) !important;
+    top:55px !important;
     left:50% !important;
     right:auto !important;
     bottom:auto !important;
@@ -1256,7 +1256,7 @@ input::placeholder{color:#a7b8a8}
     transform:translateX(-50%) !important;
   }
   #gamePanel #gamePlayers .seat.p1 {
-    left:12% !important;
+    left:0 !important;
     right:auto !important;
     top:50% !important;
     bottom:auto !important;
@@ -1264,7 +1264,7 @@ input::placeholder{color:#a7b8a8}
   }
   #gamePanel #gamePlayers .seat.p3 {
     left:auto !important;
-    right:12% !important;
+    right:0 !important;
     top:50% !important;
     bottom:auto !important;
     transform:translateY(-50%) !important;
