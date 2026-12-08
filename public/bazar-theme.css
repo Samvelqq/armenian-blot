@@ -1590,3 +1590,52 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #playerHand .playingCard { filter:drop-shadow(0 3px 4px #0009) !important; }
   #gamePanel #playerHand .playingCard:focus-visible { outline:2px solid #ffe39b !important;outline-offset:2px !important; }
 }
+
+
+/* DEC 08 — real table-room refinement: curved opponent plaques and a readable fan of cards.
+   Presentation only; the game state, legal-card checks and socket actions remain unchanged. */
+@media (orientation:landscape) and (max-height:700px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat {
+    border-radius:24px !important;
+    background:linear-gradient(180deg,#174b34 0%,#082b1d 100%) !important;
+    box-shadow:0 5px 13px #000b,inset 0 1px 0 #fff5,0 0 0 2px #9b753d !important;
+  }
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    width:42px !important;min-width:42px !important;max-width:42px !important;
+    min-height:132px !important;max-height:156px !important;
+    border-radius:22px !important;
+  }
+  #gamePanel #gamePlayers .seat.p2,
+  #gamePanel #gamePlayers .seat.p0 {
+    min-height:32px !important;padding:5px 12px !important;
+  }
+  #gamePanel #playerHand {
+    width:min(78%,680px) !important;
+    height:clamp(96px,22vh,124px) !important;
+    align-items:flex-end !important;
+    padding-bottom:3px !important;
+  }
+  #gamePanel #playerHand .playingCard {
+    flex:0 0 clamp(43px,6.1vw,58px) !important;
+    width:clamp(43px,6.1vw,58px) !important;
+    max-width:58px !important;
+    margin-left:clamp(-13px,-1.25vw,-7px) !important;
+    transform-origin:50% 100% !important;
+    transition:transform .18s ease,filter .18s ease !important;
+  }
+  #gamePanel #playerHand .playingCard:first-child { margin-left:0 !important; }
+  #gamePanel #playerHand .playingCard:nth-child(1) { transform:rotate(-11deg) translateY(5px) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(2) { transform:rotate(-8deg) translateY(2px) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(3) { transform:rotate(-5deg) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(4) { transform:rotate(-2deg) translateY(-2px) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(5) { transform:rotate(2deg) translateY(-2px) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(6) { transform:rotate(5deg) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(7) { transform:rotate(8deg) translateY(2px) !important; }
+  #gamePanel #playerHand .playingCard:nth-child(8) { transform:rotate(11deg) translateY(5px) !important; }
+  #gamePanel #playerHand .playingCard:hover,
+  #gamePanel #playerHand .playingCard:focus-visible {
+    z-index:24 !important;transform:translateY(-13px) rotate(0deg) scale(1.06) !important;
+    filter:drop-shadow(0 7px 8px #000b) !important;
+  }
+}
