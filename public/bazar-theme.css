@@ -1040,3 +1040,13 @@ input::placeholder{color:#a7b8a8}
  #gamePanel #specialControls.hidden,
  #gamePanel #capotControls.hidden{display:none!important}
 }
+
+
+/* Fix the left opponent sitting too low beside the bottom-left player on landscape phones. */
+@media (orientation:landscape) and (max-height:600px) {
+  #gamePanel #gamePlayers .seat.p1 {
+    top:33% !important;
+    left:12px !important;
+    transform:translateY(-50%) !important;
+  }
+}
