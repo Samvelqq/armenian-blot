@@ -350,7 +350,7 @@ test('real browser plays the local bot startup and a complete four-player online
       assert.ok(ownClearOfHand,
         'The own player badge must not overlap the fan of cards.');
       assert.ok(layout.left.bottom < layout.own.top,
-        'The left opponent and own player badge must not overlap.');
+        'The left opponent and own player badge must not overlap. Layout: ' + JSON.stringify(layout));
       assert.ok(layout.left.right < layout.trick.left,
         'The left opponent must not cover the trick.');
       assert.ok(layout.right.left > layout.trick.right,
