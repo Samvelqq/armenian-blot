@@ -1141,3 +1141,19 @@ input::placeholder{color:#a7b8a8}
     line-height:1.2 !important;
   }
 }
+
+
+/* Player identity badges: clearer seat hierarchy without changing game logic. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat { gap:7px; }
+  #gamePanel #gamePlayers .seat .seat-avatar {
+    display:inline-flex;flex:0 0 24px;width:24px;height:24px;
+    align-items:center;justify-content:center;border-radius:50%;
+    color:#183322;font-size:11px;font-weight:900;line-height:1;
+    background:radial-gradient(circle at 35% 28%,#fff0bd 0%,#e7c879 42%,#a8752d 100%);
+    border:1px solid #fff0bd;box-shadow:0 1px 4px #00170eaa,inset 0 1px 1px #fff8;
+  }
+  #gamePanel #gamePlayers .seat strong { font-size:11px; }
+  #gamePanel #gamePlayers .seat small { font-size:9px; }
+  #gamePanel #gameStatus { font-size:10px !important; }
+}
