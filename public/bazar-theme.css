@@ -1164,3 +1164,72 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #gamePlayers .seat.p2 strong { max-width:23vw; }
   #gamePanel #gameStatus { font-size:10px !important; }
 }
+
+
+/* Corrected seating: the felt is a smaller central oval; all four players sit
+   around its outside edge, never on top of the playing surface. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel {
+    border:0 !important;
+    border-radius:0 !important;
+    padding:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    overflow:visible !important;
+  }
+  #gamePanel:before {
+    content:"";
+    position:absolute;
+    z-index:0;
+    inset:17% 13% 23% !important;
+    border:6px solid #b98a42 !important;
+    border-radius:50% / 43% !important;
+    background:
+      radial-gradient(ellipse at 50% 42%,#16814e 0%,#0b7043 58%,#075033 100%) !important;
+    box-shadow:inset 0 0 0 2px #742438,inset 0 0 0 5px #e7c879,
+      inset 0 0 30px #00180e,0 5px 20px #000a !important;
+    pointer-events:none;
+  }
+  #gamePanel:after { content:none !important; }
+  #gamePanel #gamePlayers .seat {
+    z-index:9 !important;
+    max-width:30% !important;
+    min-height:28px !important;
+    max-height:38px !important;
+    padding:4px 8px !important;
+    gap:5px !important;
+    overflow:hidden !important;
+  }
+  #gamePanel #gamePlayers .seat strong { max-width:17vw !important; }
+  /* North and south seats are centered beyond the short ends of the felt. */
+  #gamePanel #gamePlayers .seat.p2 {
+    left:50% !important; right:auto !important;
+    top:62px !important; bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p0 {
+    left:50% !important; right:auto !important;
+    top:auto !important; bottom:clamp(112px,25vh,132px) !important;
+    transform:translateX(-50%) !important;
+  }
+  /* East and west seats sit beside the oval, not over the cards. */
+  #gamePanel #gamePlayers .seat.p1 {
+    left:0 !important; right:auto !important;
+    top:49% !important; bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gamePlayers .seat.p3 {
+    left:auto !important; right:0 !important;
+    top:49% !important; bottom:auto !important;
+    transform:translateY(-50%) !important;
+  }
+  #gamePanel #gameTrick {
+    top:49% !important;
+    width:clamp(130px,22vh,170px) !important;
+    height:clamp(130px,22vh,170px) !important;
+  }
+  #gamePanel #playerHand {
+    bottom:12px !important;
+    width:min(72%,660px) !important;
+  }
+}
