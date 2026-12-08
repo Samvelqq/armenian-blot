@@ -1108,3 +1108,36 @@ input::placeholder{color:#a7b8a8}
     top: clamp(88px, 23vh, 104px) !important;
   }
 }
+
+
+/* Keep live deal messages inside the felt and away from the north player's badge. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gameStatus {
+    top:29% !important;
+    left:8% !important;
+    right:auto !important;
+    width:25% !important;
+    max-width:25% !important;
+    padding:4px 7px !important;
+    border:1px solid #e6c77988;
+    border-radius:8px;
+    background:#04291dd9;
+    text-align:left !important;
+    font-size:9px !important;
+    line-height:1.25 !important;
+    overflow-wrap:anywhere;
+  }
+  #gamePanel #announcements {
+    top:37% !important;
+    left:8% !important;
+    right:auto !important;
+    width:25% !important;
+    max-width:25% !important;
+    padding:3px 6px;
+    border-radius:7px;
+    background:#04291db8;
+    text-align:left !important;
+    font-size:8px !important;
+    line-height:1.2 !important;
+  }
+}
