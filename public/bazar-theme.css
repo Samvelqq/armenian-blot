@@ -1238,7 +1238,7 @@ input::placeholder{color:#a7b8a8}
 /* Compact Bazar layout: keep the oval clearly separated from all four seats. */
 @media (orientation:landscape) and (max-height:600px), (min-width:760px) {
   #gamePanel:before {
-    inset:24% 22% 27% !important;
+    inset:27% 27% 30% !important;
     border-width:5px !important;
   }
   #gamePanel #gamePlayers .seat.p2 {
@@ -1256,7 +1256,7 @@ input::placeholder{color:#a7b8a8}
     transform:translateX(-50%) !important;
   }
   #gamePanel #gamePlayers .seat.p1 {
-    left:2px !important;
+    left:12% !important;
     right:auto !important;
     top:50% !important;
     bottom:auto !important;
@@ -1264,7 +1264,7 @@ input::placeholder{color:#a7b8a8}
   }
   #gamePanel #gamePlayers .seat.p3 {
     left:auto !important;
-    right:2px !important;
+    right:12% !important;
     top:50% !important;
     bottom:auto !important;
     transform:translateY(-50%) !important;
