@@ -1369,3 +1369,26 @@ input::placeholder{color:#a7b8a8}
     font-size:7px !important;
   }
 }
+
+
+/* Ensure vertical side labels are not clipped by the older compact-seat height. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    height:auto !important;
+    min-height:112px !important;
+    max-height:none !important;
+    overflow:visible !important;
+    align-items:center !important;
+    justify-content:center !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small {
+    max-height:82px !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    flex:0 0 auto !important;
+  }
+}
