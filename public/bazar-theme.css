@@ -1569,3 +1569,24 @@ input::placeholder{color:#a7b8a8}
     top:44% !important;
   }
 }
+
+
+/* DECEMBER 08 — visual polish pass based on the real 886×393 four-seat browser capture.
+   Keeps compact felt and seat positions; improves contrast, hierarchy and spacing. */
+@media (orientation:landscape) and (max-height:700px), (min-width:760px) {
+  body { background:radial-gradient(ellipse at 50% 47%,rgba(33,91,61,.32),transparent 53%),radial-gradient(ellipse at 50% 100%,#10271d 0%,#06170f 68%,#020b07 100%) !important; }
+  #gamePanel:before {
+    border:7px solid #b98a42 !important;
+    background:radial-gradient(ellipse at 50% 32%,rgba(255,255,255,.13),transparent 55%),repeating-linear-gradient(118deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 48%,#16804d 0%,#0b6b40 57%,#043c29 100%) !important;
+    box-shadow:inset 0 0 0 2px #682033,inset 0 0 0 5px #f0d28b,inset 0 0 0 9px rgba(61,35,20,.82),inset 0 0 36px #00170e,0 8px 24px #000c,0 0 0 1px #e2bf75 !important;
+  }
+  #gamePanel:after { content:"✥" !important;color:#f7dfa0 !important;opacity:.13 !important;text-shadow:0 2px 12px #00180e !important; }
+  #gamePanel #gamePlayers .seat { border:1px solid #f1d99d !important;background:linear-gradient(145deg,rgba(15,74,49,.98),rgba(3,29,21,.99)) !important;box-shadow:0 4px 12px #000b,inset 0 1px 0 #fff5,0 0 0 1px #071b12 !important; }
+  #gamePanel #gamePlayers .seat.active { border-color:#ffe39b !important;box-shadow:0 0 0 2px #f5d27b55,0 0 15px #f6c65b66,inset 0 1px 0 #fff8 !important; }
+  #gamePanel #gamePlayers .seat .seat-avatar { border:1px solid #fff1c5 !important;background:radial-gradient(circle at 35% 25%,#fff5cf,#d8a84e 68%,#805222) !important;box-shadow:0 2px 5px #0008 !important; }
+  #gamePanel #gamePlayers .seat.p1,#gamePanel #gamePlayers .seat.p3 { width:40px !important;min-width:40px !important;max-width:40px !important;border-radius:20px !important; }
+  #gamePanel #gameStatus { top:29% !important;left:8% !important;width:21% !important;max-width:21% !important;padding:6px 8px !important;border:1px solid #c9a75e !important;border-radius:10px !important;background:linear-gradient(145deg,rgba(5,39,27,.94),rgba(3,24,17,.9)) !important;box-shadow:0 3px 9px #00150d88,inset 0 1px 0 #fff2 !important;color:#fff0c9 !important;font-size:9px !important;font-weight:700 !important; }
+  #gamePanel #announcements { top:39% !important;left:8% !important;width:21% !important;max-width:21% !important;color:#f6d88e !important;text-shadow:0 1px 4px #00170e !important; }
+  #gamePanel #playerHand .playingCard { filter:drop-shadow(0 3px 4px #0009) !important; }
+  #gamePanel #playerHand .playingCard:focus-visible { outline:2px solid #ffe39b !important;outline-offset:2px !important; }
+}
