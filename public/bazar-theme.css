@@ -1652,7 +1652,7 @@ input::placeholder{color:#a7b8a8}
   }
   /* Table is now a broad central playing surface with a three-part inlaid rail. */
   #gamePanel:before {
-    inset:23% 24% 26% !important;
+    inset:27% 28% 34% !important;
     border:0 !important;border-radius:50% / 46% !important;
     background:
       radial-gradient(ellipse at 50% 44%,#167448 0%,#0d603b 58%,#08442e 100%) !important;
@@ -1697,43 +1697,43 @@ input::placeholder{color:#a7b8a8}
   }
   /* Player plaques are placed on four clear compass points beyond the felt. */
   #gamePanel #gamePlayers .seat.p2 {
-    top:77px !important;left:50% !important;transform:translateX(-50%) !important;
+    top:66px !important;left:50% !important;transform:translateX(-50%) !important;
     min-width:130px !important;max-width:22% !important;
   }
   #gamePanel #gamePlayers .seat.p0 {
     bottom:clamp(96px,24vh,122px) !important;left:50% !important;
     transform:translateX(-50%) !important;min-width:130px !important;max-width:24% !important;
   }
-  #gamePanel #gamePlayers .seat.p1 { left:8px !important;top:48% !important;transform:translateY(-50%) !important; }
-  #gamePanel #gamePlayers .seat.p3 { right:8px !important;top:48% !important;transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p1 { left:8px !important;top:42% !important;transform:translateY(-50%) !important; }
+  #gamePanel #gamePlayers .seat.p3 { right:8px !important;top:42% !important;transform:translateY(-50%) !important; }
   #gamePanel #gamePlayers .seat.p1,
   #gamePanel #gamePlayers .seat.p3 {
     width:46px !important;min-width:46px !important;max-width:46px !important;
-    min-height:142px !important;max-height:160px !important;
+    min-height:132px !important;max-height:148px !important;
     border-radius:8px !important;
     background:linear-gradient(180deg,#174c34,#062518) !important;
     box-shadow:0 5px 14px #000a,0 0 0 2px #b38b4c,inset 0 1px 0 #fff4 !important;
   }
   #gamePanel #gameStatus {
-    top:32% !important;left:50% !important;right:auto !important;
-    width:auto !important;max-width:34% !important;transform:translateX(-50%) !important;
+    top:29% !important;left:8% !important;right:auto !important;
+    width:20% !important;max-width:20% !important;transform:none !important;
     padding:5px 12px !important;border-radius:20px !important;
     border:1px solid #e4c47c !important;background:#052b1de8 !important;
     color:#fff1cf !important;text-align:center !important;font-size:9px !important;
     box-shadow:0 3px 9px #00170e88 !important;
   }
   #gamePanel #announcements {
-    top:39% !important;left:50% !important;right:auto !important;
-    width:auto !important;max-width:34% !important;transform:translateX(-50%) !important;
+    top:40% !important;left:8% !important;right:auto !important;
+    width:20% !important;max-width:20% !important;transform:none !important;
     padding:3px 9px !important;border-radius:14px !important;
     background:#f4e4bded !important;color:#263c2c !important;
     text-align:center !important;font-size:9px !important;
   }
   #gamePanel #gameTrick {
-    top:57% !important;width:clamp(120px,22vh,166px) !important;
-    height:clamp(120px,22vh,166px) !important;
+    top:50% !important;width:clamp(112px,20vh,150px) !important;
+    height:clamp(112px,20vh,150px) !important;
   }
-  #gamePanel #gameTrick .played-slot { width:clamp(40px,7vh,56px) !important; }
+  #gamePanel #gameTrick .played-slot { width:clamp(38px,6.3vh,50px) !important; }
   #gamePanel #playerHand {
     bottom:6px !important;width:min(76%,700px) !important;
     height:clamp(100px,24vh,128px) !important;
