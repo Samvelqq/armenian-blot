@@ -205,8 +205,19 @@ test('real browser plays the local bot startup and a complete four-player online
           await localPage.locator('#skipContra').click();
           continue;
         }
+        // A contra prompt can appear between the auction controls and the
+        // next render. Handle either choice explicitly so the browser smoke
+        // test never tries to click a covered bid button underneath the modal.
+        if (await localPage.locator('#sayContra').isVisible()) {
+          await localPage.locator('#sayContra').click();
+          continue;
+        }
         if (await localPage.locator('#skipRecontra').isVisible()) {
           await localPage.locator('#skipRecontra').click();
+          continue;
+        }
+        if (await localPage.locator('#sayRecontra').isVisible()) {
+          await localPage.locator('#sayRecontra').click();
           continue;
         }
         if (await localPage.locator('#next').isVisible() ||
