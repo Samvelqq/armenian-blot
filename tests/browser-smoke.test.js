@@ -136,7 +136,7 @@ test('real browser plays the local bot startup and a complete four-player online
       return {
         width: innerWidth, height: innerHeight,
         header: rect('header'), table: rect('#table'), bottom: rect('#bottom'),
-        p1: rect('#seat1'), p3: rect('#seat3'), trick: rect('#trick'),
+        p0: rect('#seat0'), p1: rect('#seat1'), p2: rect('#seat2'), p3: rect('#seat3'), trick: rect('#trick'),
         cards: [...document.querySelectorAll('#hand .card')].map(el => {
           const r=el.getBoundingClientRect();
           return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
@@ -160,6 +160,29 @@ test('real browser plays the local bot startup and a complete four-player online
       'The left opponent seat must not cover the center play area.');
     assert.ok(landscapeLayout.p3.left >= landscapeLayout.trick.right - 1,
       'The right opponent seat must not cover the center play area.');
+
+    const localSeatLayout = await localPage.evaluate(() => ({
+      leftName: getComputedStyle(document.querySelector('#seat1 b')).writingMode,
+      leftCount: getComputedStyle(document.querySelector('#seat1 small')).writingMode,
+      rightName: getComputedStyle(document.querySelector('#seat3 b')).writingMode,
+      rightCount: getComputedStyle(document.querySelector('#seat3 small')).writingMode,
+      topName: getComputedStyle(document.querySelector('#seat2 b')).writingMode,
+      ownName: getComputedStyle(document.querySelector('#seat0 b')).writingMode
+    }));
+    assert.equal(localSeatLayout.leftName, 'vertical-rl', 'The left bot name must be vertical.');
+    assert.equal(localSeatLayout.leftCount, 'vertical-rl', 'The left bot labels must be vertical.');
+    assert.equal(localSeatLayout.rightName, 'vertical-rl', 'The right bot name must be vertical.');
+    assert.equal(localSeatLayout.rightCount, 'vertical-rl', 'The right bot labels must be vertical.');
+    assert.equal(localSeatLayout.topName, 'horizontal-tb', 'The top bot name must remain horizontal.');
+    assert.equal(localSeatLayout.ownName, 'horizontal-tb', 'The local player name must remain horizontal.');
+    assert.ok(landscapeLayout.p1.right <= landscapeLayout.table.left + landscapeLayout.table.width * .17 + 1,
+      'The left bot badge must sit outside the reduced oval.');
+    assert.ok(landscapeLayout.p3.left >= landscapeLayout.table.right - landscapeLayout.table.width * .17 - 1,
+      'The right bot badge must sit outside the reduced oval.');
+    assert.ok(landscapeLayout.p2.bottom <= landscapeLayout.table.top + landscapeLayout.table.height * .21 + 1,
+      'The top bot badge must sit above the felt.');
+    assert.ok(landscapeLayout.p0.top >= landscapeLayout.table.bottom - landscapeLayout.table.height * .22 - 1,
+      'The local player badge must sit below the felt.');
     assert.match(await localPage.locator('#overlay').getAttribute('class'), /\bhidden\b/,
       'The local game overlay must be hidden on first load.');
     await localPage.waitForFunction(
