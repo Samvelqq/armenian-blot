@@ -1908,7 +1908,7 @@ input::placeholder{color:#a7b8a8}
 /* 0.23.1 — keep the entire fan inside the bottom control strip and
    position the south player fully below the reduced felt. */
 @media (orientation:landscape) and (max-height:700px) {
-  #seat0.p0 { bottom:10% !important; }
+  #seat0.p0 { bottom:3% !important; }
   #bottom .hand { height:clamp(78px,18vh,94px) !important; }
   #bottom .hand .card {
     width:clamp(32px,5vw,48px) !important;
