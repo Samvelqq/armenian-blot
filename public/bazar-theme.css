@@ -2087,3 +2087,88 @@ input::placeholder{color:#a7b8a8}
   #table .round-cloud span,#table .round-cloud small {font-size:7px !important;color:#76552a !important}
   #table .round-cloud strong {font-size:16px !important;color:#163e2a !important}
 }
+
+
+/* 0.25 — Armenian table finish and clear side seats on narrow portrait screens. */
+#gamePanel{
+  position:relative;
+  background:
+    radial-gradient(ellipse at 50% 45%,#176b45 0%,#0b5035 58%,#063523 100%) !important;
+  border:7px solid #c99b4d !important;
+  box-shadow:
+    inset 0 0 0 3px #74253a,
+    inset 0 0 0 7px #efd18a,
+    inset 0 0 0 11px #4a2b1c,
+    inset 0 0 42px #00170e,
+    0 14px 35px #0009 !important;
+}
+#gamePanel:before{
+  content:"✥";
+  position:absolute;
+  z-index:0;
+  left:50%;top:51%;
+  transform:translate(-50%,-50%);
+  color:#f1d18a;
+  opacity:.09;
+  font:900 clamp(76px,15vw,150px)/1 Georgia,serif;
+  pointer-events:none;
+}
+#gamePanel>*{position:relative;z-index:1}
+#gamePanel .live-points-cloud{
+  pointer-events:none;
+  background:linear-gradient(180deg,#fffef2,#eee0bb) !important;
+  border:1px solid #c69a50 !important;
+  box-shadow:0 3px 10px #00170e99,inset 0 1px 0 #fff !important;
+}
+@media (orientation:portrait) and (max-width:759px){
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3{
+    width:38px !important;
+    min-width:38px !important;
+    max-width:38px !important;
+    min-height:104px !important;
+    height:auto !important;
+    padding:5px 3px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:4px !important;
+    white-space:normal !important;
+    overflow:visible !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 strong,
+  #gamePanel #gamePlayers .seat.p1 small,
+  #gamePanel #gamePlayers .seat.p3 strong,
+  #gamePanel #gamePlayers .seat.p3 small{
+    writing-mode:vertical-rl !important;
+    text-orientation:mixed !important;
+    display:block !important;
+    max-width:none !important;
+    max-height:72px !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:clip !important;
+    font-size:9px !important;
+    line-height:1 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .online-card-back-stack,
+  #gamePanel #gamePlayers .seat.p3 .online-card-back-stack{
+    height:16px !important;
+    margin:0 !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .online-card-back,
+  #gamePanel #gamePlayers .seat.p3 .online-card-back{
+    width:10px !important;height:14px !important;margin-left:-6px !important;
+  }
+  #gamePanel #gamePlayers .seat.p1 .clock,
+  #gamePanel #gamePlayers .seat.p3 .clock{
+    width:17px !important;min-width:17px !important;height:17px !important;
+    font-size:8px !important;flex:0 0 17px !important;
+  }
+  #gamePanel .live-points-cloud{
+    top:5px !important;left:5px !important;
+    min-width:90px !important;padding:4px 8px 5px !important;
+    z-index:8 !important;
+  }
+}
