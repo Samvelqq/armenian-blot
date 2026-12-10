@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Classic Cards 0.23</title>
+<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Armenian Table 0.24</title>
 <style>
 :root{--felt:#07502f;--felt2:#063b2a;--gold:#e8bd62;--cream:#fff8e9;--red:#c52d3a;--table-glow:#176a45;--card-radius:7px;--button-radius:10px;--button-a:#f2cf7d;--button-b:#d99b3d;--button-text:#24190e}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061b15;color:var(--cream);font-family:system-ui,Arial,sans-serif;touch-action:manipulation}
@@ -453,18 +453,19 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .actions .btn{min-width:52px !important;padding:4px 5px !important;font-size:9px !important}
 }
 
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261209r2"></head>
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261210-armenian-table"></head>
 <body><div id="app">
-<header><b>ARMENIAN BLOT · 0.23</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
+<header><b>ARMENIAN BLOT · 0.24</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
  <div id="opponentHands" aria-hidden="true"></div>
+ <div id="roundCloud" class="round-cloud" aria-live="polite"><span>ОЧКИ КОМАНД</span><strong id="roundPoints">0 : 0</strong><small id="roundTricks">0 : 0 взяток</small></div>
  <div class="seat p0" id="seat0"><span class="clock" id="clock0">20</span><span class="avatar">Я</span><span class="marks"><span class="mark hidden" id="bidmark0"></span><span class="mark hidden" id="declmark0"></span><span class="mark hidden" id="caputmark0">КАПУТ</span></span><b>Ты</b><small id="count0">8</small></div>
  <div class="seat p1" id="seat1"><span class="clock" id="clock1">20</span><span class="avatar">А</span><span class="marks"><span class="mark hidden" id="bidmark1"></span><span class="mark hidden" id="declmark1"></span><span class="mark hidden" id="caputmark1">КАПУТ</span></span><b>Арам</b><small id="count1">8</small></div>
  <div class="seat p2" id="seat2"><span class="clock" id="clock2">20</span><span class="avatar">М</span><span class="marks"><span class="mark hidden" id="bidmark2"></span><span class="mark hidden" id="declmark2"></span><span class="mark hidden" id="caputmark2">КАПУТ</span></span><b>Миша</b><small id="count2">8</small></div>
  <div class="seat p3" id="seat3"><span class="clock" id="clock3">20</span><span class="avatar">К</span><span class="marks"><span class="mark hidden" id="bidmark3"></span><span class="mark hidden" id="declmark3"></span><span class="mark hidden" id="caputmark3">КАПУТ</span></span><b>Карен</b><small id="count3">8</small></div>
  <div id="status">Добро пожаловать в Armenian Blot</div><div id="declarationBoard" class="hidden" aria-live="polite"></div><div id="trick"></div><div id="auctionPanel" class="hidden"></div>
 </div>
-<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.23 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
+<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.24 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
 <div class="overlay hidden" id="overlay"><div class="dialog" id="dialog"></div></div>
 </div>
 <script src="/game-rules.js"></script><script>
@@ -811,6 +812,8 @@ function renderOpponentHands(){
 }
 function render(){
  $('score').textContent=`${scores[0]} : ${scores[1]}`;
+ $('roundPoints').textContent=`${points[0]} : ${points[1]}`;
+ $('roundTricks').textContent=`${tricks[0]} : ${tricks[1]} взяток`;
  for(let p=0;p<4;p++){
   $('count'+p).textContent=hands[p].length;
   $('seat'+p).classList.toggle('active',(phase==='play'&&turn===p)||(phase==='auction'&&auctionTurn===p));
