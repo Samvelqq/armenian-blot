@@ -2172,3 +2172,15 @@ input::placeholder{color:#a7b8a8}
     z-index:8 !important;
   }
 }
+
+
+/* Portrait phones: keep the live score cloud below the title bar. */
+@media (orientation:portrait) and (max-width:759px){
+  #gamePanel .live-points-cloud{
+    top:44px !important;
+    left:6px !important;
+    z-index:12 !important;
+    min-width:88px !important;
+    padding:4px 8px 5px !important;
+  }
+}
