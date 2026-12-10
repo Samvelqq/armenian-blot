@@ -417,6 +417,33 @@ test('real browser plays the local bot startup and a complete four-player online
         'The right opponent must not cover the trick.');
       assert.ok(layout.score.bottom < layout.top.top + 1,
         'The score bar must remain above the top player badge.');
+
+      // Portrait phone layout: the live points cloud must remain visible below
+      // the title, not cover the title or the cards.
+      await page.setViewportSize({ width: 393, height: 852 });
+      const portraitCloud = await page.evaluate(() => {
+        const rect = selector => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const r = element.getBoundingClientRect();
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+        };
+        return {
+          title: rect('#gamePanel > .row:first-child'),
+          cloud: rect('#livePointsCloud'),
+          hand: rect('#playerHand'),
+          cloudDisplay: getComputedStyle(document.getElementById('livePointsCloud')).display
+        };
+      });
+      assert.ok(portraitCloud.title && portraitCloud.cloud && portraitCloud.hand,
+        'Portrait mode must show the title, live points cloud and hand.');
+      assert.notEqual(portraitCloud.cloudDisplay, 'none',
+        'The live points cloud must remain visible on portrait phones.');
+      assert.ok(portraitCloud.cloud.top >= portraitCloud.title.bottom - 1,
+        'The live points cloud must not cover the title in portrait mode.');
+      assert.ok(portraitCloud.cloud.bottom < portraitCloud.hand.top,
+        'The live points cloud must stay clear of the player hand in portrait mode.');
+      await page.setViewportSize({ width: 886, height: 393 });
     }
     const visibleAuctionPanels = await Promise.all(onlinePages.map(page =>
       page.locator('#auctionControls').isVisible()
