@@ -2184,3 +2184,12 @@ input::placeholder{color:#a7b8a8}
     padding:4px 8px 5px !important;
   }
 }
+
+
+/* Browser-verified clearance: keep vertical side badges above the south player's nameplate. */
+@media (orientation:landscape) and (max-height:900px) {
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3 {
+    top:38% !important;
+  }
+}
