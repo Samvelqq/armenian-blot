@@ -91,7 +91,7 @@ test('real browser plays the local bot startup and a complete four-player online
     });
     await adminPage.locator('#uploadForm button').click();
     await adminPage.waitForFunction(
-      () => document.getElementById('uploadStatus').textContent === 'Музыка загружена.',
+      () => document.getElementById('uploadStatus').textContent === 'Музыка успешно загружена.',
       null,
       { timeout: 15000 }
     );
