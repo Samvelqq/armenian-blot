@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Armenian Table 0.26</title>
+<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Armenian Table 0.27.7</title>
 <style>
 :root{--felt:#07502f;--felt2:#063b2a;--gold:#e8bd62;--cream:#fff8e9;--red:#c52d3a;--table-glow:#176a45;--card-radius:7px;--button-radius:10px;--button-a:#f2cf7d;--button-b:#d99b3d;--button-text:#24190e}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061b15;color:var(--cream);font-family:system-ui,Arial,sans-serif;touch-action:manipulation}
@@ -453,9 +453,74 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .actions .btn{min-width:52px !important;padding:4px 5px !important;font-size:9px !important}
 }
 
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261211-armenian0262"></head>
+</style>
+<style id="armenian-local-0277">
+/* Local bot table — match the Armenian carpet treatment of the online table. */
+#table{
+  border:15px solid transparent!important;
+  border-radius:50% / 44%!important;
+  background:
+    radial-gradient(ellipse at 50% 46%,#238b57 0%,#117348 48%,#075234 78%,#043522 100%) padding-box,
+    repeating-conic-gradient(from 0deg at 50% 50%,
+      #7b2338 0deg 5deg,#e8c77d 5deg 7deg,#174a31 7deg 12deg,
+      #e8c77d 12deg 14deg,#7b2338 14deg 19deg,#e8c77d 19deg 21deg,
+      #174a31 21deg 26deg,#e8c77d 26deg 28deg) border-box!important;
+  box-shadow:0 0 0 2px #3a1c17,0 0 0 5px #f0d18a,0 0 0 8px #712238,
+    0 0 0 11px #d5b46d,0 10px 28px #000d,
+    inset 0 0 0 2px #f6dfa0,inset 0 0 0 7px #0a4b30,
+    inset 0 0 36px #00170e!important;
+}
+#table:before{
+  content:"֍"!important;
+  color:#f8e2a5!important;
+  opacity:.20!important;
+  font:clamp(72px,15vh,130px) Georgia,serif!important;
+  letter-spacing:0!important;
+}
+#table:after{
+  content:"ԱՐՄԵՆԱԿԱՆ ԲԼՈՏ"!important;
+  left:50%!important;top:50%!important;
+  font:900 clamp(12px,2.7vw,20px) Georgia,serif!important;
+  letter-spacing:2px!important;
+  opacity:.17!important;
+}
+#app>header{
+  background:linear-gradient(90deg,#061b13,#19452f 50%,#061b13)!important;
+  border-bottom:2px solid #c99d51!important;
+}
+#bottom{
+  background:linear-gradient(180deg,#08271d,#031a13)!important;
+  border-top:1px solid #d5ad5c!important;
+}
+#bottom .card{
+  border:1px solid #f0d99d!important;
+  box-shadow:0 3px 9px #00140eaa,inset 0 0 0 1px #fff8!important;
+}
+@media (orientation:portrait) and (max-width:600px){
+  #table{border-width:12px!important;border-radius:48% / 37%!important}
+  .seat.p1,.seat.p3{
+    top:50%!important;bottom:auto!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;
+    gap:3px!important;width:31px!important;max-width:31px!important;
+    min-width:31px!important;padding:5px 3px!important;
+    border-radius:12px!important;transform:translateY(-50%)!important;
+  }
+  .seat.p1{left:1px!important;right:auto!important}
+  .seat.p3{right:1px!important;left:auto!important}
+  .seat.p1 .avatar,.seat.p3 .avatar,
+  .seat.p1 .marks,.seat.p3 .marks{display:none!important}
+  .seat.p1 b,.seat.p1 small,.seat.p3 b,.seat.p3 small{
+    writing-mode:vertical-rl!important;text-orientation:mixed!important;
+    white-space:nowrap!important;max-width:none!important;
+    font-size:9px!important;line-height:1.05!important;
+  }
+  .seat.p2{top:-1px!important}
+  .seat.p0{bottom:-1px!important}
+}
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261211-armenia0277"></head>
 <body><div id="app">
-<header><b>ARMENIAN BLOT · 0.26</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
+<header><b>ARMENIAN BLOT · 0.27.7</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
  <div id="opponentHands" aria-hidden="true"></div>
  <div id="roundCloud" class="round-cloud" aria-live="polite"><span>ОЧКИ КОМАНД</span><strong id="roundPoints">0 : 0</strong><small id="roundTricks">0 : 0 взяток</small></div>
@@ -465,7 +530,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
  <div class="seat p3" id="seat3"><span class="clock" id="clock3">20</span><span class="avatar">К</span><span class="marks"><span class="mark hidden" id="bidmark3"></span><span class="mark hidden" id="declmark3"></span><span class="mark hidden" id="caputmark3">КАПУТ</span></span><b>Карен</b><small id="count3">8</small></div>
  <div id="status">Добро пожаловать в Armenian Blot</div><div id="declarationBoard" class="hidden" aria-live="polite"></div><div id="trick"></div><div id="auctionPanel" class="hidden"></div>
 </div>
-<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.26 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
+<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.27.7 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
 <div class="overlay hidden" id="overlay"><div class="dialog" id="dialog"></div></div>
 </div>
 <script src="/game-rules.js"></script><script>
