@@ -39,11 +39,11 @@ jobs:
           grep -Fq 'id="trumpIndicator"' /tmp/armenian-blot-index.html
           grep -Fq "trumpCaller" /tmp/armenian-blot-index.html
           grep -Fq 'версия 0.27' /tmp/armenian-blot-index.html
-          grep -Fq 'bazar-theme.css?v=20261211-armenia0273' /tmp/armenian-blot-index.html
+          grep -Fq 'bazar-theme.css?v=20261211-armenia0274' /tmp/armenian-blot-index.html
           grep -Fq 'id="armenianFelt"' /tmp/armenian-blot-index.html
           grep -Fq 'id="gameScoreRow"' /tmp/armenian-blot-index.html
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261211-armenia0272" -o /tmp/armenian-blot-online-theme.css
-          grep -Fq '0.27.3 — create a definite vertical gap' /tmp/armenian-blot-online-theme.css
+          grep -Fq '0.27.4 — pull north/south plaques fully clear' /tmp/armenian-blot-online-theme.css
           grep -Fq '#gamePanel:not(.hidden) #armenianFelt' /tmp/armenian-blot-online-theme.css
           echo "Live frontend contains matchmaking, online music, classic card sprites and the persistent trump indicator."
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/cards/card-sprite.svg" -o /tmp/armenian-blot-card-sprite.svg
