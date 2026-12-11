@@ -2504,3 +2504,48 @@ input::placeholder{color:#a7b8a8}
   #gamePanel:not(.hidden) #specialControls:not(.hidden){top:19%!important}
   #gamePanel:not(.hidden) #capotControls:not(.hidden){top:27%!important}
 }
+
+
+/* 0.27.2 — use a real felt layer so the Armenian oval rug is unmistakable on every phone. */
+#gamePanel:not(.hidden):before,
+#gamePanel:not(.hidden):after{content:none!important;display:none!important}
+#gamePanel:not(.hidden) #armenianFelt{
+  position:absolute!important;z-index:0!important;
+  inset:22% 25% 24%!important;
+  border:14px solid transparent!important;
+  border-radius:50% / 43%!important;
+  background:
+    radial-gradient(ellipse at 50% 34%,#218c58 0%,#0d6b43 53%,#06412e 100%) padding-box,
+    repeating-conic-gradient(from 22.5deg,#702239 0deg 8deg,#f1d58d 8deg 11deg,#174a32 11deg 21deg,#f1d58d 21deg 24deg,#8c2c42 24deg 33deg,#f1d58d 33deg 36deg,#174a32 36deg 45deg) border-box!important;
+  box-shadow:
+    0 0 0 2px #4a211b,0 0 0 5px #f0d18a,0 0 0 8px #702239,
+    0 0 0 11px #d5b46d,0 9px 28px #000d,
+    inset 0 0 0 2px #f4dda0,inset 0 0 0 6px #073b29,
+    inset 0 0 42px #00170e!important;
+  pointer-events:none!important;
+}
+#gamePanel:not(.hidden) #armenianFelt:before{
+  content:"✥"!important;position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;color:#f5dc9b!important;
+  opacity:.17!important;font:clamp(72px,13vh,130px) Georgia,serif!important;
+  text-shadow:0 2px 9px #00170e!important;pointer-events:none!important;
+}
+#gamePanel:not(.hidden) #gameScoreRow{
+  position:absolute!important;z-index:25!important;top:39px!important;
+  left:50%!important;transform:translateX(-50%)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:max-content!important;max-width:64%!important;min-height:27px!important;
+  margin:0!important;padding:4px 12px!important;gap:10px!important;
+  border:1px solid #e8c879!important;border-radius:18px!important;
+  background:linear-gradient(180deg,#0b3525f5,#031b13f5)!important;
+  color:#fff0c9!important;box-shadow:0 3px 9px #00170eaa!important;
+  font-size:10px!important;white-space:nowrap!important;
+}
+#gamePanel:not(.hidden) #gameScoreRow>strong{font-size:11px!important;color:#ffe5a5!important}
+#gamePanel:not(.hidden) #gameScoreRow #gameRound{font-size:9px!important;color:#f3d58f!important}
+@media (orientation:portrait) and (max-width:520px){
+  #gamePanel:not(.hidden) #armenianFelt{inset:32% 13% 34%!important;border-width:11px!important}
+}
+@media (orientation:landscape){
+  #gamePanel:not(.hidden) #armenianFelt{inset:22% 25% 24%!important;border-width:12px!important}
+}
