@@ -373,7 +373,7 @@ test('real browser plays the local bot startup and a complete four-player online
           trick: box('#gameTrick'),
           firstCard: box('#playerHand .playingCard:first-child'),
           hand: box('#playerHand'),
-          score: box('#gamePanel > .gameRow:not(#gamePlayers)')
+          score: box('#gameScoreRow')
         };
       });
       assert.ok(layout.felt && layout.felt.width > 0 && layout.felt.height > 0,
@@ -427,7 +427,7 @@ test('real browser plays the local bot startup and a complete four-player online
       assert.ok(layout.right.left > layout.trick.right,
         'The right opponent must not cover the trick.');
       assert.ok(layout.score.bottom < layout.top.top + 1,
-        'The score bar must remain above the top player badge.');
+        'The score bar must remain above the top player badge. Layout: ' + JSON.stringify(layout));
 
       // Portrait phone layout: the live points cloud must remain visible below
       // the title, not cover the title or the cards.
