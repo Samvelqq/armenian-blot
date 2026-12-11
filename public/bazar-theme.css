@@ -2270,3 +2270,76 @@ input::placeholder{color:#a7b8a8}
     top:35% !important;
   }
 }
+
+
+/* 0.26.3 — real ONLINE table layout: seats surround the felt, not a row above it. */
+#gamePanel{
+  position:relative!important;
+  overflow:hidden!important;
+  min-height:610px!important;
+  padding:18px 14px 14px!important;
+  border:13px solid transparent!important;
+  border-radius:34px!important;
+  background:
+    radial-gradient(ellipse at 50% 48%,#176b45 0%,#0b5035 58%,#063523 100%) padding-box,
+    repeating-conic-gradient(from 22.5deg,#702239 0deg 9deg,#e6c77e 9deg 12deg,#17452f 12deg 22deg,#e6c77e 22deg 25deg,#8c2c42 25deg 34deg,#e6c77e 34deg 37deg,#17452f 37deg 45deg) border-box!important;
+  box-shadow:inset 0 0 0 2px #f4d995,inset 0 0 0 5px #702239,inset 0 0 0 8px #d8b568,inset 0 0 42px #00170e,0 14px 35px #0009!important;
+}
+#gamePanel:before{
+  content:"✥"!important;position:absolute!important;z-index:0!important;
+  left:50%!important;top:51%!important;transform:translate(-50%,-50%)!important;
+  color:#f1d18a!important;opacity:.13!important;
+  font:900 clamp(100px,18vw,170px)/1 Georgia,serif!important;
+  text-shadow:0 0 18px #f2d18a44!important;pointer-events:none!important;
+}
+#gamePanel:after{
+  content:""!important;position:absolute!important;z-index:0!important;
+  inset:10px!important;border:1px solid #f1d18a99!important;
+  border-radius:25px!important;box-shadow:inset 0 0 0 3px #70223966,inset 0 0 0 6px #e6c77e33!important;
+  pointer-events:none!important;
+}
+#gamePanel>*{position:relative;z-index:1}
+#gamePanel #gamePlayers{
+  display:grid!important;
+  grid-template-columns:minmax(48px,.65fr) minmax(0,1.5fr) minmax(48px,.65fr)!important;
+  grid-template-rows:auto auto auto!important;
+  grid-template-areas:" . top ." "left . right" " . bottom ."!important;
+  align-items:center!important;justify-items:center!important;
+  gap:7px!important;width:100%!important;max-width:620px!important;
+  min-height:158px!important;margin:12px auto 4px!important;
+}
+#gamePanel #gamePlayers .seat{width:100%;min-width:0!important;max-width:100%;margin:0!important}
+#gamePanel #gamePlayers .seat.p0{grid-area:bottom}
+#gamePanel #gamePlayers .seat.p1{grid-area:left;writing-mode:vertical-rl;transform:rotate(180deg);width:auto;min-width:44px!important;min-height:112px;max-height:160px;padding:8px 5px!important;flex-direction:row!important;flex-wrap:nowrap!important}
+#gamePanel #gamePlayers .seat.p2{grid-area:top;max-width:220px}
+#gamePanel #gamePlayers .seat.p3{grid-area:right;writing-mode:vertical-rl;width:auto;min-width:44px!important;min-height:112px;max-height:160px;padding:8px 5px!important;flex-direction:row!important;flex-wrap:nowrap!important}
+#gamePanel #gamePlayers .seat.p1 strong,#gamePanel #gamePlayers .seat.p3 strong{font-size:11px!important;max-height:110px;overflow:hidden}
+#gamePanel #gamePlayers .seat.p1 small,#gamePanel #gamePlayers .seat.p3 small{font-size:9px!important}
+#gamePanel #gamePlayers .seat.p1 .seat-avatar,#gamePanel #gamePlayers .seat.p3 .seat-avatar{writing-mode:horizontal-tb;transform:rotate(90deg)}
+#gamePanel #gameTrick{
+  width:min(100%,250px)!important;min-height:150px!important;
+  margin:2px auto 8px!important;gap:8px!important;
+  border:1px solid #e6c77e88!important;border-radius:20px!important;
+  background:radial-gradient(ellipse at center,#0b5637dd,#062d20cc 72%,#031d15cc)!important;
+  box-shadow:inset 0 0 24px #00190d99,0 4px 14px #00170e88!important;
+}
+#gamePanel #livePointsCloud{
+  position:absolute!important;left:14px!important;top:72px!important;
+  z-index:5!important;max-width:128px!important;
+}
+#gamePanel #gamePanelTitle{position:relative}
+@media(max-width:520px){
+  #gamePanel{min-height:570px!important;padding:14px 8px 10px!important;border-width:9px!important;border-radius:25px!important}
+  #gamePanel #gamePlayers{grid-template-columns:42px minmax(0,1fr) 42px!important;min-height:142px!important;gap:4px!important}
+  #gamePanel #gamePlayers .seat.p1,#gamePanel #gamePlayers .seat.p3{min-width:38px!important;min-height:100px;max-height:132px;padding:5px 3px!important}
+  #gamePanel #gamePlayers .seat.p1 strong,#gamePanel #gamePlayers .seat.p3 strong{font-size:9px!important}
+  #gamePanel #gamePlayers .seat.p1 small,#gamePanel #gamePlayers .seat.p3 small{font-size:8px!important}
+  #gamePanel #gameTrick{width:min(100%,210px)!important;min-height:132px!important}
+  #gamePanel #livePointsCloud{top:68px!important;left:8px!important;max-width:105px!important}
+}
+@media(orientation:landscape) and (max-height:700px){
+  #gamePanel{min-height:470px!important}
+  #gamePanel #gamePlayers{min-height:110px!important;grid-template-columns:42px minmax(0,1fr) 42px!important}
+  #gamePanel #gamePlayers .seat.p1,#gamePanel #gamePlayers .seat.p3{min-height:82px;max-height:100px}
+  #gamePanel #gameTrick{min-height:110px!important}
+}
