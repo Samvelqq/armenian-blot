@@ -282,6 +282,10 @@ test('admin music upload control lists the supported formats and file size limit
   const html = fs.readFileSync(require.resolve('../admin/index.html'), 'utf8');
   assert.match(html, /accept="[^"]*\.mp3[^"]*\.wav[^"]*\.ogg[^"]*\.webm[^"]*\.m4a[^"]*\.aac[^"]*\.flac/);
   assert.match(html, /Максимальный размер — 25 МБ/);
+  assert.match(html, /id="uploadProgress"/);
+  assert.match(html, /xhr\.upload\.onprogress/);
+  assert.match(html, /xhr\.timeout=120000/);
+  assert.match(html, /Файл принят сервером/);
 });
 
 
