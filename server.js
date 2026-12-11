@@ -12,6 +12,7 @@ const cors = require('cors');
 const multer = require('multer');
 const crypto = require('crypto');
 const atomicWriteJson = require('./lib/atomic-json');
+const migratePersistentFiles = require('./lib/migrate-persistent-files');
 const isAllowedAudioFile = require('./lib/audio-upload');
 const BlotOnline = require('./online-engine');
 
@@ -28,6 +29,15 @@ const MUSIC_DIR = process.env.AB_MUSIC_DIR || path.join(__dirname, 'uploads', 'm
 const ADMIN_CONFIG_FILE = path.join(DATA_DIR, 'admin-config.json');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
+const storageMigration = migratePersistentFiles({
+  legacyDataDir: path.join(__dirname, 'data'),
+  dataDir: DATA_DIR,
+  legacyMusicDir: path.join(__dirname, 'uploads', 'music'),
+  musicDir: MUSIC_DIR
+});
+if (storageMigration.copied.length) {
+  console.log('Migrated existing data into configured persistent storage:', storageMigration.copied.join(', '));
+}
 if (!fs.existsSync(USERS_FILE)) atomicWriteJson(USERS_FILE, {});
 const DEFAULT_ADMIN_CONFIG = { tableColor: '#145b3e', accentColor: '#e5c27a', tableTheme: 'green', cardStyle: 'classic', buttonStyle: 'classic', buttonColor: 'gold', animationsEnabled: true, targetScore: 101, botSpeed: 550, botLevel: 'smart', botNames: ['Арам', 'Миша', 'Карен'], announcement: '', musicEnabled: true, soundEnabled: true, musicTrack: '', terz: true, fifty: true, hundred: true, fourKind: true, blot: true, capotEnabled: true, contraEnabled: true, recontraEnabled: true, specialRaiseEnabled: true };
 if (!fs.existsSync(ADMIN_CONFIG_FILE)) atomicWriteJson(ADMIN_CONFIG_FILE, DEFAULT_ADMIN_CONFIG);
