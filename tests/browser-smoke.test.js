@@ -365,6 +365,7 @@ test('real browser plays the local bot startup and a complete four-player online
           return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
         };
         return {
+          felt: box('#armenianFelt'),
           own: box('#gamePlayers .seat.p0'),
           left: box('#gamePlayers .seat.p1'),
           top: box('#gamePlayers .seat.p2'),
@@ -375,6 +376,16 @@ test('real browser plays the local bot startup and a complete four-player online
           score: box('#gamePanel > .gameRow:not(#gamePlayers)')
         };
       });
+      assert.ok(layout.felt && layout.felt.width > 0 && layout.felt.height > 0,
+        'The Armenian oval felt must be visibly rendered in the online table.');
+      const feltStyle = await page.locator('#armenianFelt').evaluate(element => ({
+        background: getComputedStyle(element).backgroundImage,
+        position: getComputedStyle(element).position,
+        radius: getComputedStyle(element).borderTopLeftRadius
+      }));
+      assert.equal(feltStyle.position, 'absolute', 'The felt must be a separate table layer.');
+      assert.match(feltStyle.background, /repeating-conic-gradient/,
+        'The online table must show the burgundy-and-gold Armenian carpet pattern.');
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
       const seatTextModes = await page.evaluate(() => {
@@ -500,6 +511,14 @@ test('real browser plays the local bot startup and a complete four-player online
         await page.screenshot({ path: path.join(artifactDir, 'online-auction-capot-controls.png'), fullPage: true });
         capotControlsScreenshotTaken = true;
       }
+      const controlsOverlap = await page.evaluate(() => {
+        const pass = document.getElementById('passButton').getBoundingClientRect();
+        const contra = document.getElementById('specialControls');
+        if (!contra || getComputedStyle(contra).display === 'none') return false;
+        const r = contra.getBoundingClientRect();
+        return r.left < pass.right && r.right > pass.left && r.top < pass.bottom && r.bottom > pass.top;
+      });
+      assert.equal(controlsOverlap, false, 'Contra controls must not cover the bid/pass buttons.');
       await page.locator('#passButton').click();
       await page.waitForFunction(
         () => document.getElementById('auctionControls').classList.contains('hidden') ||
