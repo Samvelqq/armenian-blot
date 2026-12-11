@@ -457,14 +457,18 @@ test('players cannot join a tournament while their paid match is active', { time
   const created = event(players[0].socket, 'room:created');
   players[0].socket.emit('room:create');
   const room = await created;
-  for (const player of players.slice(1)) {
+  for (const player of players.slice(1, 3)) {
     const joined = event(player.socket, 'room:joined');
     player.socket.emit('room:join', room.code);
     await joined;
   }
 
+  // The fourth player triggers the automatic start. Subscribe before that
+  // join so the test cannot miss the initial game:state broadcast.
   const startStates = players.map(player => event(player.socket, 'game:state'));
-  players[0].socket.emit('game:start');
+  const fourthJoined = event(players[3].socket, 'room:joined');
+  players[3].socket.emit('room:join', room.code);
+  await fourthJoined;
   const states = await Promise.all(startStates);
   assert.ok(states.every(state => state.phase === 'bazaar' && state.hand.length === 8),
     'All four clients must remain in the same active paid match');
