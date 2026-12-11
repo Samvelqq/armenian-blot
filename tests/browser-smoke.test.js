@@ -337,7 +337,21 @@ test('real browser plays the local bot startup and a complete four-player online
     }
 
     const onlineUsernames = Array.from({ length: 4 }, (_, i) => 'websmoke' + process.pid + '_' + i);
-    await Promise.all(onlinePages.map(page => page.locator('#quick').click()));
+
+    // Reproduce the reported path: one browser creates a private invite-code
+    // room and the other three enter that exact code (not quick matchmaking).
+    await onlinePages[0].locator('#chooseTables').click();
+    await onlinePages[0].locator('#create').click();
+    await onlinePages[0].locator('#room').waitFor({ state: 'visible', timeout: 10000 });
+    const inviteCode = (await onlinePages[0].locator('#code').textContent()).trim();
+    assert.match(inviteCode, /^[A-Z0-9]{6}$/);
+
+    for (const page of onlinePages.slice(1)) {
+      await page.locator('#chooseTables').click();
+      await page.locator('#roomCode').fill(inviteCode);
+      await page.locator('#join').click();
+    }
+
     for (const page of onlinePages) {
       await page.waitForFunction(() => {
         const panel = document.getElementById('gamePanel');
@@ -346,7 +360,7 @@ test('real browser plays the local bot startup and a complete four-player online
           round.includes('Базар') &&
           document.querySelectorAll('#playerHand .playingCard').length === 8 &&
           document.querySelectorAll('#gamePlayers .seat').length === 4;
-      }, null, { timeout: 20000 });
+      }, null, { timeout: 25000 });
     }
 
     const roomCodes = await Promise.all(onlinePages.map(page => page.locator('#gameCode').textContent()));
