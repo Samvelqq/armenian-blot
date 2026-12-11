@@ -2559,3 +2559,11 @@ input::placeholder{color:#a7b8a8}
 @media (orientation:landscape){
   #gamePanel:not(.hidden) #gamePlayers .seat.p2{top:82px!important}
 }
+
+
+/* 0.27.4 — pull north/south plaques fully clear of the oval table edge. */
+@media (orientation:landscape){
+  #gamePanel:not(.hidden) #armenianFelt{inset:30% 25% 30%!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p2{top:82px!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(86px,22vh,132px)!important}
+}
