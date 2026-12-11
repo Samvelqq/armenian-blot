@@ -50,6 +50,16 @@ jobs:
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/cards/card-sprite.svg" -o /tmp/armenian-blot-card-sprite.svg
           grep -Fq "SVG-cards 2.0.2" /tmp/armenian-blot-card-sprite.svg
           echo "The classic SVG card sprite is served successfully."
+      - name: Verify admin music upload progress UI is served
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/admin/" -o /tmp/armenian-blot-admin.html
+          grep -Fq 'id="uploadProgress"' /tmp/armenian-blot-admin.html
+          grep -Fq 'xhr.upload.onprogress' /tmp/armenian-blot-admin.html
+          grep -Fq 'xhr.timeout=120000' /tmp/armenian-blot-admin.html
+          grep -Fq 'Музыка успешно загружена.' /tmp/armenian-blot-admin.html
+          echo "Live admin page serves visible music upload progress, timeout and success feedback."
       - name: Verify the local bot game route is served
         shell: bash
         run: |
