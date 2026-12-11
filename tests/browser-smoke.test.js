@@ -354,6 +354,9 @@ test('real browser plays the local bot startup and a complete four-player online
       'All four browsers must reach the same active online table.');
     assert.equal(new Set(roomCodes).size, 1);
 
+    // Capture the actual online felt before later assertions can fail.
+    await onlinePages[0].screenshot({ path: path.join(artifactDir, 'online-table-initial.png'), fullPage: true });
+
     // Verify the online table's landscape composition, not just that the
     // players and cards exist. The own badge must not sit on the card fan.
     for (const page of onlinePages) {
