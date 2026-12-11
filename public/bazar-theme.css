@@ -2610,3 +2610,81 @@ input::placeholder{color:#a7b8a8}
     transform:translateX(-50%)!important;
   }
 }
+
+
+/* 0.27.7 — Armenian carpet table and unobstructed phone play area.
+   The player seats are addressed by their visual p0-p3 classes, not DOM order. */
+#gamePanel:not(.hidden) #armenianFelt{
+  inset:30% 12% 30%!important;
+  border:15px solid transparent!important;
+  border-radius:50% / 44%!important;
+  background:
+    radial-gradient(ellipse at 50% 45%,#238b57 0%,#117348 48%,#075234 78%,#043522 100%) padding-box,
+    repeating-conic-gradient(from 0deg at 50% 50%,
+      #7b2338 0deg 5deg,#e8c77d 5deg 7deg,#174a31 7deg 12deg,
+      #e8c77d 12deg 14deg,#7b2338 14deg 19deg,#e8c77d 19deg 21deg,
+      #174a31 21deg 26deg,#e8c77d 26deg 28deg) border-box!important;
+  box-shadow:0 0 0 2px #3a1c17,0 0 0 5px #f0d18a,0 0 0 8px #712238,
+    0 0 0 11px #d5b46d,0 10px 28px #000d,
+    inset 0 0 0 2px #f6dfa0,inset 0 0 0 7px #0a4b30,
+    inset 0 0 36px #00170e!important;
+}
+#gamePanel:not(.hidden) #armenianFelt:before{
+  content:"֍"!important;
+  opacity:.22!important;
+  color:#f8e2a5!important;
+  font:clamp(82px,15vh,145px) Georgia,serif!important;
+}
+#gamePanel:not(.hidden) #armenianFelt:after{
+  content:""!important;position:absolute!important;
+  inset:12px!important;border:2px solid #e8c77d!important;
+  border-radius:50% / 44%!important;
+  box-shadow:inset 0 0 0 3px #7b2338,inset 0 0 0 5px #e8c77d!important;
+  opacity:.8!important;pointer-events:none!important;
+}
+@media (orientation:portrait) and (max-width:600px){
+  #gamePanel:not(.hidden) #armenianFelt{inset:31% 12% 31%!important;border-width:12px!important}
+  #gamePanel:not(.hidden) #gameStatus{
+    top:22%!important;left:25%!important;right:25%!important;
+    z-index:4!important;text-align:center!important;
+  }
+  #gamePanel:not(.hidden) #announcements{
+    top:25%!important;left:24%!important;right:24%!important;
+    z-index:4!important;text-align:center!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3{
+    top:50%!important;bottom:auto!important;width:32px!important;
+    min-width:32px!important;max-width:32px!important;
+    min-height:0!important;max-height:36%!important;
+    padding:6px 3px!important;display:flex!important;
+    flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:4px!important;
+    transform:translateY(-50%)!important;border-radius:12px!important;
+    overflow:hidden!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1{left:2px!important;right:auto!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3{right:2px!important;left:auto!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 .seat-avatar,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 .seat-avatar,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 .online-card-back-stack,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 .online-card-back-stack{display:none!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 strong,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 small,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 strong,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 small{
+    writing-mode:vertical-rl!important;text-orientation:mixed!important;
+    max-width:none!important;max-height:130px!important;
+    white-space:nowrap!important;overflow:visible!important;
+    font-size:9px!important;line-height:1.05!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p2{
+    top:66px!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p0{
+    left:50%!important;right:auto!important;
+    bottom:clamp(104px,19vh,128px)!important;
+    transform:translateX(-50%)!important;
+  }
+}
