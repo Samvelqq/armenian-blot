@@ -285,6 +285,8 @@ test('admin music upload control lists the supported formats and file size limit
   assert.match(html, /id="uploadProgress"/);
   assert.match(html, /xhr\.upload\.onprogress/);
   assert.match(html, /xhr\.timeout=120000/);
+  assert.match(html, /xhr\.onerror=/);
+  assert.match(html, /xhr\.ontimeout=/);
   assert.match(html, /Файл принят сервером/);
 });
 
