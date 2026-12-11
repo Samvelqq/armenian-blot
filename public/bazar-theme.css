@@ -2565,5 +2565,5 @@ input::placeholder{color:#a7b8a8}
 @media (orientation:landscape){
   #gamePanel:not(.hidden) #armenianFelt{inset:30% 25% 30%!important}
   #gamePanel:not(.hidden) #gamePlayers .seat.p2{top:82px!important}
-  #gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(86px,22vh,132px)!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(84px,21.5vh,130px)!important}
 }
