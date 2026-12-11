@@ -65,14 +65,14 @@ jobs:
         run: |
           set -euo pipefail
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/game-local.html" -o /tmp/armenian-blot-local.html
-          grep -Fq "ARMENIAN BLOT · 0.26" /tmp/armenian-blot-local.html
-          grep -Fq "ARMENIAN BLOT 0.26 ·" /tmp/armenian-blot-local.html
+          grep -Fq "ARMENIAN BLOT · 0.27.7" /tmp/armenian-blot-local.html
+          grep -Fq "ARMENIAN BLOT 0.27.7 ·" /tmp/armenian-blot-local.html
           grep -Fq "Карты розданы: 8 каждому. Базар начинается с 8." /tmp/armenian-blot-local.html
           grep -Fq "function newDeal()" /tmp/armenian-blot-local.html
-          grep -Fq 'bazar-theme.css?v=20261211-armenian0262' /tmp/armenian-blot-local.html
-          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261211-armenian0262" -o /tmp/armenian-blot-theme.css
-          grep -Fq "0.24 — Armenian carpet-inlaid table" /tmp/armenian-blot-theme.css
+          grep -Fq 'bazar-theme.css?v=20261211-armenia0277' /tmp/armenian-blot-local.html
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261211-armenia0277" -o /tmp/armenian-blot-theme.css
+          grep -Fq "0.27.7 — Armenian carpet table" /tmp/armenian-blot-theme.css
           grep -Fq "repeating-conic-gradient" /tmp/armenian-blot-theme.css
           grep -Fq "#table .round-cloud" /tmp/armenian-blot-theme.css
           grep -Fq "#seat1.p1, #seat3.p3" /tmp/armenian-blot-theme.css
-          echo "Live local bot page is branded 0.26 and loads the Armenian carpet table, live score cloud and separated player seats."
+          echo "Live local bot page is branded 0.27.7 and loads the Armenian carpet table, live score cloud and separated player seats."
