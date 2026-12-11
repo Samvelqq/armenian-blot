@@ -137,9 +137,9 @@
 </section>
 <section id="room" class="panel hidden"><div class="row" style="justify-content:space-between"><h2>Комната <span id="code" class="gold"></span></h2><button id="leave" class="secondary">Покинуть</button></div><p class="muted">Отправь код друзьям. Для начала партии нужны 4 игрока.</p><div id="seats" class="seats"></div><p id="roomStatus" class="gold"></p><p id="roomError" class="error" role="alert"></p><div class="row"><button id="startRoom" class="hidden">Начать раздачу</button><button id="shareInvite" class="secondary">Скопировать приглашение</button></div><p class="muted">Комната готова. Когда подключатся 4 игрока, создатель сможет начать общую раздачу.</p></section>
 <section id="gamePanel" class="panel hidden">
- <div class="row" style="justify-content:space-between;align-items:center"><h2>ARMENIAN BLOT · <span class="gold" id="gameCode"></span></h2><button class="secondary" id="backRoom">Комната</button></div>
+ <div id="gameTitleRow" class="row" style="justify-content:space-between;align-items:center"><h2>ARMENIAN BLOT · <span class="gold" id="gameCode"></span></h2><button class="secondary" id="backRoom">Комната</button></div><div id="armenianFelt" aria-hidden="true"></div>
  <div id="livePointsCloud" class="live-points-cloud" aria-live="polite"><span class="cloud-title">ОЧКИ · ВЗЯТКИ</span><strong id="livePointsValue">0 : 0</strong><small id="liveTricksValue">0 : 0 взяток</small></div>
- <div class="gameRow"><strong>Счёт: <span id="gameScore">0 : 0</span></strong><span id="gameRound" class="muted"></span></div>
+ <div id="gameScoreRow" class="gameRow"><strong>Счёт: <span id="gameScore">0 : 0</span></strong><span id="gameRound" class="muted"></span></div>
  <div id="trumpIndicator" class="trump-indicator hidden" role="status" aria-live="polite"><span id="trumpSuitSymbol" class="trump-suit-symbol"></span><span class="trump-info"><span class="trump-title">КОЗЫРЬ</span><strong id="trumpDetail" class="trump-detail"></strong><span id="trumpCaller" class="trump-caller"></span></span></div>
  <div class="gameRow" id="gamePlayers"></div>
  <div class="gameStatus" id="gameStatus">Ожидание…</div>
