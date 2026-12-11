@@ -2202,3 +2202,62 @@ input::placeholder{color:#a7b8a8}
     z-index:12 !important;
   }
 }
+
+
+/* 0.26 — Armenian carpet border and traditional green baize for the ONLINE table.
+   Decorative-only: preserve the existing player positions, cards, bids and game logic. */
+#gamePanel{
+  border:12px solid transparent !important;
+  background:
+    radial-gradient(circle at 50% 50%,#ffffff09 0 1px,transparent 1.8px) 0 0/9px 9px,
+    radial-gradient(ellipse at 50% 45%,#176b45 0%,#0b5035 58%,#063523 100%) padding-box,
+    repeating-conic-gradient(from 22.5deg,
+      #6f2036 0deg 9deg,
+      #e6c77e 9deg 12deg,
+      #17452f 12deg 22deg,
+      #e6c77e 22deg 25deg,
+      #8c2c42 25deg 34deg,
+      #e6c77e 34deg 37deg,
+      #17452f 37deg 45deg) border-box !important;
+  box-shadow:
+    inset 0 0 0 2px #f4d995,
+    inset 0 0 0 5px #702239,
+    inset 0 0 0 8px #d8b568,
+    inset 0 0 38px #00170e,
+    0 14px 35px #0009 !important;
+}
+#gamePanel:before{
+  content:"✥" !important;
+  position:absolute !important;
+  z-index:0 !important;
+  left:50% !important;
+  top:51% !important;
+  transform:translate(-50%,-50%) !important;
+  color:#f1d18a !important;
+  opacity:.12 !important;
+  font:900 clamp(82px,16vw,156px)/1 Georgia,serif !important;
+  text-shadow:0 0 18px #f2d18a44 !important;
+  pointer-events:none !important;
+}
+#gamePanel:after{
+  content:"" !important;
+  position:absolute !important;
+  z-index:0 !important;
+  inset:16px !important;
+  border:1px solid #f1d18a99 !important;
+  border-radius:inherit !important;
+  box-shadow:inset 0 0 0 3px #70223966,inset 0 0 0 6px #e6c77e33 !important;
+  pointer-events:none !important;
+}
+#gamePanel .seat{
+  border-color:#e8c879 !important;
+  background:linear-gradient(145deg,#073d2bf5,#032319f5) !important;
+  box-shadow:inset 0 1px 0 #fff3,0 3px 9px #00160eaa !important;
+}
+@media (orientation:portrait) and (max-width:759px){
+  #gamePanel .live-points-cloud{
+    top:132px !important;
+    left:6px !important;
+    z-index:12 !important;
+  }
+}
