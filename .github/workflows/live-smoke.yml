@@ -18,7 +18,7 @@ jobs:
           for attempt in $(seq 1 40); do
             if body="$(curl --connect-timeout 10 --max-time 25 -fsS "$URL/api/health")"; then
               echo "Health response: $body"
-              if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -Fq '"commit":"'$GITHUB_SHA'"'; then
+              if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -Fq '"version":"0.27.0"' && echo "$body" | grep -Fq '"commit":"'$GITHUB_SHA'"'; then
                 healthy=1
                 break
               fi
@@ -38,6 +38,13 @@ jobs:
           grep -Fq "ONLINE_CARD_SPRITE='/cards/card-sprite.svg';" /tmp/armenian-blot-index.html
           grep -Fq 'id="trumpIndicator"' /tmp/armenian-blot-index.html
           grep -Fq "trumpCaller" /tmp/armenian-blot-index.html
+          grep -Fq 'версия 0.27' /tmp/armenian-blot-index.html
+          grep -Fq 'bazar-theme.css?v=20261211-armenia0272' /tmp/armenian-blot-index.html
+          grep -Fq 'id="armenianFelt"' /tmp/armenian-blot-index.html
+          grep -Fq 'id="gameScoreRow"' /tmp/armenian-blot-index.html
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261211-armenia0272" -o /tmp/armenian-blot-online-theme.css
+          grep -Fq '0.27.2 — use a real felt layer' /tmp/armenian-blot-online-theme.css
+          grep -Fq '#gamePanel:not(.hidden) #armenianFelt' /tmp/armenian-blot-online-theme.css
           echo "Live frontend contains matchmaking, online music, classic card sprites and the persistent trump indicator."
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/cards/card-sprite.svg" -o /tmp/armenian-blot-card-sprite.svg
           grep -Fq "SVG-cards 2.0.2" /tmp/armenian-blot-card-sprite.svg
