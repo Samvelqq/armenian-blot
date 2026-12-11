@@ -207,6 +207,36 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.equal(await localPage.locator('#overlay').isVisible(), false,
       'No intro overlay may block the local game table.');
     await localPage.screenshot({ path: path.join(artifactDir, 'local-bot-table.png'), fullPage: true });
+
+    // The local bot table must also remain playable on a portrait phone.
+    await localPage.setViewportSize({ width: 393, height: 852 });
+    await localPage.waitForTimeout(150);
+    const portraitBotLayout = await localPage.evaluate(() => {
+      const rect = element => {
+        const r = element.getBoundingClientRect();
+        return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+      };
+      return {
+        table: rect(document.querySelector('#table')),
+        bottom: rect(document.querySelector('#bottom')),
+        cards: [...document.querySelectorAll('#hand .card')].map(rect),
+        overlayVisible: !document.getElementById('overlay').classList.contains('hidden')
+      };
+    });
+    assert.equal(portraitBotLayout.cards.length, 8,
+      'Portrait bot mode must retain all eight cards.');
+    assert.equal(portraitBotLayout.overlayVisible, false,
+      'Portrait bot mode must not be blocked by a modal overlay.');
+    assert.ok(portraitBotLayout.table.width > 0 && portraitBotLayout.table.height > 0,
+      'Portrait bot mode must render the table surface.');
+    assert.ok(portraitBotLayout.cards.every(card =>
+      card.left >= -1 && card.right <= 394 &&
+      card.top >= portraitBotLayout.bottom.top - 1 &&
+      card.bottom <= portraitBotLayout.bottom.bottom + 1
+    ), 'All eight cards must remain visible in the portrait hand area.');
+    await localPage.screenshot({ path: path.join(artifactDir, 'local-bot-table-portrait.png'), fullPage: true });
+    await localPage.setViewportSize({ width: 886, height: 393 });
+
     // Keep bot decisions quick in the test; production timing is unchanged.
     await localPage.evaluate(() => { delay = 60; });
 
