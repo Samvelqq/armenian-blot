@@ -2343,3 +2343,21 @@ input::placeholder{color:#a7b8a8}
   #gamePanel #gamePlayers .seat.p1,#gamePanel #gamePlayers .seat.p3{min-height:82px;max-height:100px}
   #gamePanel #gameTrick{min-height:110px!important}
 }
+
+
+/* 0.26.4 — portrait: place the score cloud in normal flow directly below the title.
+   This prevents overlap on short and tall phones while keeping it at the upper-left edge. */
+@media (orientation:portrait) and (max-width:759px){
+  #gamePanel #livePointsCloud{
+    position:relative!important;
+    top:auto!important;
+    left:auto!important;
+    right:auto!important;
+    bottom:auto!important;
+    display:flex!important;
+    width:max-content!important;
+    max-width:calc(100% - 12px)!important;
+    margin:7px 0 8px 0!important;
+    z-index:12!important;
+  }
+}
