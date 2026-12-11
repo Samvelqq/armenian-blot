@@ -618,6 +618,46 @@ test('real browser plays the local bot startup and a complete four-player online
         'The completed deal must update the score.');
     }
 
+    // Separately exercise the visible Quick Match button through four real browser pages.
+    // The invite-code test above cannot stand in for this UI path.
+    const quickPages = [];
+    for (let i = 0; i < 4; i++) {
+      const context = await browser.newContext();
+      contexts.push(context);
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 886, height: 393 });
+      page.on('pageerror', error => pageErrors.push('QUICK MATCH: ' + error.stack));
+      await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+      await page.locator('#regTab').click();
+      await page.locator('#username').fill('quickweb' + process.pid + '_' + i);
+      await page.locator('#password').fill('browser-test-password-123');
+      await page.locator('#authSubmit').click();
+      await page.waitForFunction(
+        () => document.getElementById('lobbyError').textContent.startsWith('Вы вошли как'),
+        null,
+        { timeout: 15000 }
+      );
+      quickPages.push(page);
+    }
+    for (const page of quickPages) await page.locator('#quick').click();
+    for (const page of quickPages) {
+      await page.waitForFunction(() => {
+        const panel = document.getElementById('gamePanel');
+        return !panel.classList.contains('hidden') &&
+          document.getElementById('gameRound').textContent.includes('Базар') &&
+          document.querySelectorAll('#playerHand .playingCard').length === 8 &&
+          document.querySelectorAll('#gamePlayers .seat').length === 4;
+      }, null, { timeout: 25000 });
+    }
+    const quickRoomCodes = await Promise.all(quickPages.map(page => page.locator('#gameCode').textContent()));
+    assert.ok(quickRoomCodes.every(code => code && code === quickRoomCodes[0]),
+      'All four browsers clicking Quick Match must reach the same automatically started table.');
+    assert.equal(new Set(quickRoomCodes).size, 1);
+    await quickPages[0].screenshot({
+      path: path.join(artifactDir, 'online-quick-match-four-player-table.png'),
+      fullPage: true
+    });
+
     assert.deepEqual(pageErrors, [], 'The game pages must not throw uncaught browser JavaScript errors.');
   } catch (error) {
     if (stderr) error.message += '\nServer stderr:\n' + stderr;
