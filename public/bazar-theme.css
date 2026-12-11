@@ -2197,7 +2197,7 @@ input::placeholder{color:#a7b8a8}
 /* 0.25.1 — keep the portrait live-score cloud below the full title row. */
 @media (orientation:portrait) and (max-width:759px){
   #gamePanel .live-points-cloud{
-    top:72px !important;
+    top:96px !important;
     left:6px !important;
     z-index:12 !important;
   }
