@@ -389,6 +389,9 @@ test('real browser plays the local bot startup and a complete four-player online
       assert.equal(feltStyle.position, 'absolute', 'The felt must be a separate table layer.');
       assert.match(feltStyle.background, /repeating-conic-gradient/,
         'The online table must show the burgundy-and-gold Armenian carpet pattern.');
+      const overlaps = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      assert.equal([layout.own,layout.left,layout.top,layout.right].some(seat => overlaps(seat,layout.felt)), false,
+        'All four player nameplates must sit outside the oval felt, not on the table.');
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
       const seatTextModes = await page.evaluate(() => {
@@ -457,6 +460,12 @@ test('real browser plays the local bot startup and a complete four-player online
         'The live points cloud must not cover the title in portrait mode.');
       assert.ok(portraitCloud.cloud.bottom < portraitCloud.hand.top,
         'The live points cloud must stay clear of the player hand in portrait mode.');
+      const portraitSeats = await page.evaluate(() => {
+        const box = selector => { const r=document.querySelector(selector).getBoundingClientRect(); return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}; };
+        return {felt:box('#armenianFelt'),seats:['p0','p1','p2','p3'].map(seat=>box('#gamePlayers .seat.'+seat))};
+      });
+      assert.equal(portraitSeats.seats.some(seat => overlaps(seat,portraitSeats.felt)), false,
+        'Portrait player nameplates must remain outside the oval felt.');
       await page.setViewportSize({ width: 886, height: 393 });
     }
     const visibleAuctionPanels = await Promise.all(onlinePages.map(page =>
