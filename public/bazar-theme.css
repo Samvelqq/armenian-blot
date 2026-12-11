@@ -2261,3 +2261,12 @@ input::placeholder{color:#a7b8a8}
     z-index:12 !important;
   }
 }
+
+
+/* Landscape clearance: keep the vertical side nameplates above the south seat. */
+@media (orientation:landscape) and (max-height:900px){
+  #gamePanel #gamePlayers .seat.p1,
+  #gamePanel #gamePlayers .seat.p3{
+    top:35% !important;
+  }
+}
