@@ -2754,3 +2754,95 @@ input::placeholder{color:#a7b8a8}
   .hand{gap:0!important}
   .hand .card{width:min(12.1vw,47px)!important}
 }
+
+
+/* 0.28.0 — rebuild the live table proportions instead of shrinking the felt.
+   Keep four seats, score, auction, trick and the full hand in separate zones. */
+@media (orientation:landscape) and (max-height:600px), (min-width:760px) {
+  #gamePanel:not(.hidden){
+    height:calc(100dvh - 12px)!important;
+    max-height:none!important;
+    border-radius:34% / 32%!important;
+    overflow:hidden!important;
+  }
+  #gamePanel:not(.hidden) #armenianFelt{
+    inset:17% 12% 21%!important;
+    border-width:13px!important;
+    border-radius:50% / 43%!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3{
+    top:50%!important;
+    width:34px!important;min-width:34px!important;max-width:34px!important;
+    min-height:90px!important;max-height:126px!important;
+    padding:6px 3px!important;gap:4px!important;
+    flex-direction:column!important;justify-content:center!important;
+    overflow:hidden!important;border-radius:13px!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1{left:5px!important;right:auto!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3{right:5px!important;left:auto!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 .seat-avatar,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 .seat-avatar,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 .online-card-back-stack,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 .online-card-back-stack{display:none!important}
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 strong,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p1 small,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 strong,
+  #gamePanel:not(.hidden) #gamePlayers .seat.p3 small{
+    writing-mode:vertical-rl!important;text-orientation:mixed!important;
+    white-space:nowrap!important;max-width:none!important;max-height:110px!important;
+    font-size:9px!important;line-height:1.1!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p2{
+    top:72px!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+  }
+  #gamePanel:not(.hidden) #gamePlayers .seat.p0{
+    bottom:clamp(82px,18vh,104px)!important;left:50%!important;right:auto!important;
+    transform:translateX(-50%)!important;
+  }
+  #gamePanel:not(.hidden) #gameStatus{
+    top:25%!important;left:25%!important;right:25%!important;
+    width:auto!important;max-width:none!important;text-align:center!important;
+    font-size:10px!important;z-index:5!important;
+  }
+  #gamePanel:not(.hidden) #announcements{
+    top:31%!important;left:27%!important;right:27%!important;
+    width:auto!important;max-width:none!important;text-align:center!important;
+    font-size:9px!important;z-index:5!important;
+  }
+  #gamePanel:not(.hidden) #gameTrick{
+    top:57%!important;width:clamp(128px,23vh,170px)!important;
+    height:clamp(128px,23vh,170px)!important;
+  }
+  #gamePanel:not(.hidden) #gameTrick .played-slot{
+    width:clamp(42px,7vh,58px)!important;
+  }
+  #gamePanel:not(.hidden) #auctionControls:not(.hidden){
+    top:44%!important;left:50%!important;transform:translate(-50%,-50%)!important;
+    width:min(340px,46vw)!important;max-height:30vh!important;
+    padding:7px 9px!important;gap:6px!important;
+    display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
+  }
+  #gamePanel:not(.hidden) #specialControls:not(.hidden),
+  #gamePanel:not(.hidden) #capotControls:not(.hidden){
+    top:34%!important;right:8%!important;left:auto!important;
+    width:min(160px,20vw)!important;
+  }
+  #gamePanel:not(.hidden) #playerHand{
+    left:50%!important;bottom:5px!important;transform:translateX(-50%)!important;
+    width:min(76%,700px)!important;height:clamp(88px,22vh,116px)!important;
+    padding:0 6px 3px!important;gap:clamp(3px,.65vw,8px)!important;
+  }
+  #gamePanel:not(.hidden) #playerHand .playingCard{
+    flex:0 1 clamp(40px,6.2vw,56px)!important;
+    width:clamp(40px,6.2vw,56px)!important;
+    max-height:100%!important;
+  }
+}
+@media (orientation:portrait) and (max-width:600px){
+  #gamePanel:not(.hidden) #armenianFelt{inset:25% 10% 29%!important;border-width:10px!important}
+  #gamePanel:not(.hidden) #gameTrick{top:53%!important}
+  #gamePanel:not(.hidden) #playerHand{bottom:8px!important;width:98%!important}
+  #gamePanel:not(.hidden) #playerHand .playingCard{flex-basis:clamp(34px,10.5vw,46px)!important}
+}

@@ -453,6 +453,57 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .actions .btn{min-width:52px !important;padding:4px 5px !important;font-size:9px !important}
 }
 
+
+/* 0.28.0 — bot table layout correction: wider playing surface, clearer zones. */
+@media (orientation:landscape) and (max-height:600px){
+  #table{
+    border-radius:43% / 37%!important;
+    margin:4px 8px 3px!important;
+  }
+  #table:before{font-size:clamp(13px,2.8vw,20px)!important;opacity:.17!important}
+  #table:after{top:52%!important;font-size:clamp(54px,13vh,82px)!important}
+  #roundCloud{
+    top:7%!important;left:auto!important;right:3%!important;
+    transform:none!important;z-index:7!important;
+    width:92px!important;padding:4px 7px!important;
+  }
+  #roundCloud .cloud-title{font-size:7px!important}
+  #roundPoints{font-size:15px!important}
+  #declarationBoard{
+    top:3%!important;left:3%!important;right:auto!important;
+    width:min(30%,245px)!important;max-width:30%!important;
+    max-height:24%!important;font-size:8px!important;
+  }
+  #status{top:17%!important;max-width:62%!important;font-size:10px!important}
+  #trick{top:55%!important;width:min(42%,180px)!important}
+  #auctionPanel{
+    top:39%!important;width:min(330px,39vw)!important;
+    max-height:32%!important;padding:7px 9px!important;
+  }
+  .seat.p1,.seat.p3{
+    width:34px!important;max-width:34px!important;min-width:34px!important;
+    min-height:88px!important;max-height:122px!important;
+    top:50%!important;bottom:auto!important;
+    flex-direction:column!important;justify-content:center!important;
+    padding:5px 3px!important;gap:3px!important;overflow:hidden!important;
+  }
+  .seat.p1{left:4px!important;right:auto!important}
+  .seat.p3{right:4px!important;left:auto!important}
+  .seat.p1 .avatar,.seat.p3 .avatar{display:none!important}
+  .seat.p1 b,.seat.p1 small,.seat.p3 b,.seat.p3 small{
+    writing-mode:vertical-rl!important;text-orientation:mixed!important;
+    font-size:9px!important;white-space:nowrap!important;
+  }
+  .hand{height:clamp(94px,22vh,112px)!important;padding-bottom:5px!important}
+  .hand .card{width:clamp(40px,5.5vw,50px)!important;height:clamp(76px,18vh,94px)!important}
+}
+@media (orientation:portrait) and (max-width:600px){
+  #table{border-radius:46% / 36%!important}
+  #roundCloud{top:5%!important;left:3%!important;right:auto!important;transform:none!important}
+  #auctionPanel{top:35%!important;max-height:27%!important}
+  .hand{height:clamp(94px,17vh,124px)!important}
+}
+
 </style>
 <style id="armenian-local-0277">
 /* Local bot table — match the Armenian carpet treatment of the online table. */
@@ -547,7 +598,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .card{width:clamp(36px,11.8vw,46px)!important}
   .seat.p1,.seat.p3{max-width:34px!important}
 }
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia0278"></head>
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia0280"></head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.27.8</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
