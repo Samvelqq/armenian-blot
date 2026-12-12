@@ -18,7 +18,7 @@ jobs:
           for attempt in $(seq 1 40); do
             if body="$(curl --connect-timeout 10 --max-time 25 -fsS "$URL/api/health")"; then
               echo "Health response: $body"
-              if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -Fq '"version":"0.27.13"' && echo "$body" | grep -Fq '"commit":"'$GITHUB_SHA'"'; then
+              if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -Fq '"version":"0.27.14"' && echo "$body" | grep -Fq '"commit":"'$GITHUB_SHA'"'; then
                 healthy=1
                 break
               fi
@@ -39,11 +39,11 @@ jobs:
           grep -Fq 'id="trumpIndicator"' /tmp/armenian-blot-index.html
           grep -Fq "trumpCaller" /tmp/armenian-blot-index.html
           grep -Fq 'версия 0.27' /tmp/armenian-blot-index.html
-          grep -Fq 'bazar-theme.css?v=20261212-armenia02713' /tmp/armenian-blot-index.html
+          grep -Fq 'bazar-theme.css?v=20261212-armenia02714' /tmp/armenian-blot-index.html
           grep -Fq 'id="armenianFelt"' /tmp/armenian-blot-index.html
           grep -Fq 'id="gameScoreRow"' /tmp/armenian-blot-index.html
-          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia02713" -o /tmp/armenian-blot-online-theme.css
-          grep -Fq '0.27.13 — clearer Armenian table composition and a true fanned hand' /tmp/armenian-blot-online-theme.css
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia02714" -o /tmp/armenian-blot-online-theme.css
+          grep -Fq '0.27.14 — clearer Armenian table composition and a true fanned hand' /tmp/armenian-blot-online-theme.css
           grep -Fq 'writing-mode:vertical-rl' /tmp/armenian-blot-online-theme.css
           grep -Fq '#gamePanel:not(.hidden) #armenianFelt' /tmp/armenian-blot-online-theme.css
           echo "Live frontend contains matchmaking, online music, classic card sprites and the persistent trump indicator."
@@ -65,14 +65,14 @@ jobs:
         run: |
           set -euo pipefail
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/game-local.html" -o /tmp/armenian-blot-local.html
-          grep -Fq "ARMENIAN BLOT · 0.27.13" /tmp/armenian-blot-local.html
-          grep -Fq "ARMENIAN BLOT 0.27.13 ·" /tmp/armenian-blot-local.html
+          grep -Fq "ARMENIAN BLOT · 0.27.14" /tmp/armenian-blot-local.html
+          grep -Fq "ARMENIAN BLOT 0.27.14 ·" /tmp/armenian-blot-local.html
           grep -Fq "Карты розданы: 8 каждому. Базар начинается с 8." /tmp/armenian-blot-local.html
           grep -Fq "function newDeal()" /tmp/armenian-blot-local.html
-          grep -Fq 'bazar-theme.css?v=20261212-armenia02713' /tmp/armenian-blot-local.html
-          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia02713" -o /tmp/armenian-blot-theme.css
-          grep -Fq "0.27.13 — clearer Armenian table composition" /tmp/armenian-blot-theme.css
+          grep -Fq 'bazar-theme.css?v=20261212-armenia02714' /tmp/armenian-blot-local.html
+          curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia02714" -o /tmp/armenian-blot-theme.css
+          grep -Fq "0.27.14 — clearer Armenian table composition" /tmp/armenian-blot-theme.css
           grep -Fq "repeating-conic-gradient" /tmp/armenian-blot-theme.css
           grep -Fq "#table .round-cloud" /tmp/armenian-blot-theme.css
           grep -Fq "#seat1.p1, #seat3.p3" /tmp/armenian-blot-theme.css
-          echo "Live local bot page is branded 0.27.13 and loads the Armenian carpet table, live score cloud and separated player seats."
+          echo "Live local bot page is branded 0.27.14 and loads the Armenian carpet table, live score cloud and separated player seats."
