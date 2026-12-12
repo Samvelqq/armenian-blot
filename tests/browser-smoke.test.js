@@ -419,6 +419,8 @@ test('real browser plays the local bot startup and a complete four-player online
           right: box('#gamePlayers .seat.p3'),
           trick: box('#gameTrick'),
           firstCard: box('#playerHand .playingCard:first-child'),
+          lastCard: box('#playerHand .playingCard:last-child'),
+          viewportHeight: window.innerHeight,
           hand: box('#playerHand'),
           score: box('#gameScoreRow')
         };
@@ -440,6 +442,8 @@ test('real browser plays the local bot startup and a complete four-player online
         'All four player nameplates must sit outside the oval felt, not on the table.');
       assert.ok(layout.own && layout.left && layout.top && layout.right && layout.trick && layout.firstCard,
         'All four online player seats, trick area and hand cards must have visible layout boxes.');
+      assert.ok(layout.lastCard && layout.lastCard.bottom <= layout.viewportHeight - 2,
+        'The full card fan must remain inside the visible phone/landscape viewport. Last card bottom: ' + layout.lastCard?.bottom + ', viewport: ' + layout.viewportHeight);
       const seatTextModes = await page.evaluate(() => {
         const mode = selector => {
           const element = document.querySelector(selector);
