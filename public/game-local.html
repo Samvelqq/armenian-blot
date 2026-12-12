@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Armenian Table 0.27.14</title>
+<meta name="theme-color" content="#08271e"><title>ARMENIAN BLOT — Armenian Table 0.27.16</title>
 <style>
 :root{--felt:#07502f;--felt2:#063b2a;--gold:#e8bd62;--cream:#fff8e9;--red:#c52d3a;--table-glow:#176a45;--card-radius:7px;--button-radius:10px;--button-a:#f2cf7d;--button-b:#d99b3d;--button-text:#24190e}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061b15;color:var(--cream);font-family:system-ui,Arial,sans-serif;touch-action:manipulation}
@@ -453,7 +453,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .actions .btn{min-width:52px !important;padding:4px 5px !important;font-size:9px !important}
 }
 
-/* 0.27.14 — widen the live felt and keep bidding compact and out of the hand area. */
+/* 0.27.16 — widen the live felt and keep bidding compact and out of the hand area. */
 #table{border-radius:48% / 31%!important}
 #auctionPanel{top:25%!important;width:min(300px,82vw)!important;max-height:25%!important;padding:6px 8px!important;overflow:auto!important}
 #auctionPanel .bidline{margin-bottom:4px!important}
@@ -462,7 +462,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
 #auctionPanel .auctionBtns button{padding:6px 3px!important}
 @media (orientation:landscape) and (max-height:600px){#table{border-radius:48% / 31%!important}#auctionPanel{top:25%!important;width:min(290px,34vw)!important;max-height:27%!important}}
 @media (orientation:portrait) and (max-width:600px){#table{border-radius:48% / 31%!important}#auctionPanel{top:25%!important;width:min(300px,82vw)!important;max-height:25%!important}}
-/* 0.27.14 — leave a clean margin between the oval table and north/south plaques. */
+/* 0.27.16 — leave a clean margin between the oval table and north/south plaques. */
 #table{border-radius:48% / 31%!important}
 #auctionPanel{top:25%!important;width:min(300px,82vw)!important;max-height:25%!important}
 </style>
@@ -559,9 +559,160 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .card{width:clamp(36px,11.8vw,46px)!important}
   .seat.p1,.seat.p3{max-width:34px!important}
 }
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia02714"></head>
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia02715">
+<style id="armenian-table-layout-02715">
+/* 0.27.15 — rebuilt local table composition: one broad playing surface, clear player rails. */
+#app{background:radial-gradient(ellipse at 50% 38%,#183e2d 0%,#071d15 78%)!important}
+#app>header{
+  height:46px!important;min-height:46px!important;padding:0 12px!important;
+  background:linear-gradient(90deg,#061a13 0%,#1a4932 48%,#061a13 100%)!important;
+  border-bottom:2px solid #d6b46b!important;
+  box-shadow:0 3px 12px #0008!important;
+}
+#table{
+  flex:1 1 auto!important;min-height:150px!important;
+  margin:9px 12px 7px!important;padding:0!important;
+  border:12px solid transparent!important;border-radius:34px!important;
+  background:
+    radial-gradient(ellipse at 50% 44%,#238653 0%,#12643e 54%,#07452e 100%) padding-box,
+    repeating-linear-gradient(135deg,#712238 0 7px,#e5c477 7px 10px,#173f2b 10px 17px,#e5c477 17px 20px,#712238 20px 27px) border-box!important;
+  box-shadow:0 0 0 2px #2b1712,0 0 0 5px #e8c77b,0 0 0 8px #702238,
+    0 9px 25px #000c,inset 0 0 0 2px #f4d995,inset 0 0 0 7px #0b4b30,
+    inset 0 0 45px #00180e!important;
+  overflow:hidden!important;
+}
+#table:before{
+  content:"ԱՐՄԵՆԱԿԱՆ ԲԼՈՏ" !important;
+  left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  color:#f7df9f!important;opacity:.12!important;
+  font:900 clamp(15px,3vw,25px) Georgia,serif!important;letter-spacing:3px!important;
+  white-space:nowrap!important;pointer-events:none!important;
+}
+#table:after{
+  content:"֍"!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  color:#f5d995!important;opacity:.10!important;
+  font:clamp(78px,18vh,150px) Georgia,serif!important;pointer-events:none!important;
+}
+#seat0,#seat1,#seat2,#seat3{
+  z-index:7!important;min-height:30px!important;
+  border:1px solid #f1d48c!important;border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(8,42,28,.98),rgba(3,24,17,.98))!important;
+  box-shadow:0 3px 10px #00140ecc,inset 0 1px 0 #fff3!important;
+}
+#seat0{left:50%!important;bottom:5px!important;top:auto!important;transform:translateX(-50%)!important}
+#seat2{left:50%!important;top:5px!important;bottom:auto!important;transform:translateX(-50%)!important}
+#seat1{left:5px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important}
+#seat3{right:5px!important;left:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important}
+#seat1,#seat3{width:34px!important;max-width:34px!important;min-width:34px!important;
+  min-height:82px!important;padding:5px 3px!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+#seat1 .avatar,#seat3 .avatar{display:none!important}
+#seat1 .marks,#seat3 .marks{display:none!important}
+#seat1 b,#seat1 small,#seat3 b,#seat3 small{
+  writing-mode:vertical-rl!important;text-orientation:mixed!important;
+  white-space:nowrap!important;font-size:10px!important;line-height:1.05!important;
+}
+#seat1 .clock,#seat3 .clock{width:19px!important;min-width:19px!important;height:19px!important}
+#seat0,#seat2{max-width:45%!important;padding:3px 9px!important;gap:5px!important}
+#seat0,#seat2{height:22px!important;min-height:22px!important;max-height:22px!important;padding:1px 7px!important;gap:3px!important}
+#seat0 .avatar,#seat2 .avatar{width:17px!important;height:17px!important;min-width:17px!important}
+#seat0 .clock,#seat2 .clock{width:17px!important;min-width:17px!important;height:17px!important}
+#seat0 b,#seat2 b,#seat0 small,#seat2 small{font-size:9px!important;line-height:1!important}
+#seat0{bottom:2px!important}#seat2{top:2px!important}
+
+#seat0 .avatar,#seat2 .avatar{width:22px!important;height:22px!important}
+#seat0 .marks,#seat2 .marks{max-width:100px!important;gap:2px!important}
+#status{
+  z-index:5!important;top:13%!important;left:50%!important;
+  max-width:58%!important;white-space:normal!important;text-align:center!important;
+  padding:5px 10px!important;border:1px solid #e4c77f!important;
+  border-radius:18px!important;background:#05291edb!important;
+  box-shadow:0 2px 8px #00190e88!important;font-size:11px!important;
+}
+#declarationBoard{
+  top:5%!important;right:8%!important;left:auto!important;transform:none!important;
+  width:min(34%,300px)!important;max-width:300px!important;max-height:23%!important;
+  overflow:auto!important;z-index:8!important;
+  border:1px solid #e2c27a!important;border-radius:9px!important;
+  background:#08291fee!important;box-shadow:0 3px 12px #0008!important;
+}
+#trick{
+  top:51%!important;left:50%!important;transform:translate(-50%,-50%)!important;
+  width:min(42%,230px)!important;grid-template-columns:repeat(2,minmax(44px,58px))!important;
+  gap:7px!important;z-index:4!important;
+}
+#trick .played{width:100%!important;height:auto!important;aspect-ratio:166.575 / 242.14!important;
+  padding:0!important;border-radius:6px!important;overflow:hidden!important}
+#auctionPanel{
+  z-index:10!important;top:50%!important;left:50%!important;
+  transform:translate(-50%,-50%)!important;
+  width:min(320px,48vw)!important;max-height:42%!important;
+  overflow:auto!important;border:2px solid #e8c77b!important;
+  background:linear-gradient(145deg,#30231cf5,#17120ff7)!important;
+}
+#bottom{
+  flex:none!important;padding:5px 7px max(7px,env(safe-area-inset-bottom))!important;
+  background:linear-gradient(180deg,#092a1e,#031810)!important;
+  border-top:2px solid #d2ae64!important;
+  box-shadow:0 -4px 16px #0008!important;
+}
+#hand{
+  height:clamp(84px,15vh,112px)!important;min-height:84px!important;
+  align-items:flex-end!important;justify-content:center!important;
+  gap:clamp(1px,.35vw,4px)!important;padding:3px 2px 5px!important;
+}
+#hand .card{
+  flex:0 1 auto!important;width:min(11.8vw,51px)!important;
+  height:auto!important;aspect-ratio:166.575 / 242.14!important;
+  max-height:calc(15vh - 4px)!important;min-width:0!important;
+  transform:none!important;margin:0!important;align-self:flex-end!important;
+  filter:drop-shadow(0 3px 3px #00140e99)!important;
+}
+#hand .card:active,#hand .card.selected{transform:translateY(-9px)!important}
+#actions{min-height:34px!important;gap:6px!important}
+#actions .btn,#actions button{min-height:30px!important;padding:6px 10px!important}
+#hint{font-size:10px!important;line-height:1.2!important;margin-top:2px!important;color:#d7e8d9!important}
+@media (orientation:landscape) and (max-height:600px){
+  #app>header{height:38px!important;min-height:38px!important}
+  #table{margin:6px 12px 5px!important;min-height:120px!important}
+  #seat0{bottom:4px!important}
+  #seat2{top:4px!important}
+  #seat1,#seat3{min-height:70px!important}
+  #hand{height:clamp(70px,17vh,88px)!important;min-height:70px!important}
+  #hand .card{width:min(6.1vw,48px)!important;max-height:calc(17vh - 4px)!important}
+  #bottom{padding-top:3px!important}
+  #hint{max-height:13px!important;overflow:hidden!important}
+  #declarationBoard{max-height:20%!important}
+}
+@media (orientation:portrait) and (max-width:600px){
+  #table{margin:7px 7px 5px!important;border-radius:30px!important;min-height:220px!important}
+  #seat1,#seat3{min-height:92px!important;width:30px!important;min-width:30px!important}
+  #seat1{left:3px!important}#seat3{right:3px!important}
+  #trick{width:min(52%,210px)!important;top:53%!important}
+  #status{top:17%!important;max-width:54%!important;font-size:10px!important}
+  #declarationBoard{right:3%!important;width:min(43%,190px)!important;max-height:19%!important;font-size:9px!important}
+  #hand{height:clamp(91px,14vh,118px)!important;min-height:91px!important}
+  #hand .card{width:min(11.7vw,48px)!important;max-height:calc(14vh - 4px)!important}
+  #bottom{padding-left:3px!important;padding-right:3px!important}
+}
+@media (max-width:360px){
+  #hand .card{width:11.5vw!important}
+  #seat0,#seat2{max-width:48%!important}
+  #status{max-width:48%!important}
+}
+</style>
+
+<style id="armenian-table-rail-correction-02716">
+/* Keep the top player's plaque on the outside rail, not over the felt. */
+@media (orientation:landscape) and (max-height:600px){
+  #seat2{top:-9px!important;bottom:auto!important}
+}
+</style>
+
+</head>
 <body><div id="app">
-<header><b>ARMENIAN BLOT · 0.27.14</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
+<header><b>ARMENIAN BLOT · 0.27.16</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
  <div id="opponentHands" aria-hidden="true"></div>
  <div id="roundCloud" class="round-cloud" aria-live="polite"><span>ОЧКИ КОМАНД</span><strong id="roundPoints">0 : 0</strong><small id="roundTricks">0 : 0 взяток</small></div>
@@ -571,7 +722,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
  <div class="seat p3" id="seat3"><span class="clock" id="clock3">20</span><span class="avatar">К</span><span class="marks"><span class="mark hidden" id="bidmark3"></span><span class="mark hidden" id="declmark3"></span><span class="mark hidden" id="caputmark3">КАПУТ</span></span><b>Карен</b><small id="count3">8</small></div>
  <div id="status">Добро пожаловать в Armenian Blot</div><div id="declarationBoard" class="hidden" aria-live="polite"></div><div id="trick"></div><div id="auctionPanel" class="hidden"></div>
 </div>
-<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.27.14 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
+<div id="bottom"><div class="hand" id="hand"></div><div class="actions" id="actions"></div><div id="hint">ARMENIAN BLOT 0.27.16 · 4 игрока · 32 карты · Терц / 50 / 100 / 4 тухт / Блот-Реблот</div></div>
 <div class="overlay hidden" id="overlay"><div class="dialog" id="dialog"></div></div>
 </div>
 <script src="/game-rules.js"></script><script>
