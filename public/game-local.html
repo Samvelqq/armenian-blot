@@ -702,6 +702,14 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   #status{max-width:48%!important}
 }
 </style>
+
+<style id="armenian-table-rail-correction-02716">
+/* Keep the top player's plaque on the outside rail, not over the felt. */
+@media (orientation:landscape) and (max-height:600px){
+  #seat2{top:-9px!important;bottom:auto!important}
+}
+</style>
+
 </head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.27.14</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
