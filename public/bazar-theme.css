@@ -2690,7 +2690,7 @@ input::placeholder{color:#a7b8a8}
 }
 
 
-/* 0.27.12 — clearer Armenian table composition and a true fanned hand.
+/* 0.27.13 — clearer Armenian table composition and a true fanned hand.
    Layout-only overrides; card rules, turns, bidding and scoring remain untouched. */
 #table{
   background-color:#07502f!important;
@@ -2756,18 +2756,22 @@ input::placeholder{color:#a7b8a8}
 }
 
 
-/* 0.27.12 — give the Armenian oval real table depth; keep seat plaques clear. */
+/* 0.27.13 — give the Armenian oval real table depth; keep seat plaques clear. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #armenianFelt{inset:25% 12% 27%!important}#gamePanel:not(.hidden) #gamePlayers .seat.p2{top:64px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(76px,19vh,112px)!important}#gamePanel:not(.hidden) #auctionControls:not(.hidden){top:48%!important;width:min(300px,38vw)!important;max-height:26%!important;padding:6px!important;gap:5px!important}#gamePanel:not(.hidden) #auctionControls button{padding:7px 9px!important}}
 @media (orientation:portrait) and (max-width:600px){#gamePanel:not(.hidden) #auctionControls:not(.hidden){top:47%!important;width:min(300px,78vw)!important;max-height:25%!important;padding:6px!important;gap:5px!important}}
 
 
-/* 0.27.12 — clear both player plaques from the Armenian oval while keeping a fuller felt. */
+/* 0.27.13 — clear both player plaques from the Armenian oval while keeping a fuller felt. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #armenianFelt{inset:31% 18% 28%!important}#gamePanel:not(.hidden) #gamePlayers .seat.p2{top:64px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(68px,17vh,100px)!important}}
 
 
-/* 0.27.12 — compact the south player plaque so it clears both felt and hand cards. */
+/* 0.27.13 — compact the south player plaque so it clears both felt and hand cards. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:76px!important;height:24px!important;min-height:24px!important;max-height:24px!important;padding:1px 6px!important;gap:4px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0 .seat-avatar{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0 strong,#gamePanel:not(.hidden) #gamePlayers .seat.p0 small{font-size:9px!important;line-height:1!important}}
 
 
-/* 0.27.12 — widen the Armenian oval across the play area without moving the seats. */
+/* 0.27.13 — widen the Armenian oval across the play area without moving the seats. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #armenianFelt{inset:31% 15% 28%!important}}
+
+
+/* 0.27.13 — keep the full online card faces inside the phone viewport. */
+@media (orientation:landscape){#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:82px!important}#gamePanel:not(.hidden) #playerHand{bottom:8px!important}}
