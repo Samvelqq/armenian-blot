@@ -559,7 +559,70 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .card{width:clamp(36px,11.8vw,46px)!important}
   .seat.p1,.seat.p3{max-width:34px!important}
 }
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia02714"></head>
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261212-armenia02714">
+<style id="mobile-table-layout-fix-20261212">
+/* Keep the felt wide and all four player plaques readable on portrait phones.
+   This is a layout-only correction: game rules, card rendering and turn logic stay untouched. */
+@media (orientation:portrait) and (max-width:600px){
+  #table{
+    min-width:0!important;
+    margin:5px 9px 3px!important;
+    border-radius:48% / 36%!important;
+    overflow:hidden!important;
+  }
+  .seat.p1,.seat.p3{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    width:max-content!important;
+    min-width:0!important;
+    max-width:29%!important;
+    min-height:25px!important;
+    height:auto!important;
+    padding:3px 5px!important;
+    gap:3px!important;
+    border-radius:14px!important;
+    transform:translateY(-50%)!important;
+    overflow:hidden!important;
+    white-space:nowrap!important;
+  }
+  .seat.p1{left:2px!important;right:auto!important;top:48%!important}
+  .seat.p3{right:2px!important;left:auto!important;top:48%!important}
+  .seat.p1 .avatar,.seat.p3 .avatar{
+    display:grid!important;
+    width:18px!important;height:18px!important;
+    min-width:18px!important;flex:0 0 18px!important;
+    font-size:9px!important;
+  }
+  .seat.p1 .clock,.seat.p3 .clock{
+    width:17px!important;height:17px!important;
+    min-width:17px!important;flex:0 0 17px!important;
+    font-size:8px!important;
+  }
+  .seat.p1 b,.seat.p3 b{
+    display:block!important;
+    writing-mode:horizontal-tb!important;
+    text-orientation:mixed!important;
+    max-width:14vw!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    font-size:8px!important;
+    line-height:1.1!important;
+  }
+  .seat.p1 small,.seat.p3 small{display:none!important}
+  .seat.p1 .marks,.seat.p3 .marks{display:none!important}
+  .seat.p0,.seat.p2{max-width:43%!important}
+  .seat.p0 b,.seat.p2 b{font-size:9px!important}
+  #trick{z-index:3!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+  #table{min-width:0!important;overflow:hidden!important}
+  .seat.p1,.seat.p3{writing-mode:horizontal-tb!important}
+}
+</style>
+</head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.27.14</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
