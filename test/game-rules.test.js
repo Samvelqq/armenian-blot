@@ -193,6 +193,13 @@ test('recontra is allowed only during bazaar after contra, by the challenged con
 });
 
 
+test('local bot game loads its card sprite from the project-relative path on GitHub Pages', () => {
+  const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
+  assert.ok(html.includes("const CARD_SPRITE_URL='cards/card-sprite.svg';"));
+  assert.ok(!html.includes("const CARD_SPRITE_URL='/cards/card-sprite.svg';"));
+  assert.ok(fs.existsSync(require.resolve('../public/cards/card-sprite.svg')));
+});
+
 test('local game browser script parses without syntax errors', () => {
   const html = fs.readFileSync(require.resolve('../public/game-local.html'), 'utf8');
   const start = html.indexOf('<script>');
