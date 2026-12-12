@@ -43,7 +43,7 @@ jobs:
           grep -Fq 'id="armenianFelt"' /tmp/armenian-blot-index.html
           grep -Fq 'id="gameScoreRow"' /tmp/armenian-blot-index.html
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia0278" -o /tmp/armenian-blot-online-theme.css
-          grep -Fq '0.27.8 — Armenian carpet table and unobstructed phone play area' /tmp/armenian-blot-online-theme.css
+          grep -Fq '0.27.8 — clearer Armenian table composition and a true fanned hand' /tmp/armenian-blot-online-theme.css
           grep -Fq 'writing-mode:vertical-rl' /tmp/armenian-blot-online-theme.css
           grep -Fq '#gamePanel:not(.hidden) #armenianFelt' /tmp/armenian-blot-online-theme.css
           echo "Live frontend contains matchmaking, online music, classic card sprites and the persistent trump indicator."
@@ -71,7 +71,7 @@ jobs:
           grep -Fq "function newDeal()" /tmp/armenian-blot-local.html
           grep -Fq 'bazar-theme.css?v=20261212-armenia0278' /tmp/armenian-blot-local.html
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261212-armenia0278" -o /tmp/armenian-blot-theme.css
-          grep -Fq "0.27.8 — Armenian carpet table" /tmp/armenian-blot-theme.css
+          grep -Fq "0.27.8 — clearer Armenian table composition" /tmp/armenian-blot-theme.css
           grep -Fq "repeating-conic-gradient" /tmp/armenian-blot-theme.css
           grep -Fq "#table .round-cloud" /tmp/armenian-blot-theme.css
           grep -Fq "#seat1.p1, #seat3.p3" /tmp/armenian-blot-theme.css
