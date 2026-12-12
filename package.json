@@ -1,6 +1,6 @@
 {
   "name": "armenian-blot-online",
-  "version": "0.27.9",
+  "version": "0.27.10",
   "private": true,
   "description": "Armenian Blot with local bot table, online lobby and admin music upload",
   "main": "server.js",
