@@ -425,6 +425,8 @@ test('real browser plays the local bot startup and a complete four-player online
       });
       assert.ok(layout.felt && layout.felt.width > 0 && layout.felt.height > 0,
         'The Armenian oval felt must be visibly rendered in the online table.');
+      assert.ok(layout.felt.height / layout.felt.width >= 0.24,
+        'The Armenian oval must have enough height to read as a broad playing table, not a thin strip. Actual ratio: ' + (layout.felt.height / layout.felt.width).toFixed(3));
       const feltStyle = await page.locator('#armenianFelt').evaluate(element => ({
         background: getComputedStyle(element).backgroundImage,
         position: getComputedStyle(element).position,
