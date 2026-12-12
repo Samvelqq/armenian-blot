@@ -2690,7 +2690,7 @@ input::placeholder{color:#a7b8a8}
 }
 
 
-/* 0.27.9 — clearer Armenian table composition and a true fanned hand.
+/* 0.27.10 — clearer Armenian table composition and a true fanned hand.
    Layout-only overrides; card rules, turns, bidding and scoring remain untouched. */
 #table{
   background-color:#07502f!important;
@@ -2756,6 +2756,10 @@ input::placeholder{color:#a7b8a8}
 }
 
 
-/* 0.27.9 — give the Armenian oval real table depth; keep seat plaques clear. */
+/* 0.27.10 — give the Armenian oval real table depth; keep seat plaques clear. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #armenianFelt{inset:25% 12% 27%!important}#gamePanel:not(.hidden) #gamePlayers .seat.p2{top:64px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(76px,19vh,112px)!important}#gamePanel:not(.hidden) #auctionControls:not(.hidden){top:48%!important;width:min(300px,38vw)!important;max-height:26%!important;padding:6px!important;gap:5px!important}#gamePanel:not(.hidden) #auctionControls button{padding:7px 9px!important}}
 @media (orientation:portrait) and (max-width:600px){#gamePanel:not(.hidden) #auctionControls:not(.hidden){top:47%!important;width:min(300px,78vw)!important;max-height:25%!important;padding:6px!important;gap:5px!important}}
+
+
+/* 0.27.10 — clear both player plaques from the Armenian oval while keeping a fuller felt. */
+@media (orientation:landscape){#gamePanel:not(.hidden) #armenianFelt{inset:31% 18% 28%!important}#gamePanel:not(.hidden) #gamePlayers .seat.p2{top:64px!important}#gamePanel:not(.hidden) #gamePlayers .seat.p0{bottom:clamp(68px,17vh,100px)!important}}
