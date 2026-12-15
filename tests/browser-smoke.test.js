@@ -143,6 +143,7 @@ test('real browser plays the local bot startup and a complete four-player online
         })
       };
     });
+    await localPage.screenshot({ path: path.join(artifactDir, 'local-bot-table-before-layout-assertions.png'), fullPage: true });
     assert.ok(landscapeLayout.table.top >= landscapeLayout.header.bottom - 1,
       'Landscape table must begin below the header.');
     assert.ok(landscapeLayout.table.bottom <= landscapeLayout.bottom.top + 1,
