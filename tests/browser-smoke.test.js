@@ -143,6 +143,7 @@ test('real browser plays the local bot startup and a complete four-player online
         })
       };
     });
+    await localPage.screenshot({ path: path.join(artifactDir, 'local-bot-table-before-layout-assertions.png'), fullPage: true });
     assert.ok(landscapeLayout.table.top >= landscapeLayout.header.bottom - 1,
       'Landscape table must begin below the header.');
     assert.ok(landscapeLayout.table.bottom <= landscapeLayout.bottom.top + 1,
@@ -180,9 +181,9 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.ok(landscapeLayout.p3.left >= landscapeLayout.table.right - landscapeLayout.table.width * .17 - 1,
       'The right bot badge must sit outside the reduced oval.');
     assert.ok(landscapeLayout.p2.bottom <= landscapeLayout.table.top + landscapeLayout.table.height * .21 + 1,
-      'The top bot badge must sit above the felt.');
+      'The top bot badge must sit above the felt. Layout: ' + JSON.stringify({table:landscapeLayout.table,p2:landscapeLayout.p2}));
     assert.ok(landscapeLayout.p0.top >= landscapeLayout.table.bottom - landscapeLayout.table.height * .22 - 1,
-      'The local player badge must sit below the felt.');
+      'The local player badge must sit below the felt. Layout: ' + JSON.stringify({table:landscapeLayout.table,p0:landscapeLayout.p0,bottom:landscapeLayout.bottom}));
     assert.match(await localPage.locator('#overlay').getAttribute('class'), /\bhidden\b/,
       'The local game overlay must be hidden on first load.');
     await localPage.waitForFunction(
