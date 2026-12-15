@@ -710,6 +710,13 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
 }
 </style>
 
+<style id="armenian-top-seat-final-fix-02717">
+/* The landscape browser check measured the north plaque 9px too low.
+   Move it fully into the outer rail while keeping it attached to the table. */
+@media (orientation:landscape) and (max-height:600px){
+  #table #seat2{top:-24px!important;bottom:auto!important}
+}
+</style>
 </head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.27.16</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
