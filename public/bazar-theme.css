@@ -2876,3 +2876,32 @@ input::placeholder{color:#a7b8a8}
   #auctionPanel .auctionBtns { gap:5px !important; }
   #auctionPanel .auctionBtns button { padding:8px 3px !important;font-size:10px !important; }
 }
+
+
+/* 0.27.16 — layout refinement after landscape and portrait phone screenshots.
+   Keep the auction panel compact and clear of all four player plaques. */
+@media (orientation:landscape) and (max-height:700px) {
+  #table:before { inset:16% 14% 17% !important; }
+  #auctionPanel {
+    top:50% !important;
+    width:min(290px,38vw) !important;
+    max-height:38% !important;
+    padding:6px 8px !important;
+  }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  #table:before { inset:16% 14% 16% !important; }
+  #auctionPanel {
+    top:50% !important;
+    width:min(300px,72vw) !important;
+    max-height:32% !important;
+    padding:6px 8px !important;
+  }
+  #auctionPanel .bidline { margin-bottom:3px !important; gap:7px !important; }
+  #auctionPanel .bidnum { font-size:21px !important; }
+  #auctionPanel .roundbtn { width:27px !important; height:27px !important; }
+  #auctionPanel .suits { gap:4px !important; margin:4px 0 !important; }
+  #auctionPanel .suitbtn { height:30px !important; font-size:19px !important; }
+  #auctionPanel .auctionBtns { gap:4px !important; }
+  #auctionPanel .auctionBtns button { padding:6px 2px !important; font-size:9px !important; }
+}
