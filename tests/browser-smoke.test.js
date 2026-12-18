@@ -190,6 +190,24 @@ test('real browser plays the local bot startup and a complete four-player online
       null,
       { timeout: 15000 }
     );
+    const bazaarLayout = await localPage.evaluate(() => {
+      const rect = selector => {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return { top:r.top, bottom:r.bottom, left:r.left, right:r.right };
+      };
+      return {
+        auction: rect('#auctionPanel'),
+        northSeat: rect('#seat2'),
+        headerScoreDisplay: getComputedStyle(document.getElementById('score')).display,
+        roundCloudDisplay: getComputedStyle(document.getElementById('roundCloud')).display
+      };
+    });
+    assert.ok(bazaarLayout.auction.top >= bazaarLayout.northSeat.bottom + 4,
+      'The bazaar selector must sit below, not over, the north player plaque.');
+    assert.equal(bazaarLayout.headerScoreDisplay, 'none',
+      'Landscape local mode must not duplicate the score cloud in the title bar.');
+    assert.notEqual(bazaarLayout.roundCloudDisplay, 'none',
+      'The live round score cloud must remain visible.');
     assert.equal(await localPage.locator('#hand .card').count(), 8,
       'The human player must see all eight dealt cards.');
     assert.equal(await localPage.locator('#hand .card-face-svg').count(), 8,
