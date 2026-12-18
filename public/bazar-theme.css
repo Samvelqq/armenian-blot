@@ -2841,3 +2841,38 @@ input::placeholder{color:#a7b8a8}
   #table .seat.p1,
   #table .seat.p3 { top:53%!important; }
 }
+
+
+/* 0.27.16 — responsive bidding panel: keep the center open and player plaques visible
+   in both phone orientations. Only layout changes; bidding/gameplay are untouched. */
+@media (orientation:landscape) and (max-height:700px) {
+  #table:before { inset:16% 14% 17% !important; }
+  #auctionPanel {
+    top:39% !important;
+    width:min(290px,38vw) !important;
+    max-height:39% !important;
+    padding:6px 8px !important;
+  }
+  #auctionPanel .bidline { margin-bottom:4px !important; gap:8px !important; }
+  #auctionPanel .bidnum { font-size:22px !important; }
+  #auctionPanel .roundbtn { width:28px !important;height:28px !important; }
+  #auctionPanel .suits { gap:4px !important;margin:5px 0 !important; }
+  #auctionPanel .suitbtn { height:30px !important;font-size:20px !important; }
+  #auctionPanel .auctionBtns { gap:4px !important; }
+  #auctionPanel .auctionBtns button { padding:6px 2px !important;font-size:10px !important; }
+}
+@media (orientation:portrait) and (max-width:600px) {
+  #table:before { inset:15% 8% 15% !important; }
+  #auctionPanel {
+    top:39% !important;
+    width:min(340px,82vw) !important;
+    max-height:34% !important;
+    padding:8px 9px !important;
+  }
+  #auctionPanel .bidline { margin-bottom:5px !important;gap:9px !important; }
+  #auctionPanel .bidnum { font-size:23px !important; }
+  #auctionPanel .suits { gap:5px !important;margin:6px 0 !important; }
+  #auctionPanel .suitbtn { height:34px !important;font-size:21px !important; }
+  #auctionPanel .auctionBtns { gap:5px !important; }
+  #auctionPanel .auctionBtns button { padding:8px 3px !important;font-size:10px !important; }
+}
