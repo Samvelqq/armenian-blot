@@ -198,12 +198,23 @@ test('real browser plays the local bot startup and a complete four-player online
       return {
         auction: rect('#auctionPanel'),
         northSeat: rect('#seat2'),
+        southSeat: rect('#seat0'),
+        leftSeat: rect('#seat1'),
+        rightSeat: rect('#seat3'),
         headerScoreDisplay: getComputedStyle(document.getElementById('score')).display,
         roundCloudDisplay: getComputedStyle(document.getElementById('roundCloud')).display
       };
     });
+    const overlaps = (a,b) => a.left < b.right && a.right > b.left &&
+      a.top < b.bottom && a.bottom > b.top;
     assert.ok(bazaarLayout.auction.top >= bazaarLayout.northSeat.bottom + 4,
       'The bazaar selector must sit below, not over, the north player plaque.');
+    assert.ok(bazaarLayout.auction.bottom <= bazaarLayout.southSeat.top - 4,
+      'The bazaar selector must not cover the south player plaque.');
+    assert.equal(overlaps(bazaarLayout.auction,bazaarLayout.leftSeat), false,
+      'The bazaar selector must not cover the left player plaque.');
+    assert.equal(overlaps(bazaarLayout.auction,bazaarLayout.rightSeat), false,
+      'The bazaar selector must not cover the right player plaque.');
     assert.equal(bazaarLayout.headerScoreDisplay, 'none',
       'Landscape local mode must not duplicate the score cloud in the title bar.');
     assert.notEqual(bazaarLayout.roundCloudDisplay, 'none',
@@ -237,6 +248,11 @@ test('real browser plays the local bot startup and a complete four-player online
       return {
         table: rect(document.querySelector('#table')),
         bottom: rect(document.querySelector('#bottom')),
+        auction: rect(document.querySelector('#auctionPanel')),
+        northSeat: rect(document.querySelector('#seat2')),
+        southSeat: rect(document.querySelector('#seat0')),
+        leftSeat: rect(document.querySelector('#seat1')),
+        rightSeat: rect(document.querySelector('#seat3')),
         cards: [...document.querySelectorAll('#hand .card')].map(rect),
         overlayVisible: !document.getElementById('overlay').classList.contains('hidden')
       };
@@ -247,6 +263,16 @@ test('real browser plays the local bot startup and a complete four-player online
       'Portrait bot mode must not be blocked by a modal overlay.');
     assert.ok(portraitBotLayout.table.width > 0 && portraitBotLayout.table.height > 0,
       'Portrait bot mode must render the table surface.');
+    assert.ok(portraitBotLayout.auction.left >= 1 && portraitBotLayout.auction.right <= 392,
+      'Portrait auction controls must remain inside the phone width.');
+    assert.ok(portraitBotLayout.auction.top >= portraitBotLayout.northSeat.bottom + 4,
+      'Portrait auction controls must not cover the north player plaque.');
+    assert.ok(portraitBotLayout.auction.bottom <= portraitBotLayout.southSeat.top - 4,
+      'Portrait auction controls must not cover the south player plaque.');
+    assert.equal(overlaps(portraitBotLayout.auction,portraitBotLayout.leftSeat), false,
+      'Portrait auction controls must not cover the left player plaque.');
+    assert.equal(overlaps(portraitBotLayout.auction,portraitBotLayout.rightSeat), false,
+      'Portrait auction controls must not cover the right player plaque.');
     assert.ok(portraitBotLayout.cards.every(card =>
       card.left >= -1 && card.right <= 394 &&
       card.top >= portraitBotLayout.bottom.top - 1 &&
