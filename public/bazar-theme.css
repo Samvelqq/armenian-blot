@@ -2779,3 +2779,65 @@ input::placeholder{color:#a7b8a8}
 
 /* 0.27.14 — leave a visible lower margin below every card in the fanned hand. */
 @media (orientation:landscape){#gamePanel:not(.hidden) #playerHand{bottom:12px!important}}
+
+
+/* 0.27.15 — landscape phone cleanup for the local bot table.
+   Remove the duplicate score badge, give the felt more vertical room and
+   keep the complete bazaar selector clear of the north player's nameplate. */
+@media (orientation:landscape) and (max-height:700px) {
+  #app>header .score { display:none!important; }
+
+  #table:before {
+    inset:13% 16% 14%!important;
+  }
+  #table .round-cloud {
+    top:3%!important;
+    left:2%!important;
+    z-index:12!important;
+  }
+  #table .seat.p2 {
+    top:3%!important;
+    z-index:10!important;
+  }
+  #table .seat.p0 {
+    bottom:2%!important;
+  }
+  #table .seat.p1,
+  #table .seat.p3 {
+    top:51%!important;
+  }
+
+  #auctionPanel {
+    top:55%!important;
+    left:50%!important;
+    transform:translate(-50%,-50%)!important;
+    width:min(340px,42vw)!important;
+    max-height:58%!important;
+    overflow:auto!important;
+    padding:8px 10px!important;
+    z-index:15!important;
+  }
+  #auctionPanel .bidline { margin-bottom:6px!important; }
+  #auctionPanel .suits { gap:5px!important; margin:6px 0!important; }
+  #auctionPanel .suitbtn { height:34px!important; }
+  #auctionPanel .auctionBtns button {
+    min-height:30px!important;
+    padding:8px 5px!important;
+  }
+
+  #bottom .hand {
+    height:clamp(78px,15vh,96px)!important;
+    padding:0 5px 3px!important;
+  }
+  #bottom .hand .card {
+    width:clamp(34px,5.4vw,54px)!important;
+    max-width:54px!important;
+  }
+}
+
+/* Ultra-wide landscape phones need a taller playing surface, not a flattened strip. */
+@media (orientation:landscape) and (min-aspect-ratio:5/2) and (max-height:700px) {
+  #table:before { inset:10% 17% 11%!important; }
+  #table .seat.p1,
+  #table .seat.p3 { top:53%!important; }
+}
