@@ -2905,3 +2905,18 @@ input::placeholder{color:#a7b8a8}
   #auctionPanel .auctionBtns { gap:4px !important; }
   #auctionPanel .auctionBtns button { padding:6px 2px !important; font-size:9px !important; }
 }
+
+/* 0.27.17 — give four players a genuinely larger playing surface */
+@media (orientation:landscape) and (max-height:700px) {
+ #app{height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+ #table{height:calc(100dvh - 112px)!important;min-height:calc(100dvh - 112px)!important;max-height:none!important;margin:2px 4px 0!important}
+ #table .seat.p2{top:2%!important} #table .seat.p0{bottom:2%!important}
+ #table .seat.p1,#table .seat.p3{top:50%!important}
+ #auctionPanel{top:50%!important;width:min(340px,44vw)!important;max-height:42%!important;overflow:visible!important}
+}
+@media (orientation:portrait) and (max-width:600px) {
+ #table{height:calc(100dvh - 245px)!important;min-height:calc(100dvh - 245px)!important;max-height:none!important;margin:3px 4px!important}
+ #table .seat.p2{top:2%!important} #table .seat.p0{bottom:2%!important}
+ #table .seat.p1,#table .seat.p3{top:50%!important}
+ #auctionPanel{top:50%!important;width:min(340px,76vw)!important;max-height:40%!important;overflow:visible!important}
+}
