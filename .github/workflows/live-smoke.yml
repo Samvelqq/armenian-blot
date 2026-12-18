@@ -72,7 +72,7 @@ jobs:
           grep -Fq 'bazar-theme.css?v=20261218-armenia02716' /tmp/armenian-blot-local.html
           curl --connect-timeout 10 --max-time 30 -fsS "https://armenian-blot-g10h.onrender.com/bazar-theme.css?v=20261218-armenia02716" -o /tmp/armenian-blot-theme.css
           grep -Fq "0.27.14 — clearer Armenian table composition" /tmp/armenian-blot-theme.css
-          grep -Fq "0.27.16 — landscape phone cleanup for the local bot table" /tmp/armenian-blot-theme.css
+          grep -Fq "0.27.16 — layout refinement after landscape and portrait phone screenshots" /tmp/armenian-blot-theme.css
           grep -Fq "repeating-conic-gradient" /tmp/armenian-blot-theme.css
           grep -Fq "#table .round-cloud" /tmp/armenian-blot-theme.css
           grep -Fq "#seat1.p1, #seat3.p3" /tmp/armenian-blot-theme.css
