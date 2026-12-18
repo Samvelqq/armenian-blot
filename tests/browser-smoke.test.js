@@ -246,44 +246,40 @@ test('real browser plays the local bot startup and a complete four-player online
       null,
       { timeout: 15000 }
     );
+    const handleLocalOverlay = async () => {
+      if (!(await localPage.locator('#overlay').isVisible())) return false;
+      // The auction can finish on a bot action between a visibility check and
+      // the next click. Always resolve a visible game decision before acting.
+      for (const selector of ['#declineDecl', '#skipContra', '#sayContra', '#skipRecontra', '#sayRecontra']) {
+        const choice = localPage.locator(selector);
+        if (await choice.isVisible()) {
+          await choice.click({ timeout: 5000 });
+          return true;
+        }
+      }
+      // The completed-deal dialog is handled by the normal finish check below.
+      if (await localPage.locator('#next').isVisible() ||
+          await localPage.locator('#again').isVisible()) return false;
+      const dialogText = (await localPage.locator('#dialog').textContent())?.trim() || '(пустое окно)';
+      throw new Error('Unexpected local game dialog blocked play: ' + dialogText);
+    };
+
     let localBidPlaced = false;
     const localDeadline = Date.now() + 90000;
     while (Date.now() < localDeadline) {
-      if (await localPage.locator('#overlay').isVisible()) {
-        if (await localPage.locator('#declineDecl').isVisible()) {
-          await localPage.locator('#declineDecl').click();
-          continue;
-        }
-        if (await localPage.locator('#skipContra').isVisible()) {
-          await localPage.locator('#skipContra').click();
-          continue;
-        }
-        // A contra prompt can appear between the auction controls and the
-        // next render. Handle either choice explicitly so the browser smoke
-        // test never tries to click a covered bid button underneath the modal.
-        if (await localPage.locator('#sayContra').isVisible()) {
-          await localPage.locator('#sayContra').click();
-          continue;
-        }
-        if (await localPage.locator('#skipRecontra').isVisible()) {
-          await localPage.locator('#skipRecontra').click();
-          continue;
-        }
-        if (await localPage.locator('#sayRecontra').isVisible()) {
-          await localPage.locator('#sayRecontra').click();
-          continue;
-        }
-        if (await localPage.locator('#next').isVisible() ||
-            await localPage.locator('#again').isVisible()) break;
-      }
+      if (await handleLocalOverlay()) continue;
 
       if (await localPage.locator('#bidTrump').isVisible()) {
-        if (!localBidPlaced) {
-          await localPage.locator('#bidTrump').click();
-          localBidPlaced = true;
-        } else {
-          await localPage.locator('#bidPass').click();
+        const bidSelector = localBidPlaced ? '#bidPass' : '#bidTrump';
+        try {
+          await localPage.locator(bidSelector).click({ timeout: 1500 });
+        } catch (error) {
+          // If a bot closes the bazaar in the same moment, handle the newly
+          // opened contra/recontra/declaration dialog and resume the loop.
+          if (await handleLocalOverlay()) continue;
+          throw error;
         }
+        if (!localBidPlaced) localBidPlaced = true;
         continue;
       }
 
