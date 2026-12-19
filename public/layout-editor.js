@@ -46,7 +46,7 @@ const root = document.createElement('div');
 root.innerHTML =
  '<div class="abl-layout-panel abl-layout-hidden" id="ablLayoutPanel" role="dialog" aria-label="Настройка расположения стола">' +
  ' <div class="abl-head"><h3>📐 Расстановка стола</h3><button type="button" class="secondary" id="ablCollapse">Свернуть</button></div>' +
- ' <p>Выбери элемент списка. Его можно двигать пальцем прямо на столе или точно выставить ползунками.</p>' +
+ ' <p>Выбери элемент списка, затем перетаскивай его пальцем прямо на столе. Настройки для вертикального и горизонтального экрана сохраняются отдельно.</p>' +
  ' <label for="ablTargetSelect" style="font-size:12px;font-weight:800">Какой элемент меняем</label>' +
  ' <select id="ablTargetSelect"></select>' +
  ' <div class="abl-control"><label for="ablX">Влево / вправо</label><output id="ablXValue">0</output><input id="ablX" type="range" min="-35" max="35" step="0.5" value="0"></div>' +
@@ -57,6 +57,7 @@ root.innerHTML =
  ' <div class="abl-control"><label for="ablZ">Слой (выше / ниже)</label><output id="ablZValue">Авто</output><input id="ablZ" type="range" min="-5" max="50" step="1" value="0"></div>' +
  ' <div class="abl-buttons">' +
  '  <button type="button" id="ablSave">Сохранить на телефоне</button>' +
+ '  <button type="button" class="secondary" id="ablResetSelected">Сбросить элемент</button>' +
  '  <button type="button" class="secondary" id="ablReset">Сбросить всё</button>' +
  '  <button type="button" class="secondary" id="ablDone">Готово</button>' +
  ' </div>' +
@@ -173,6 +174,12 @@ function collapse(){
  collapsed=true;panel.classList.add('abl-layout-hidden');fab.classList.remove('abl-layout-hidden');
 }
 function expand(){collapsed=false;fab.classList.add('abl-layout-hidden');panel.classList.remove('abl-layout-hidden');refreshTargets();}
+function resetSelected(){
+ state[selectedKey]=defaultEntry();
+ applyOne(selectedKey);updateSliders();save();
+ $('ablResetSelected').textContent='Элемент сброшен ✓';
+ setTimeout(()=>{if($('ablResetSelected'))$('ablResetSelected').textContent='Сбросить элемент';},1300);
+}
 function reset(){
  defs.forEach(d=>state[d.key]=defaultEntry());
  applyAll();setSelection(selectedKey);
@@ -185,6 +192,7 @@ select.addEventListener('change',()=>setSelection(select.value));
 onSlider('ablX','x');onSlider('ablY','y');onSlider('ablW','w');onSlider('ablH','h');onSlider('ablR','r');onSlider('ablZ','z');
 $('ablSave').addEventListener('click',save);
 $('ablReset').addEventListener('click',reset);
+$('ablResetSelected').addEventListener('click',resetSelected);
 $('ablDone').addEventListener('click',close);
 $('ablCollapse').addEventListener('click',collapse);
 fab.addEventListener('click',expand);
