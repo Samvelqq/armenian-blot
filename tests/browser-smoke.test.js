@@ -134,6 +134,14 @@ test('real browser plays the local bot startup and a complete four-player online
     await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
     const editorX = await localPage.locator('#seat1').evaluate(el => el.style.translate);
     assert.ok(editorX.includes('8') && editorX.includes('vw'), 'Selected seat must move horizontally. Actual translate='+JSON.stringify(editorX)+'; readout='+await localPage.locator('#ablXValue').textContent()+'; selected='+await localPage.locator('#ablTargetSelect').inputValue()+'; pageErrors='+pageErrors.join(' | '));
+    const seatBox = await localPage.locator('#seat1').boundingBox();
+    await localPage.mouse.move(seatBox.x+seatBox.width/2,seatBox.y+seatBox.height/2);
+    await localPage.mouse.down();
+    await localPage.mouse.move(seatBox.x+seatBox.width/2+35,seatBox.y+seatBox.height/2+12);
+    await localPage.mouse.up();
+    const draggedSeat = await localPage.locator('#seat1').evaluate(el => el.style.translate);
+    assert.notEqual(draggedSeat,editorX,'The selected player plaque must be draggable directly on the felt.');
+
     await localPage.locator('#ablReset').click();
     await localPage.locator('#ablDone').click();
     const landscapeLayout = await localPage.evaluate(() => {
