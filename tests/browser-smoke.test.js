@@ -126,6 +126,16 @@ test('real browser plays the local bot startup and a complete four-player online
         '; diagnostic: ' + JSON.stringify(diagnostic) +
         '; original: ' + error.message);
     }
+    assert.ok(await localPage.evaluate(() => !!window.ArmenianBlotLayoutEditor), 'Personal layout editor must load.');
+    assert.equal(await localPage.locator('#layoutEditBtnLocal').count(), 1, 'Layout editor button must be visible.');
+    await localPage.locator('#layoutEditBtnLocal').click();
+    assert.equal(await localPage.locator('#ablLayoutPanel').isVisible(), true, 'Layout editor panel must open.');
+    await localPage.locator('#ablTargetSelect').selectOption('seat1');
+    await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    const editorX = await localPage.locator('#seat1').evaluate(el => getComputedStyle(el).translate);
+    assert.ok(editorX.includes('8vw'), 'Selected seat must move horizontally.');
+    await localPage.locator('#ablReset').click();
+    await localPage.locator('#ablDone').click();
     const landscapeLayout = await localPage.evaluate(() => {
       const rect = selector => {
         const el = document.querySelector(selector);
