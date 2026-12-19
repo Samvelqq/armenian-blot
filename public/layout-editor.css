@@ -52,3 +52,24 @@ body.abl-layout-active .abl-layout-fab{outline:none!important;touch-action:auto!
  .abl-layout-panel{top:6px;right:6px;width:min(310px,calc(100vw - 12px));max-height:68dvh;padding:11px}
  .abl-layout-panel .abl-buttons button{padding:7px 6px;font-size:11px}
 }
+
+
+/* Keep the local bot's lower card/action rail inside the short landscape viewport. */
+@media (orientation:landscape) and (max-height:700px) {
+  html,body,#app{height:100dvh!important;min-height:0!important;overflow:hidden!important}
+  #app{display:flex!important;flex-direction:column!important}
+  #app>header{flex:0 0 34px!important;height:34px!important;min-height:34px!important}
+  #table{flex:1 1 0!important;min-height:0!important;height:auto!important}
+  #bottom{
+    flex:0 0 104px!important;
+    height:104px!important;min-height:104px!important;max-height:104px!important;
+    overflow:hidden!important;
+    padding:1px 4px max(2px,env(safe-area-inset-bottom))!important;
+  }
+  #bottom .hand{
+    height:64px!important;min-height:64px!important;max-height:64px!important;
+    padding:0 2px 2px!important;
+  }
+  #bottom .actions{height:25px!important;min-height:25px!important;max-height:25px!important}
+  #hint{display:none!important}
+}
