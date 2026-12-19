@@ -132,8 +132,8 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.equal(await localPage.locator('#ablLayoutPanel').isVisible(), true, 'Layout editor panel must open.');
     await localPage.locator('#ablTargetSelect').selectOption('seat1');
     await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
-    const editorX = await localPage.locator('#seat1').evaluate(el => getComputedStyle(el).translate);
-    assert.ok(editorX.includes('8vw'), 'Selected seat must move horizontally.');
+    const editorX = await localPage.locator('#seat1').evaluate(el => el.style.translate);
+    assert.ok(editorX.includes('8.00vw'), 'Selected seat must move horizontally.');
     await localPage.locator('#ablReset').click();
     await localPage.locator('#ablDone').click();
     const landscapeLayout = await localPage.evaluate(() => {
@@ -452,8 +452,8 @@ test('real browser plays the local bot startup and a complete four-player online
       'The online layout editor panel must open.');
     await onlinePages[0].locator('#ablTargetSelect').selectOption('felt');
     await onlinePages[0].locator('#ablX').evaluate(el => { el.value='-4'; el.dispatchEvent(new Event('input', {bubbles:true})); });
-    const onlineFeltTranslate = await onlinePages[0].locator('#armenianFelt').evaluate(el => getComputedStyle(el).translate);
-    assert.ok(onlineFeltTranslate.includes('-4vw'),
+    const onlineFeltTranslate = await onlinePages[0].locator('#armenianFelt').evaluate(el => el.style.translate);
+    assert.ok(onlineFeltTranslate.includes('-4.00vw'),
       'The online felt layer must move with the layout editor.');
     await onlinePages[0].locator('#ablReset').click();
     await onlinePages[0].locator('#ablDone').click();
