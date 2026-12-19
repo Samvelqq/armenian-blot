@@ -53,6 +53,7 @@ root.innerHTML =
  ' <div class="abl-control"><label for="ablW">Ширина элемента</label><output id="ablWValue">100%</output><input id="ablW" type="range" min="50" max="180" step="1" value="100"></div>' +
  ' <div class="abl-control"><label for="ablH">Высота элемента</label><output id="ablHValue">100%</output><input id="ablH" type="range" min="50" max="180" step="1" value="100"></div>' +
  ' <div class="abl-control"><label for="ablR">Поворот элемента</label><output id="ablRValue">0°</output><input id="ablR" type="range" min="-180" max="180" step="1" value="0"></div>' +
+ ' <div class="abl-control"><label for="ablZ">Слой (выше / ниже)</label><output id="ablZValue">Авто</output><input id="ablZ" type="range" min="-5" max="50" step="1" value="0"></div>' +
  ' <div class="abl-buttons">' +
  '  <button type="button" id="ablSave">Сохранить на телефоне</button>' +
  '  <button type="button" class="secondary" id="ablReset">Сбросить всё</button>' +
@@ -65,7 +66,7 @@ while (root.firstChild) document.body.appendChild(root.firstChild);
 const panel = $('ablLayoutPanel'), fab = $('ablLayoutFab'), select = $('ablTargetSelect');
 function cleanNumber(value,min,max,fallback){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
 function getElement(key){const def=defs.find(x=>x.key===key);return def?document.querySelector(def.selector):null;}
-function defaultEntry(){return {x:0,y:0,w:100,h:100,r:0};}
+function defaultEntry(){return {x:0,y:0,w:100,h:100,r:0,z:0};}
 function readState(){
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
@@ -76,7 +77,8 @@ function readState(){
     y:cleanNumber(v.y,-35,35,0),
     w:cleanNumber(v.w,50,180,100),
     h:cleanNumber(v.h,50,180,100),
-    r:cleanNumber(v.r,-180,180,0)
+    r:cleanNumber(v.r,-180,180,0),
+    z:cleanNumber(v.z,-5,50,0)
    };
   });
  }catch(_e){defs.forEach(d=>state[d.key]=defaultEntry());}
@@ -91,6 +93,7 @@ function applyOne(key){
  el.style.translate = v.x.toFixed(2)+'vw '+v.y.toFixed(2)+'vh';
  el.style.scale = (v.w/100).toFixed(3)+' '+(v.h/100).toFixed(3);
  el.style.rotate = v.r+'deg';
+ el.style.zIndex = v.z===0?'':String(v.z);
 }
 function applyAll(){defs.forEach(d=>applyOne(d.key));}
 function setSelection(key){
@@ -112,6 +115,8 @@ function updateSliders(){
  $('ablHValue').textContent=Math.round(v.h)+'%';
  $('ablR').value=String(v.r);
  $('ablRValue').textContent=Math.round(v.r)+'°';
+ $('ablZ').value=String(v.z);
+ $('ablZValue').textContent=v.z===0?'Авто':String(v.z);
 }
 function refreshTargets(){
  defs.forEach(d=>{
@@ -136,7 +141,8 @@ function applyField(field,value){
  if(!state[selectedKey])state[selectedKey]=defaultEntry();
  if(field==='x'||field==='y')state[selectedKey][field]=cleanNumber(value,-35,35,0);
  else if(field==='w'||field==='h')state[selectedKey][field]=cleanNumber(value,50,180,100);
- else state[selectedKey].r=cleanNumber(value,-180,180,0);
+ else if(field==='r')state[selectedKey].r=cleanNumber(value,-180,180,0);
+ else state[selectedKey].z=cleanNumber(value,-5,50,0);
  applyOne(selectedKey);updateSliders();
 }
 function save(){
@@ -175,7 +181,7 @@ function reset(){
 }
 function onSlider(id,field){$(id).addEventListener('input',e=>applyField(field,e.target.value));}
 select.addEventListener('change',()=>setSelection(select.value));
-onSlider('ablX','x');onSlider('ablY','y');onSlider('ablW','w');onSlider('ablH','h');onSlider('ablR','r');
+onSlider('ablX','x');onSlider('ablY','y');onSlider('ablW','w');onSlider('ablH','h');onSlider('ablR','r');onSlider('ablZ','z');
 $('ablSave').addEventListener('click',save);
 $('ablReset').addEventListener('click',reset);
 $('ablDone').addEventListener('click',close);
