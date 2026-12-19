@@ -1,0 +1,54 @@
+
+/* Personal layout editor — device-local presentation controls only. */
+.abl-layout-panel,
+.abl-layout-fab{font-family:system-ui,Arial,sans-serif}
+.abl-layout-hidden{display:none!important}
+.abl-layout-panel{
+ position:fixed;z-index:10050;top:max(8px,env(safe-area-inset-top));right:8px;
+ width:min(330px,calc(100vw - 16px));max-height:min(74dvh,620px);overflow:auto;
+ padding:13px;border:1px solid #e8c77d;border-radius:15px;
+ color:#fff5df;background:linear-gradient(150deg,#173e2dF7,#061b14F8);
+ box-shadow:0 10px 35px #000c,inset 0 1px 0 #fff2;
+ overscroll-behavior:contain;
+}
+.abl-layout-panel *{box-sizing:border-box}
+.abl-layout-panel h3{margin:0;color:#f5d991;font-size:16px}
+.abl-layout-panel p{margin:7px 0;color:#d8e6d7;font-size:11px;line-height:1.35}
+.abl-layout-panel .abl-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.abl-layout-panel button,.abl-layout-fab{
+ border:1px solid #e4c477;border-radius:9px;padding:8px 10px;
+ background:linear-gradient(#f2d48b,#bd8d42);color:#25190d;font-weight:900;
+ font-size:12px;cursor:pointer;
+}
+.abl-layout-panel button.secondary{background:#234b38;color:#fff3d6;border-color:#7fa38a}
+.abl-layout-panel select{
+ width:100%;padding:9px;margin:8px 0;background:#071d15;color:#fff3d6;
+ border:1px solid #b99b5e;border-radius:8px;font:700 13px system-ui;
+}
+.abl-layout-panel .abl-control{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;margin:10px 0}
+.abl-layout-panel .abl-control label{font-size:12px;font-weight:800;color:#f6e8c8}
+.abl-layout-panel .abl-control output{font-variant-numeric:tabular-nums;font-size:12px;color:#ffe09a}
+.abl-layout-panel input[type=range]{grid-column:1 / -1;width:100%;accent-color:#e2b85f;min-height:25px;margin:0}
+.abl-layout-panel .abl-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.abl-layout-panel .abl-buttons button:first-child{grid-column:1 / -1}
+.abl-layout-panel .abl-hint{border-top:1px solid #e5cb8a55;padding-top:8px;margin-top:10px}
+.abl-layout-fab{
+ position:fixed;z-index:10051;right:8px;top:max(8px,env(safe-area-inset-top));
+ box-shadow:0 3px 12px #0009;
+}
+body.abl-layout-active [data-abl-layout-key]{
+ outline:1px dashed #ffe29a!important;outline-offset:2px!important;
+ touch-action:none!important;cursor:move!important;
+}
+body.abl-layout-active [data-abl-layout-key].abl-layout-selected{
+ outline:2px solid #fff2a8!important;outline-offset:3px!important;
+ box-shadow:0 0 0 3px #f2c55b55,0 0 16px #ffcf6288!important;
+}
+body.abl-layout-active #table,
+body.abl-layout-active #gamePanel{cursor:crosshair!important}
+body.abl-layout-active .abl-layout-panel,
+body.abl-layout-active .abl-layout-fab{outline:none!important;touch-action:auto!important}
+@media(max-width:430px){
+ .abl-layout-panel{top:6px;right:6px;width:min(310px,calc(100vw - 12px));max-height:68dvh;padding:11px}
+ .abl-layout-panel .abl-buttons button{padding:7px 6px;font-size:11px}
+}
