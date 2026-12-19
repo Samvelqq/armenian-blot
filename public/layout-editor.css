@@ -87,3 +87,18 @@ body.abl-layout-active .abl-layout-fab{outline:none!important;touch-action:auto!
   }
   #bottom .hand .card:first-child{margin-left:0!important}
 }
+
+/* Compact the local game header so the new layout-editor button does not push controls off narrow portrait phones. */
+@media (orientation:portrait) and (max-width:600px) {
+  #app>header{
+    flex:0 0 42px!important;height:42px!important;min-height:42px!important;
+    padding:0 4px!important;gap:3px!important;
+  }
+  #app>header b{
+    max-width:19vw!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    font-size:10px!important;letter-spacing:0!important;white-space:nowrap!important;
+  }
+  #app>header .score{display:none!important}
+  #app>header .smallbtn{flex:0 0 auto!important;max-width:none!important;padding:5px 4px!important;font-size:9px!important}
+  #layoutEditBtnLocal{min-width:29px!important;padding:5px 4px!important}
+}
