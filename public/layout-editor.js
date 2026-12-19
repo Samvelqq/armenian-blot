@@ -2,7 +2,8 @@
 'use strict';
 if (window.ArmenianBlotLayoutEditor) return;
 const isOnline = !!document.getElementById('gamePanel');
-const storageKey = 'armenianBlotLayout:v1:' + (isOnline ? 'online' : 'local');
+const layoutBaseKey = 'armenianBlotLayout:v1:' + (isOnline ? 'online' : 'local');
+let storageKey = layoutBaseKey + (matchMedia('(orientation:landscape)').matches ? ':landscape' : ':portrait');
 const localTargets = [
   ['table','Игровой стол','#table'],
   ['seat0','Твой блок игрока','#seat0'],
@@ -109,8 +110,8 @@ function updateSliders(){
  const v=state[selectedKey]||defaultEntry();
  $('ablX').value=String(v.x);$('ablY').value=String(v.y);
  $('ablW').value=String(v.w);$('ablH').value=String(v.h);
- $('ablXValue').textContent=(v.x>0?'+':'')+v.x.toFixed(1)+'%';
- $('ablYValue').textContent=(v.y>0?'+':'')+v.y.toFixed(1)+'%';
+ $('ablXValue').textContent=(v.x>0?'+':'')+v.x.toFixed(1)+'vw';
+ $('ablYValue').textContent=(v.y>0?'+':'')+v.y.toFixed(1)+'vh';
  $('ablWValue').textContent=Math.round(v.w)+'%';
  $('ablHValue').textContent=Math.round(v.h)+'%';
  $('ablR').value=String(v.r);
@@ -121,7 +122,7 @@ function updateSliders(){
 function refreshTargets(){
  defs.forEach(d=>{
   const el=getElement(d.key);
-  if(el)el.dataset.ablLayoutKey=d.key;
+  if(el){el.dataset.ablLayoutKey=d.key;applyOne(d.key);}
  });
  const previous=selectedKey;
  select.innerHTML='';
@@ -217,6 +218,12 @@ window.addEventListener('pointermove',e=>{
 function endDrag(e){if(dragging&&(!e||e.pointerId===undefined||e.pointerId===dragging.pointerId))dragging=null;}
 window.addEventListener('pointerup',endDrag);
 window.addEventListener('pointercancel',endDrag);
+window.addEventListener('orientationchange',()=>{
+ setTimeout(()=>{
+  storageKey=layoutBaseKey+(matchMedia('(orientation:landscape)').matches?':landscape':':portrait');
+  readState();applyAll();if(active)refreshTargets();
+ },120);
+});
 readState();applyAll();
 window.ArmenianBlotLayoutEditor={open,close,refreshTargets,isOnline};
 if(isOnline){
