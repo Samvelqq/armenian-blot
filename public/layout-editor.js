@@ -38,7 +38,16 @@ const onlineTargets = [
   ['capot','Кнопка капута','#capotControls'],
   ['hand','Твои 8 карт','#playerHand']
 ];
-const defs = (isOnline ? onlineTargets : localTargets).map(([key,label,selector])=>({key,label,selector}));
+const handCardTargets=Array.from({length:8},(_,i)=>[
+ 'handCard'+(i+1),'Карта в руке №'+(i+1),
+ (isOnline?'#playerHand .playingCard:nth-child(':'#hand .card:nth-child(')+(i+1)+')'
+]);
+const trickCardTargets=Array.from({length:4},(_,i)=>[
+ 'trickCard'+(i+1),'Место карты во взятке №'+(i+1),
+ (isOnline?'#gameTrick > :nth-child(':'#trick > :nth-child(')+(i+1)+')'
+]);
+const defs = [...(isOnline ? onlineTargets : localTargets),...handCardTargets,...trickCardTargets]
+ .map(([key,label,selector])=>({key,label,selector}));
 const state = {};
 let active = false, collapsed = false, selectedKey = isOnline ? 'board' : 'table', dragging = null;
 const $ = id => document.getElementById(id);
