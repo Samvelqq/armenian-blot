@@ -52,6 +52,7 @@ root.innerHTML =
  ' <div class="abl-control"><label for="ablY">Вверх / вниз</label><output id="ablYValue">0</output><input id="ablY" type="range" min="-35" max="35" step="0.5" value="0"></div>' +
  ' <div class="abl-control"><label for="ablW">Ширина элемента</label><output id="ablWValue">100%</output><input id="ablW" type="range" min="50" max="180" step="1" value="100"></div>' +
  ' <div class="abl-control"><label for="ablH">Высота элемента</label><output id="ablHValue">100%</output><input id="ablH" type="range" min="50" max="180" step="1" value="100"></div>' +
+ ' <div class="abl-control"><label for="ablR">Поворот элемента</label><output id="ablRValue">0°</output><input id="ablR" type="range" min="-180" max="180" step="1" value="0"></div>' +
  ' <div class="abl-buttons">' +
  '  <button type="button" id="ablSave">Сохранить на телефоне</button>' +
  '  <button type="button" class="secondary" id="ablReset">Сбросить всё</button>' +
@@ -64,7 +65,7 @@ while (root.firstChild) document.body.appendChild(root.firstChild);
 const panel = $('ablLayoutPanel'), fab = $('ablLayoutFab'), select = $('ablTargetSelect');
 function cleanNumber(value,min,max,fallback){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
 function getElement(key){const def=defs.find(x=>x.key===key);return def?document.querySelector(def.selector):null;}
-function defaultEntry(){return {x:0,y:0,w:100,h:100};}
+function defaultEntry(){return {x:0,y:0,w:100,h:100,r:0};}
 function readState(){
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
@@ -74,7 +75,8 @@ function readState(){
     x:cleanNumber(v.x,-35,35,0),
     y:cleanNumber(v.y,-35,35,0),
     w:cleanNumber(v.w,50,180,100),
-    h:cleanNumber(v.h,50,180,100)
+    h:cleanNumber(v.h,50,180,100),
+    r:cleanNumber(v.r,-180,180,0)
    };
   });
  }catch(_e){defs.forEach(d=>state[d.key]=defaultEntry());}
@@ -86,6 +88,9 @@ function applyOne(key){
  el.style.setProperty('--abl-layout-y',String(v.y));
  el.style.setProperty('--abl-layout-w',String(v.w/100));
  el.style.setProperty('--abl-layout-h',String(v.h/100));
+ el.style.translate = v.x.toFixed(2)+'vw '+v.y.toFixed(2)+'vh';
+ el.style.scale = (v.w/100).toFixed(3)+' '+(v.h/100).toFixed(3);
+ el.style.rotate = v.r+'deg';
 }
 function applyAll(){defs.forEach(d=>applyOne(d.key));}
 function setSelection(key){
@@ -105,6 +110,8 @@ function updateSliders(){
  $('ablYValue').textContent=(v.y>0?'+':'')+v.y.toFixed(1)+'%';
  $('ablWValue').textContent=Math.round(v.w)+'%';
  $('ablHValue').textContent=Math.round(v.h)+'%';
+ $('ablR').value=String(v.r);
+ $('ablRValue').textContent=Math.round(v.r)+'°';
 }
 function refreshTargets(){
  defs.forEach(d=>{
@@ -128,7 +135,8 @@ function refreshTargets(){
 function applyField(field,value){
  if(!state[selectedKey])state[selectedKey]=defaultEntry();
  if(field==='x'||field==='y')state[selectedKey][field]=cleanNumber(value,-35,35,0);
- else state[selectedKey][field]=cleanNumber(value,50,180,100);
+ else if(field==='w'||field==='h')state[selectedKey][field]=cleanNumber(value,50,180,100);
+ else state[selectedKey].r=cleanNumber(value,-180,180,0);
  applyOne(selectedKey);updateSliders();
 }
 function save(){
@@ -167,7 +175,7 @@ function reset(){
 }
 function onSlider(id,field){$(id).addEventListener('input',e=>applyField(field,e.target.value));}
 select.addEventListener('change',()=>setSelection(select.value));
-onSlider('ablX','x');onSlider('ablY','y');onSlider('ablW','w');onSlider('ablH','h');
+onSlider('ablX','x');onSlider('ablY','y');onSlider('ablW','w');onSlider('ablH','h');onSlider('ablR','r');
 $('ablSave').addEventListener('click',save);
 $('ablReset').addEventListener('click',reset);
 $('ablDone').addEventListener('click',close);
@@ -190,7 +198,8 @@ document.addEventListener('pointerdown',e=>{
  const marked=e.target.closest('[data-abl-layout-key]');
  if(!marked)return;
  const key=marked.dataset.ablLayoutKey;
- if(key===selectedKey)beginDrag(e,key,marked);
+ if(key!==selectedKey){setSelection(key);return;}
+ beginDrag(e,key,marked);
 },true);
 window.addEventListener('pointermove',e=>{
  if(!active||!dragging||e.pointerId!==dragging.pointerId)return;
@@ -216,10 +225,15 @@ if(isOnline){
  }
 }else{
  const settingsButton=$('settingsBtn');
- if(settingsButton){
-  const original=settingsButton.onclick;
-  settingsButton.addEventListener('click',()=>setTimeout(refreshTargets,0));
+ if(settingsButton&&!$('layoutEditBtnLocal')){
+  const button=document.createElement('button');
+  button.type='button';button.id='layoutEditBtnLocal';button.className='smallbtn';
+  button.textContent='📐 Стол';
+  button.setAttribute('aria-label','Открыть конструктор расстановки стола');
+  button.addEventListener('click',open);
+  settingsButton.parentNode.insertBefore(button,settingsButton);
  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&dragging)dragging=null;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active)close();});
 })();
