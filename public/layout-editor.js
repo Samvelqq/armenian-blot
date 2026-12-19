@@ -233,6 +233,17 @@ window.addEventListener('orientationchange',()=>{
  },120);
 });
 readState();applyAll();
+const layoutRoot=isOnline?$('gamePanel'):$('app');
+if(layoutRoot&&typeof MutationObserver!=='undefined'){
+ const layoutObserver=new MutationObserver(()=>{
+  defs.forEach(d=>{
+   const el=getElement(d.key);
+   if(el){el.dataset.ablLayoutKey=d.key;applyOne(d.key);}
+  });
+  if(active)refreshTargets();
+ });
+ layoutObserver.observe(layoutRoot,{childList:true,subtree:true});
+}
 window.ArmenianBlotLayoutEditor={open,close,refreshTargets,isOnline};
 if(isOnline){
  const titleRow=$('gameTitleRow');
