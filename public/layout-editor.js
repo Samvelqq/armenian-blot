@@ -213,7 +213,7 @@ document.addEventListener('pointerdown',e=>{
  const marked=e.target.closest('[data-abl-layout-key]');
  if(!marked)return;
  const key=marked.dataset.ablLayoutKey;
- if(key!==selectedKey){setSelection(key);return;}
+ if(key!==selectedKey)setSelection(key);
  beginDrag(e,key,marked);
 },true);
 window.addEventListener('pointermove',e=>{
