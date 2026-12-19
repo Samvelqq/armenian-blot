@@ -133,7 +133,7 @@ test('real browser plays the local bot startup and a complete four-player online
     await localPage.locator('#ablTargetSelect').selectOption('seat1');
     await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
     const editorX = await localPage.locator('#seat1').evaluate(el => el.style.translate);
-    assert.ok(editorX.includes('8') && editorX.includes('vw'), 'Selected seat must move horizontally.');
+    assert.ok(editorX.includes('8') && editorX.includes('vw'), 'Selected seat must move horizontally. Actual translate='+JSON.stringify(editorX)+'; readout='+await localPage.locator('#ablXValue').textContent()+'; selected='+await localPage.locator('#ablTargetSelect').inputValue()+'; pageErrors='+pageErrors.join(' | '));
     await localPage.locator('#ablReset').click();
     await localPage.locator('#ablDone').click();
     const landscapeLayout = await localPage.evaluate(() => {
