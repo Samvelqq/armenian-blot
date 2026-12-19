@@ -126,6 +126,34 @@ test('real browser plays the local bot startup and a complete four-player online
         '; diagnostic: ' + JSON.stringify(diagnostic) +
         '; original: ' + error.message);
     }
+    assert.ok(await localPage.evaluate(() => !!window.ArmenianBlotLayoutEditor), 'Personal layout editor must load.');
+    assert.equal(await localPage.locator('#layoutEditBtnLocal').count(), 1, 'Layout editor button must be visible.');
+    await localPage.locator('#layoutEditBtnLocal').click();
+    assert.equal(await localPage.locator('#ablLayoutPanel').isVisible(), true, 'Layout editor panel must open.');
+    await localPage.locator('#ablTargetSelect').selectOption('seat1');
+    await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    for (const [id,value] of [['ablW','112'],['ablH','108'],['ablR','12'],['ablZ','14']]) {
+      await localPage.locator('#'+id).evaluate((el,v) => { el.value=v;el.dispatchEvent(new Event('input',{bubbles:true})); },value);
+    }
+    const editorSizing = await localPage.locator('#seat1').evaluate(el => ({
+      scale:el.style.scale,rotate:el.style.rotate,zIndex:el.style.zIndex
+    }));
+    assert.ok(editorSizing.scale.includes('1.12') && editorSizing.scale.includes('1.08'),
+      'Width and height sliders must resize the selected element.');
+    assert.equal(editorSizing.rotate,'12deg','Rotation slider must rotate the selected element.');
+    assert.equal(editorSizing.zIndex,'14','Layer slider must change the selected element stacking order.');
+    const editorX = await localPage.locator('#seat1').evaluate(el => el.style.translate);
+    assert.ok(editorX.includes('8') && editorX.includes('vw'), 'Selected seat must move horizontally. Actual translate='+JSON.stringify(editorX)+'; readout='+await localPage.locator('#ablXValue').textContent()+'; selected='+await localPage.locator('#ablTargetSelect').inputValue()+'; pageErrors='+pageErrors.join(' | '));
+    const seatBox = await localPage.locator('#seat1').boundingBox();
+    await localPage.mouse.move(seatBox.x+seatBox.width/2,seatBox.y+seatBox.height/2);
+    await localPage.mouse.down();
+    await localPage.mouse.move(seatBox.x+seatBox.width/2+35,seatBox.y+seatBox.height/2+12);
+    await localPage.mouse.up();
+    const draggedSeat = await localPage.locator('#seat1').evaluate(el => el.style.translate);
+    assert.notEqual(draggedSeat,editorX,'The selected player plaque must be draggable directly on the felt.');
+
+    await localPage.locator('#ablReset').click();
+    await localPage.locator('#ablDone').click();
     const landscapeLayout = await localPage.evaluate(() => {
       const rect = selector => {
         const el = document.querySelector(selector);
@@ -432,6 +460,21 @@ test('real browser plays the local bot startup and a complete four-player online
           document.querySelectorAll('#gamePlayers .seat').length === 4;
       }, null, { timeout: 25000 });
     }
+
+
+    // Online table must expose the same per-device layout editor.
+    assert.ok(await onlinePages[0].evaluate(() => !!window.ArmenianBlotLayoutEditor?.isOnline),
+      'The personal layout editor must load on the online game page.');
+    await onlinePages[0].locator('#layoutEditBtnOnline').click();
+    assert.equal(await onlinePages[0].locator('#ablLayoutPanel').isVisible(), true,
+      'The online layout editor panel must open.');
+    await onlinePages[0].locator('#ablTargetSelect').selectOption('felt');
+    await onlinePages[0].locator('#ablX').evaluate(el => { el.value='-4'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    const onlineFeltTranslate = await onlinePages[0].locator('#armenianFelt').evaluate(el => el.style.translate);
+    assert.ok(onlineFeltTranslate.includes('-4') && onlineFeltTranslate.includes('vw'),
+      'The online felt layer must move with the layout editor.');
+    await onlinePages[0].locator('#ablReset').click();
+    await onlinePages[0].locator('#ablDone').click();
 
     const roomCodes = await Promise.all(onlinePages.map(page => page.locator('#gameCode').textContent()));
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),

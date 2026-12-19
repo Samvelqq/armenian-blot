@@ -559,7 +559,7 @@ header{height:48px;flex:none;display:flex;align-items:center;justify-content:spa
   .card{width:clamp(36px,11.8vw,46px)!important}
   .seat.p1,.seat.p3{max-width:34px!important}
 }
-</style><link rel="stylesheet" href="bazar-theme.css?v=20261218-armenia02716"></head>
+</style><link rel="stylesheet" href="bazar-theme.css?v=20261218-armenia02716"><link rel="stylesheet" href="layout-editor.css?v=20261219-editor1"></head>
 <body><div id="app">
 <header><b>ARMENIAN BLOT · 0.27.16</b><span class="score" id="score">0 : 0</span><button class="smallbtn" id="soundToggle" aria-label="Включить или выключить звук">🔊 Звук</button><button class="smallbtn" id="settingsBtn">Настройки</button><button class="smallbtn" id="adminBtn">👑</button><button class="smallbtn" id="newMatch">Новая игра</button></header>
 <div id="table">
@@ -1147,4 +1147,4 @@ $('newMatch').onclick=()=>{showDialog(`<h2>Начать новую игру?</h2
 newDeal();
 loadAdminConfig();
 document.addEventListener('pointerdown',async()=>{if(!adminConfigLoaded)await loadAdminConfig();if(soundEnabled&&adminSoundEnabled){audio();playSound('deal')}if(adminMusicEnabled&&adminMusicUrl)startAdminMusic();},{once:true,passive:true});
-</script></body></html>
+</script><script src="layout-editor.js?v=20261219-editor1"></script></body></html>
