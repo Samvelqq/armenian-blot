@@ -2920,3 +2920,134 @@ input::placeholder{color:#a7b8a8}
  #table .seat.p1,#table .seat.p3{top:50%!important}
  #auctionPanel{top:50%!important;width:min(340px,76vw)!important;max-height:40%!important;overflow:visible!important}
 }
+
+
+/* 0.27.18 — size the felt from the real space left by the player's hand and controls.
+   This replaces fixed viewport-height guesses so the table grows without pushing cards off-screen. */
+@media (orientation:portrait) and (max-width:600px) {
+  #app {
+    height:100dvh!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  #app>header {
+    flex:0 0 46px!important;
+    height:46px!important;
+    min-height:46px!important;
+    padding:0 6px!important;
+    gap:4px!important;
+  }
+  #table {
+    flex:1 1 0!important;
+    width:auto!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:3px 4px 2px!important;
+    border-radius:48% / 38%!important;
+  }
+  #table .seat.p2 {top:2%!important}
+  #table .seat.p0 {bottom:2%!important}
+  #table .seat.p1,#table .seat.p3 {top:50%!important}
+  #bottom {
+    flex:0 0 auto!important;
+    min-height:0!important;
+    padding:1px 4px max(3px,env(safe-area-inset-bottom))!important;
+  }
+  #bottom .hand {
+    height:clamp(92px,13vh,112px)!important;
+    min-height:92px!important;
+    max-height:112px!important;
+    padding:1px 2px 3px!important;
+    gap:0!important;
+  }
+  #bottom .hand .card {
+    flex:0 1 auto!important;
+    width:clamp(37px,11.6vw,46px)!important;
+    max-width:46px!important;
+    height:auto!important;
+    margin-left:clamp(-10px,-1.2vw,-4px)!important;
+  }
+  #bottom .hand .card:first-child {margin-left:0!important}
+  #bottom .actions {
+    min-height:32px!important;
+    max-height:36px!important;
+    flex-wrap:nowrap!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    gap:3px!important;
+  }
+  #bottom .actions::-webkit-scrollbar {display:none!important}
+  #bottom .actions .btn {
+    flex:0 0 auto!important;
+    min-width:54px!important;
+    padding:5px 7px!important;
+    font-size:10px!important;
+  }
+  #hint {min-height:12px!important;margin-top:1px!important;font-size:8px!important}
+}
+
+/* Landscape: reserve a short, fixed card strip and let the felt use all remaining height. */
+@media (orientation:landscape) and (max-height:700px) {
+  #app {
+    height:100dvh!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  #app>header {
+    flex:0 0 34px!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:0 6px!important;
+  }
+  #table {
+    flex:1 1 0!important;
+    width:auto!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:2px 4px 1px!important;
+    border-radius:48% / 31%!important;
+  }
+  #table .seat.p2 {top:2%!important}
+  #table .seat.p0 {bottom:2%!important}
+  #table .seat.p1,#table .seat.p3 {top:50%!important}
+  #bottom {
+    flex:0 0 auto!important;
+    min-height:0!important;
+    padding:1px 4px max(2px,env(safe-area-inset-bottom))!important;
+  }
+  #bottom .hand {
+    height:clamp(62px,17vh,76px)!important;
+    min-height:62px!important;
+    max-height:76px!important;
+    padding:0 3px 2px!important;
+    gap:0!important;
+  }
+  #bottom .hand .card {
+    flex:0 1 auto!important;
+    width:clamp(32px,6.4vw,48px)!important;
+    max-width:48px!important;
+    height:auto!important;
+    margin-left:clamp(-10px,-1.2vw,-4px)!important;
+  }
+  #bottom .hand .card:first-child {margin-left:0!important}
+  #bottom .actions {
+    min-height:25px!important;
+    max-height:29px!important;
+    flex-wrap:nowrap!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    gap:3px!important;
+  }
+  #bottom .actions::-webkit-scrollbar {display:none!important}
+  #bottom .actions .btn {
+    flex:0 0 auto!important;
+    min-width:52px!important;
+    padding:4px 6px!important;
+    font-size:9px!important;
+  }
+  #hint {display:none!important}
+}
