@@ -239,7 +239,8 @@ if(isOnline){
  if(titleRow&&!$('layoutEditBtnOnline')){
   const button=document.createElement('button');
   button.type='button';button.id='layoutEditBtnOnline';button.className='secondary';
-  button.textContent='📐 Расстановка';
+  button.textContent='📐';
+  button.title='Настроить расстановку стола';
   button.addEventListener('click',open);
   const back=$('backRoom');
   titleRow.insertBefore(button,back||null);
@@ -249,7 +250,8 @@ if(isOnline){
  if(settingsButton&&!$('layoutEditBtnLocal')){
   const button=document.createElement('button');
   button.type='button';button.id='layoutEditBtnLocal';button.className='smallbtn';
-  button.textContent='📐 Стол';
+  button.textContent='📐';
+  button.title='Настроить расстановку стола';
   button.setAttribute('aria-label','Открыть конструктор расстановки стола');
   button.addEventListener('click',open);
   settingsButton.parentNode.insertBefore(button,settingsButton);
