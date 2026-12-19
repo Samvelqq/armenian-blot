@@ -73,3 +73,17 @@ body.abl-layout-active .abl-layout-fab{outline:none!important;touch-action:auto!
   #bottom .actions{height:25px!important;min-height:25px!important;max-height:25px!important}
   #hint{display:none!important}
 }
+
+@media (orientation:landscape) and (max-height:700px) {
+  #bottom .hand{
+    height:70px!important;min-height:70px!important;max-height:70px!important;
+    padding:0 2px 2px!important;align-items:flex-end!important;
+  }
+  #bottom .hand .card{
+    width:clamp(30px,5vw,44px)!important;max-width:44px!important;
+    height:auto!important;aspect-ratio:166.575 / 242.14!important;
+    flex:0 1 auto!important;margin-left:-4px!important;
+    transform:none!important;
+  }
+  #bottom .hand .card:first-child{margin-left:0!important}
+}
