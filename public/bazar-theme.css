@@ -3051,3 +3051,25 @@ input::placeholder{color:#a7b8a8}
   }
   #hint {display:none!important}
 }
+
+
+/* TEST FIX — keep every landscape hand card fully inside the reserved card strip. */
+@media (orientation:landscape) and (max-height:700px) {
+  #bottom .hand {
+    height:70px!important;
+    min-height:70px!important;
+    max-height:70px!important;
+    padding:0 3px 2px!important;
+    align-items:flex-end!important;
+    overflow:visible!important;
+  }
+  #bottom .hand .card {
+    flex:0 1 auto!important;
+    width:clamp(30px,5vw,44px)!important;
+    max-width:44px!important;
+    height:auto!important;
+    margin-left:-6px!important;
+    transform:none!important;
+  }
+  #bottom .hand .card:first-child {margin-left:0!important}
+}
