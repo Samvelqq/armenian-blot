@@ -132,6 +132,16 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.equal(await localPage.locator('#ablLayoutPanel').isVisible(), true, 'Layout editor panel must open.');
     await localPage.locator('#ablTargetSelect').selectOption('seat1');
     await localPage.locator('#ablX').evaluate(el => { el.value='8'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    for (const [id,value] of [['ablW','112'],['ablH','108'],['ablR','12'],['ablZ','14']]) {
+      await localPage.locator('#'+id).evaluate((el,v) => { el.value=v;el.dispatchEvent(new Event('input',{bubbles:true})); },value);
+    }
+    const editorSizing = await localPage.locator('#seat1').evaluate(el => ({
+      scale:el.style.scale,rotate:el.style.rotate,zIndex:el.style.zIndex
+    }));
+    assert.ok(editorSizing.scale.includes('1.12') && editorSizing.scale.includes('1.08'),
+      'Width and height sliders must resize the selected element.');
+    assert.equal(editorSizing.rotate,'12deg','Rotation slider must rotate the selected element.');
+    assert.equal(editorSizing.zIndex,'14','Layer slider must change the selected element stacking order.');
     const editorX = await localPage.locator('#seat1').evaluate(el => el.style.translate);
     assert.ok(editorX.includes('8') && editorX.includes('vw'), 'Selected seat must move horizontally. Actual translate='+JSON.stringify(editorX)+'; readout='+await localPage.locator('#ablXValue').textContent()+'; selected='+await localPage.locator('#ablTargetSelect').inputValue()+'; pageErrors='+pageErrors.join(' | '));
     const seatBox = await localPage.locator('#seat1').boundingBox();
