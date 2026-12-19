@@ -148,14 +148,14 @@ test('real browser plays the local bot startup and a complete four-player online
     assert.ok(landscapeLayout.table.bottom <= landscapeLayout.bottom.top + 1,
       'Landscape table must not overlap the player hand and controls.');
     assert.ok(landscapeLayout.bottom.bottom <= landscapeLayout.height + 1,
-      'Landscape hand and controls must remain inside the viewport.');
+      'Landscape hand and controls must remain inside the viewport. Layout: ' + JSON.stringify(landscapeLayout));
     assert.equal(landscapeLayout.cards.length, 8,
       'All eight cards must be present in landscape mode.');
     assert.ok(landscapeLayout.cards.every(card =>
       card.left >= -1 && card.right <= landscapeLayout.width + 1 &&
       card.top >= landscapeLayout.bottom.top - 1 &&
       card.bottom <= landscapeLayout.bottom.bottom + 1
-    ), 'All eight hand cards must remain visible inside the bottom game area.');
+    ), 'All eight hand cards must remain visible inside the bottom game area. Layout: ' + JSON.stringify(landscapeLayout));
     assert.ok(landscapeLayout.p1.right <= landscapeLayout.trick.left + 1,
       'The left opponent seat must not cover the center play area.');
     assert.ok(landscapeLayout.p3.left >= landscapeLayout.trick.right - 1,
