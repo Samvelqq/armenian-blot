@@ -443,6 +443,21 @@ test('real browser plays the local bot startup and a complete four-player online
       }, null, { timeout: 25000 });
     }
 
+
+    // Online table must expose the same per-device layout editor.
+    assert.ok(await onlinePages[0].evaluate(() => !!window.ArmenianBlotLayoutEditor?.isOnline),
+      'The personal layout editor must load on the online game page.');
+    await onlinePages[0].locator('#layoutEditBtnOnline').click();
+    assert.equal(await onlinePages[0].locator('#ablLayoutPanel').isVisible(), true,
+      'The online layout editor panel must open.');
+    await onlinePages[0].locator('#ablTargetSelect').selectOption('felt');
+    await onlinePages[0].locator('#ablX').evaluate(el => { el.value='-4'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    const onlineFeltTranslate = await onlinePages[0].locator('#armenianFelt').evaluate(el => getComputedStyle(el).translate);
+    assert.ok(onlineFeltTranslate.includes('-4vw'),
+      'The online felt layer must move with the layout editor.');
+    await onlinePages[0].locator('#ablReset').click();
+    await onlinePages[0].locator('#ablDone').click();
+
     const roomCodes = await Promise.all(onlinePages.map(page => page.locator('#gameCode').textContent()));
     assert.ok(roomCodes.every(code => code && code === roomCodes[0]),
       'All four browsers must reach the same active online table.');
